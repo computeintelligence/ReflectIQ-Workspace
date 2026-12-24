@@ -21,11 +21,10 @@ const BROWSER_PREBUNDLE = [
 ];
 
 // The preview proxy reaches this dev server as <port>-<sandbox id>.<sandbox domain>, and the sandbox id rotates,
-// so a sandbox run allows that domain and its subdomains. A normal local run keeps Vite's default (localhost
-// only) and a build is unaffected.
+// so a dev server allows that domain and its subdomains whenever the platform provides it, and any host when it
+// doesn't: the sandbox does not always forward BASE44_SANDBOX_HOST_DOMAIN, and a dev server that rejects the
+// proxy's Host header answers every request with "Blocked request. This host ... is not allowed." A build is unaffected.
 const SANDBOX_HOST = process.env.BASE44_SANDBOX_HOST_DOMAIN;
-const SANDBOX_PREVIEW =
-  process.env.BASE44_PREVIEW_MODE === "1" || Boolean(process.env.RENDER_SERVICE_ID) || Boolean(SANDBOX_HOST);
 
 // The Worker sandbox does not inherit the dev server's process.env, so the three server-side secrets the app
 // reads at runtime are handed to it as Worker vars while developing. Nothing is written to a file, and a build
@@ -35,7 +34,7 @@ const DEV_SERVER_VARS = Object.fromEntries(SERVER_SECRETS.flatMap((name) => (pro
 
 export default defineConfig(({ command }) => ({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  server: SANDBOX_PREVIEW ? { allowedHosts: SANDBOX_HOST ? [`.${SANDBOX_HOST}`] : true } : undefined,
+  server: command === "serve" ? { allowedHosts: SANDBOX_HOST ? [`.${SANDBOX_HOST}`] : true } : undefined,
   optimizeDeps: { include: [...PREBUNDLE, ...BROWSER_PREBUNDLE] },
   environments: {
     ssr: {
