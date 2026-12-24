@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-// File → Open: jump to another book, or open a manuscript file from this device
-// as a new chapter of the book being edited.
+// File → Open: jump to another document, or open a file from this device as a
+// new chapter of the document being edited.
 export default function OpenDialog({ open, onClose, bookId, onImportFile }) {
   const navigate = useNavigate();
   const fileRef = useRef(null);
@@ -61,21 +61,21 @@ export default function OpenDialog({ open, onClose, bookId, onImportFile }) {
       <DialogContent className="rounded-[24px] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Open</DialogTitle>
-          <DialogDescription>Switch to another book, or open a file from this device.</DialogDescription>
+          <DialogDescription>Switch to another document, or open a file from this device.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Your books</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">Your documents</p>
 
           {books === null && (
             <p className="inline-flex items-center gap-2 py-2 text-xs text-ink-muted">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              Loading your shelf…
+              Loading your documents…
             </p>
           )}
 
           {books?.length === 0 && (
-            <p className="py-2 text-xs text-ink-muted">No books yet. Create one from the Books page.</p>
+            <p className="py-2 text-xs text-ink-muted">No documents yet. Create one from the Documents page.</p>
           )}
 
           {books?.length > 0 && (
@@ -144,8 +144,8 @@ export default function OpenDialog({ open, onClose, bookId, onImportFile }) {
             {busy ? "Reading the document…" : "Open as a new chapter"}
           </Button>
           <p className="text-[11px] leading-relaxed text-ink-muted">
-            The file's own words become a chapter in this book. A PDF is converted first, which can take a
-            few seconds.
+            The file's own words become a chapter in this document. A PDF is converted first, which can take
+            a few seconds.
           </p>
 
           {error && (

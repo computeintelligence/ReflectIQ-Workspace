@@ -1,16 +1,6 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { formatBytes } from "@/lib/format";
 
 const numberFormat = new Intl.NumberFormat("en-US");
-
-// How many of these records changed inside the window — the only honest delta
-// this page can compute from what it already loads.
-function changedWithin(items, field, days) {
-  const cutoff = Date.now() - days * DAY_MS;
-  return items.filter((item) => {
-    const time = new Date(item?.[field] ?? 0).getTime();
-    return !Number.isNaN(time) && time >= cutoff;
-  }).length;
-}
 
 function SparkGlyph({ variant }) {
   const base = {
@@ -31,16 +21,12 @@ function SparkGlyph({ variant }) {
     );
   }
 
-  if (variant === "wave") {
+  if (variant === "stack") {
     return (
       <svg {...base}>
-        <path
-          d="M2 16 C8 4 14 4 20 12 C26 20 32 20 42 8"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <rect x="6" y="3" width="32" height="6" rx="2" fill="currentColor" opacity="0.45" />
+        <rect x="9" y="10" width="26" height="6" rx="2" fill="currentColor" opacity="0.7" />
+        <rect x="12" y="17" width="20" height="6" rx="2" fill="currentColor" />
       </svg>
     );
   }
@@ -91,56 +77,51 @@ function MetricCard({ label, value, glyph, pill }) {
   );
 }
 
-// Three honest numbers about the library: books, chapters and words.
+// Three honest numbers about the workspace: documents, every saved file, and
+// the bytes the uploaded files take up.
 export default function MetricCards({ stats, error, onRetry }) {
   const loading = stats === null && !error;
 
-  const booksPill = () => {
-    if (!stats) return null;
-    const recent = changedWithin(stats.bookItems, "updated_date", 30);
-    return recent > 0 ? (
-      <DeltaPill tone="up">{`+${recent} in last 30 days`}</DeltaPill>
+  const recentPill = (count) =>
+    count > 0 ? (
+      <DeltaPill tone="up">{`+${numberFormat.format(count)} in last 30 days`}</DeltaPill>
     ) : (
       <DeltaPill tone="neutral">All time</DeltaPill>
     );
-  };
 
-  const chaptersPill = () => {
-    if (!stats) return null;
-    const recent = changedWithin(stats.chapterItems, "created_date", 30);
-    return recent > 0 ? (
-      <DeltaPill tone="up">{`+${recent} in last 30 days`}</DeltaPill>
-    ) : (
-      <DeltaPill tone="neutral">All time</DeltaPill>
-    );
+  const storageValue = () => {
+    if (!stats) return "—";
+    if (stats.storageBytes > 0) return formatBytes(stats.storageBytes);
+    const count = stats.assetCount || 0;
+    return `${numberFormat.format(count)} ${count === 1 ? "file" : "files"}`;
   };
 
   return (
-    <section aria-label="Your library at a glance" className="space-y-2">
+    <section aria-label="Your workspace at a glance" className="space-y-2">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <MetricCard
-          label="Total Books"
+          label="Documents"
           glyph={<SparkGlyph variant="line" />}
-          value={loading ? <ValueSkeleton width="w-16" /> : stats ? numberFormat.format(stats.books) : "—"}
-          pill={booksPill()}
+          value={loading ? <ValueSkeleton width="w-16" /> : stats ? numberFormat.format(stats.documents) : "—"}
+          pill={stats ? recentPill(stats.documentsRecent) : null}
         />
         <MetricCard
-          label="Chapters"
+          label="Files saved"
           glyph={<SparkGlyph variant="bars" />}
-          value={loading ? <ValueSkeleton width="w-16" /> : stats ? numberFormat.format(stats.chapters) : "—"}
-          pill={chaptersPill()}
+          value={loading ? <ValueSkeleton width="w-16" /> : stats ? numberFormat.format(stats.files) : "—"}
+          pill={stats ? recentPill(stats.filesRecent) : null}
         />
         <MetricCard
-          label="Words written"
-          glyph={<SparkGlyph variant="wave" />}
-          value={loading ? <ValueSkeleton width="w-20" /> : stats ? numberFormat.format(stats.words) : "—"}
+          label="Storage used"
+          glyph={<SparkGlyph variant="stack" />}
+          value={loading ? <ValueSkeleton width="w-20" /> : storageValue()}
           pill={stats ? <DeltaPill tone="neutral">All time</DeltaPill> : null}
         />
       </div>
 
       {error && (
         <p role="alert" className="flex flex-wrap items-center gap-2 text-[12px] text-ink-muted">
-          We couldn&apos;t load your writing stats.
+          We couldn&apos;t load your workspace stats.
           {onRetry && (
             <button
               type="button"

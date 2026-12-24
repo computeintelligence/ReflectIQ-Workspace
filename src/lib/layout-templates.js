@@ -1,13 +1,13 @@
-// Page-layout presets for the book designer. A layout is stored on the book and
-// drives the print/PDF view and the EPUB stylesheet, so a template is a real
-// change to the finished book rather than a cosmetic preview.
+// Page-layout presets for the document designer. A layout is stored on the
+// document and drives the printed page and the exported file, so a template is a
+// real change to the finished document rather than a cosmetic preview.
 
 export const PAGE_SIZES = {
   a5: { label: "A5 · 148 × 210 mm", print: "A5" },
-  sixbynine: { label: "6 × 9 in · trade paperback", print: "6in 9in" },
+  sixbynine: { label: "6 × 9 in · trade", print: "6in 9in" },
   a4: { label: "A4 · 210 × 297 mm", print: "A4" },
   letter: { label: "Letter · 8.5 × 11 in", print: "letter" },
-  ebook: { label: "Ebook · flowing pages", print: "" },
+  ebook: { label: "Flowing pages", print: "" },
 };
 
 export const FONTS = {
@@ -34,7 +34,7 @@ export const PAGE_NUMBERS = [
 
 export const RUNNING_HEADS = [
   { value: "none", label: "No running head" },
-  { value: "title", label: "Book title" },
+  { value: "title", label: "Document title" },
   { value: "author", label: "Author name" },
 ];
 
@@ -57,7 +57,7 @@ const BASE = {
 export const TEMPLATES = [
   {
     id: "classic",
-    label: "Classic novel",
+    label: "Classic",
     description: "Serif, indented paragraphs, an ornament at each chapter.",
     settings: { ...BASE, page: "a5", bodyFont: "serif", headingFont: "serif", bodySize: 11, lineHeight: 1.65, indent: 1.4, opener: "ornament" },
   },
@@ -69,7 +69,7 @@ export const TEMPLATES = [
   },
   {
     id: "hardcover",
-    label: "Hardcover",
+    label: "Airy",
     description: "Airy trade size, spaced paragraphs and the author's name in the running head.",
     settings: { ...BASE, page: "sixbynine", margin: 22, bodyFont: "serif", headingFont: "serif", bodySize: 11.5, lineHeight: 1.66, indent: 0, spacing: 0.75, justify: false, opener: "plain", pageNumbers: "outer", runningHead: "author" },
   },
@@ -81,13 +81,13 @@ export const TEMPLATES = [
   },
   {
     id: "modern",
-    label: "Modern trade",
+    label: "Modern",
     description: "Airy sans body, flush-left paragraphs, a rule above titles.",
     settings: { ...BASE, page: "sixbynine", bodyFont: "sans", headingFont: "sans", bodySize: 11, lineHeight: 1.7, indent: 0, spacing: 0.9, justify: false, opener: "rule", pageNumbers: "center" },
   },
   {
     id: "manuscript",
-    label: "Manuscript",
+    label: "Double-spaced",
     description: "Double-spaced, no indent — the format editors ask for.",
     settings: { ...BASE, page: "letter", margin: 25, bodyFont: "serif", headingFont: "serif", bodySize: 12, lineHeight: 2, indent: 0, spacing: 0, justify: false, opener: "number", pageNumbers: "none", runningHead: "none" },
   },
@@ -99,7 +99,7 @@ export const TEMPLATES = [
   },
   {
     id: "children",
-    label: "Children's",
+    label: "Wide type",
     description: "Large type, generous leading, short comfortable lines.",
     settings: { ...BASE, page: "a5", bodyFont: "humanist", headingFont: "humanist", bodySize: 14, lineHeight: 1.9, indent: 0, spacing: 1.1, justify: false, opener: "plain", pageNumbers: "center", runningHead: "none" },
   },

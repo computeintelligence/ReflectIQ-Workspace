@@ -66,8 +66,8 @@ export default function AppShell({ children }) {
           </div>
         </header>
 
-        {/* The workspace panel: one rounded sheet on a light, quiet desk. */}
-        <div className="md:flex md:h-[calc(100svh-1.5rem)] md:overflow-hidden md:rounded-[22px] md:border md:border-line md:bg-surface md:shadow-[0_24px_60px_-46px_rgba(15,23,42,0.35)] md:m-3">
+        {/* The workspace panel: one rounded sheet floating on the deep blue desk. */}
+        <div className="md:flex md:h-[calc(100svh-1.5rem)] md:overflow-hidden md:rounded-[22px] md:border md:border-white/20 md:bg-surface md:shadow-[0_30px_80px_-40px_rgba(4,14,45,0.7)] md:m-6">
           <ShellSidebar pathname={pathname} />
 
           <div className="flex min-w-0 flex-1 flex-col">

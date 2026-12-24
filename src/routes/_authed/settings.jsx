@@ -39,7 +39,7 @@ function SettingsPage() {
     setExporting(true);
     setExportError("");
     try {
-      const [bookPage, assetPage, notificationPage] = await Promise.all([
+      const [documentPage, assetPage, notificationPage] = await Promise.all([
         backend.entities.Book.list({ sort: "-created_date", limit: 200 }),
         backend.entities.Asset.list({ sort: "-created_date", limit: 200 }),
         backend.entities.Notification.list({ sort: "-created_date", limit: 200 }),
@@ -47,7 +47,7 @@ function SettingsPage() {
       const payload = {
         exported_at: new Date().toISOString(),
         account: { name: user?.full_name || null, email: user?.email || null },
-        books: bookPage.items,
+        documents: documentPage.items,
         assets: assetPage.items,
         notifications: notificationPage.items,
       };
@@ -55,7 +55,7 @@ function SettingsPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "myebooks-export.json";
+      link.download = "reflectiq-workspace-export.json";
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -112,7 +112,7 @@ function SettingsPage() {
           </Button>
         </div>
         <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-          Sign-in is handled by the platform. Your books and files are private to this account.
+          Your documents and files are private to this account.
         </p>
       </section>
 
@@ -143,7 +143,7 @@ function SettingsPage() {
 
       <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
         <h2 className="text-sm font-semibold text-ink">Notifications</h2>
-        <p className="mt-1 text-sm text-ink-muted">Book updates and import receipts live here.</p>
+        <p className="mt-1 text-sm text-ink-muted">Document updates and import receipts live here.</p>
         <Button
           asChild
           variant="outline"
@@ -159,8 +159,8 @@ function SettingsPage() {
       <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
         <h2 className="text-sm font-semibold text-ink">Your data</h2>
         <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-          Download everything as JSON, or start fresh by deleting every book, file and notification in
-          this workspace.
+          Download everything as JSON, or start fresh by deleting every document, file and notification
+          in this workspace.
         </p>
 
         <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
@@ -192,7 +192,7 @@ function SettingsPage() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete everything in your workspace?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Every book, imported file and notification is removed for this account. Your login
+                  Every document, imported file and notification is removed for this account. Your login
                   stays, but this can't be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>

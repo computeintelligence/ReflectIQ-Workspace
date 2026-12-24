@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BookOpen } from "lucide-react";
+import { FileText } from "lucide-react";
 import { backend } from "@/api/backend";
 
 const DAY = 86400000;
 
-// Calendar days, not elapsed hours: a book opened at 11pm belongs to yesterday.
+// Calendar days, not elapsed hours: a document opened at 11pm belongs to yesterday.
 function dayGap(iso) {
   const then = new Date(iso);
   if (Number.isNaN(then.getTime())) return Number.POSITIVE_INFINITY;
@@ -20,11 +20,11 @@ const GROUPS = [
   { label: "Earlier", match: () => true },
 ];
 
-function groupByDay(books) {
+function groupByDay(documents) {
   return GROUPS.map((group, index) => ({
     label: group.label,
-    entries: books.filter((book) => {
-      const gap = dayGap(book.updated_date || book.created_date || book.last_opened_at);
+    entries: documents.filter((document) => {
+      const gap = dayGap(document.updated_date || document.created_date || document.last_opened_at);
       const earlierThanThisGroup = GROUPS.slice(0, index).some((previous) => previous.match(gap));
       return !earlierThanThisGroup && group.match(gap);
     }),
@@ -34,7 +34,7 @@ function groupByDay(books) {
 // The files the author touched most recently, grouped the way a chat app groups
 // its threads — real work, not invented conversation titles.
 export default function ChatHistory() {
-  const [books, setBooks] = useState(null);
+  const [documents, setDocuments] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -42,46 +42,46 @@ export default function ChatHistory() {
       .then((page) => {
         if (!alive) return;
         const items = Array.isArray(page) ? page : page?.items || [];
-        setBooks(items.filter(Boolean));
+        setDocuments(items.filter(Boolean));
       })
       .catch(() => {
-        if (alive) setBooks([]);
+        if (alive) setDocuments([]);
       });
     return () => {
       alive = false;
     };
   }, []);
 
-  if (books === null) {
+  if (documents === null) {
     return <p className="px-2 text-[11px] text-ink-muted">Loading your recent work…</p>;
   }
 
-  if (!books.length) {
+  if (!documents.length) {
     return (
       <p className="px-2 text-[11px] leading-relaxed text-ink-muted">
-        Nothing opened yet — your newest books appear here.
+        Nothing opened yet — your newest documents appear here.
       </p>
     );
   }
 
   return (
     <div className="space-y-3">
-      {groupByDay(books).map((group) => (
+      {groupByDay(documents).map((group) => (
         <div key={group.label}>
           <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted/70">
             {group.label}
           </p>
           <ul className="space-y-0.5">
-            {group.entries.map((book) => (
-              <li key={book.id}>
+            {group.entries.map((document) => (
+              <li key={document.id}>
                 <Link
-                  to="/books/$bookId"
-                  params={{ bookId: book.id }}
-                  title={book.title || "Untitled book"}
+                  to="/composer/$bookId"
+                  params={{ bookId: document.id }}
+                  title={document.title || "Untitled document"}
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
                 >
-                  <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{book.title || "Untitled book"}</span>
+                  <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{document.title || "Untitled document"}</span>
                 </Link>
               </li>
             ))}

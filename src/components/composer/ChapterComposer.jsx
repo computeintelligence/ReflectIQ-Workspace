@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 
 const SNAPSHOT_GAP_MS = 10 * 60 * 1000;
 
-// The chapter composer: one book, its chapters, and the document editor.
+// The chapter composer: one document, its chapters, and the document editor.
 // Both the composer page and the chapter page render this, so there is a single
 // editor to keep in step.
 export default function ChapterComposer({ bookId, chapterId }) {
@@ -86,7 +86,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
       .catch((error) => {
         if (!alive) return;
         if (error?.status === 404) setNotFound(true);
-        else setLoadError(error?.message || "We couldn't open this book.");
+        else setLoadError(error?.message || "We couldn't open this document.");
       });
 
     return () => {
@@ -293,7 +293,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
     }
   };
 
-  // File → Open: a manuscript from the device becomes a new chapter. Word,
+  // File → Open: a file from the device becomes a new chapter. Word,
   // Markdown, text and HTML files are read here; a PDF is sent to the
   // document converter so its real words arrive, not its raw bytes.
   const importFile = async (file) => {
@@ -374,7 +374,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
     const index = list.findIndex((item) => item.id === activeIdRef.current);
     const target = index + direction;
     if (index < 0 || target < 0 || target >= list.length) {
-      toast("That chapter is already at the edge of the book");
+      toast("That chapter is already at the edge of the document");
       return;
     }
 
@@ -403,7 +403,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
         <EmptyState
           icon={PenLine}
           title="This chapter isn't here"
-          description="It may have been deleted, or it belongs to another book."
+          description="It may have been deleted, or it belongs to another document."
         >
           <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
             <Link to="/composer/$bookId" params={{ bookId }}>
@@ -426,7 +426,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
   if (!book || chapters === null) {
     return (
       <StudioFrame title="Composer">
-        <LoadingState rows={3} label="Opening your manuscript" />
+        <LoadingState rows={3} label="Opening your document" />
       </StudioFrame>
     );
   }
@@ -438,7 +438,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
       <StudioFrame title={book.title} subtitle="No chapters yet">
         <EmptyState
           icon={PenLine}
-          title="Your manuscript starts here"
+          title="Your document starts here"
           description="Add the first chapter and write. Everything saves automatically, and a version is kept every ten minutes."
         >
           <Button onClick={addChapter} disabled={creating} className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
@@ -475,7 +475,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
             content_format: "doc",
           }))
         }
-        media={<ChapterMediaPanel book={book} onBookSaved={setBook} onInsertImage={insertImage} />}
+        media={<ChapterMediaPanel book={book} onInsertImage={insertImage} />}
         chapters={chapters}
         activeChapterId={activeId}
         onSelectChapter={openChapter}

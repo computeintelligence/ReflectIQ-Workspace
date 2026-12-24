@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
-  BookOpen,
   ClipboardList,
   FileText,
   FolderOpen,
@@ -15,11 +14,10 @@ import { cn } from "@/lib/utils";
 
 const APPS = [
   { to: "/composer", label: "Documents", icon: FileText, group: "Write", blurb: "Long-form writing" },
-  { to: "/books", label: "Books", icon: BookOpen, group: "Write", blurb: "Manuscript to ebook" },
   { to: "/sheets", label: "Spreadsheets", icon: Table2, group: "Data", blurb: "Numbers and formulas" },
   { to: "/forms", label: "Forms", icon: ClipboardList, group: "Data", blurb: "Collect answers" },
   { to: "/slides", label: "Presentations", icon: Presentation, group: "Design", blurb: "Decks that present" },
-  { to: "/design", label: "Design Studio", icon: Palette, group: "Design", blurb: "Covers, posters, flyers" },
+  { to: "/design", label: "Design Studio", icon: Palette, group: "Design", blurb: "Posts, stories, quotes" },
   { to: "/storage", label: "Storage", icon: FolderOpen, group: "Files", blurb: "Everything you keep" },
   { to: "/convert", label: "Converter", icon: ArrowLeftRight, group: "Files", blurb: "Change any format" },
   { to: "/sign", label: "Fill & Sign", icon: PenTool, group: "Files", blurb: "Sign a PDF" },

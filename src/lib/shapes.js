@@ -2,7 +2,7 @@
 // that turns a shape into markup — so the page, the preview, the print view and
 // the export all draw it the same way.
 //
-// In the manuscript a shape travels as a comment line, which keeps the saved
+// In the document a shape travels as a comment line, which keeps the saved
 // Markdown plain text while letting every attribute come back on reload:
 // <!--shape:{"kind":"callout","label":"Note","fill":"#f6f4ff"}-->
 

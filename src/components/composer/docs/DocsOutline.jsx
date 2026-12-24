@@ -3,9 +3,9 @@ import { List, Plus } from "lucide-react";
 import OutlineChapter from "@/components/composer/docs/OutlineChapter";
 import { cn } from "@/lib/utils";
 
-// The left panel: every chapter in the book as a draggable tab, then the
+// The left panel: every chapter in the document as a draggable tab, then the
 // headings of the chapter being written. It sticks beside the page, so it never
-// scrolls away with the manuscript.
+// scrolls away with the text.
 export default function DocsOutline({
   bookId,
   chapters = [],

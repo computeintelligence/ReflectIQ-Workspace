@@ -52,7 +52,7 @@ export async function invokeLLM({ prompt, response_json_schema, system }) {
   if (system) messages.push({ role: "system", content: String(system) });
   messages.push({ role: "user", content: String(prompt ?? "") });
 
-  // Cloudflare's default output cap is small enough to cut a chapter or an idea list mid-sentence,
+  // Cloudflare's default output cap is small enough to cut a long answer mid-sentence,
   // which also breaks a structured reply's JSON, so the room for an answer is asked for explicitly.
   const body = { model: CHAT_MODEL, messages, max_tokens: 4096 };
   if (response_json_schema) {

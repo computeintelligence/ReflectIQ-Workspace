@@ -1,4 +1,4 @@
-// Turns an uploaded manuscript into Markdown, so the composer shows the real
+// Turns an uploaded file into Markdown, so the composer shows the real
 // words instead of the file's raw bytes.
 
 const TEXT_EXTENSIONS = [".md", ".markdown", ".txt"];

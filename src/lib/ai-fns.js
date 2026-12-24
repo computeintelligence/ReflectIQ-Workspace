@@ -33,13 +33,13 @@ export const reviewChapterText = createServerFn({ method: "POST" })
   .validator(TextInput)
   .handler(async ({ data, context }) => {
     const result = await (await context.getBackend()).asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `You are a meticulous line editor and developmental editor reviewing one chapter of a book.
+      prompt: `You are a meticulous line editor and developmental editor reviewing one chapter of a document.
 
 Chapter title: ${data.title || "(untitled)"}
 
 Read the chapter and respond with:
 - summary: two or three encouraging but specific sentences on what works and what to fix first.
-- score: a number from 0 to 100 for how ready this chapter is to publish.
+- score: a number from 0 to 100 for how ready this chapter is to share.
 - issues: between 3 and 8 concrete issues. Each has a type ("clarity", "grammar", "pacing", "repetition" or "structure"), a quote copied verbatim from the chapter (maximum 20 words), and a note of one sentence explaining the fix. Never invent a quote — only quote text that appears in the chapter. If the chapter is too short to find many issues, return fewer.
 
 Chapter:
@@ -96,7 +96,7 @@ export const checkChapterText = createServerFn({ method: "POST" })
   .validator(CheckInput)
   .handler(async ({ data, context }) => {
     const result = await (await context.getBackend()).asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `You are a precise copy editor checking one chapter before it is published.
+      prompt: `You are a precise copy editor checking one chapter before it is shared.
 
 Chapter title: ${data.title || "(untitled)"}
 
@@ -134,70 +134,6 @@ ${data.text}`,
     };
   });
 
-const KIT_INPUT = z.object({
-  title: z.string().max(200).default(""),
-  genre: z.string().max(40).default(""),
-  blurb: z.string().max(2000).default(""),
-  keywords: z.string().max(300).default(""),
-  notes: z.string().max(1000).default(""),
-});
-
-const KIT_SCHEMA = {
-  type: "object",
-  properties: {
-    tagline: { type: "string" },
-    blurb: { type: "string" },
-    captions: { type: "array", items: { type: "string" } },
-    hashtags: { type: "string" },
-    email_subject: { type: "string" },
-    email_body: { type: "string" },
-  },
-  required: ["tagline", "blurb", "captions", "hashtags", "email_subject", "email_body"],
-};
-
-// A launch kit for one book: short copy an author can paste into a store, a
-// social post or a newsletter. Drafts only — nothing is posted anywhere.
-export const generateLaunchKit = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(KIT_INPUT)
-  .handler(async ({ data, context }) => {
-    const result = await (await context.getBackend()).asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `You are a book-marketing copywriter. Write launch copy for the book described below.
-
-Book title: ${data.title || "(untitled)"}
-Genre: ${data.genre || "unspecified"}
-Existing description: ${data.blurb || "(none yet)"}
-Keywords: ${data.keywords || "(none)"}
-Author notes: ${data.notes || "(none)"}
-
-Respond with:
-- tagline: one line under 12 words that could sit under the title.
-- blurb: a store description of 60 to 110 words in the author's genre voice.
-- captions: exactly three social captions, each under 220 characters, each with a different angle (the hook, the reader's feeling, the author's note).
-- hashtags: one line of 6 relevant hashtags separated by spaces.
-- email_subject: a newsletter subject line under 60 characters.
-- email_body: a 90-word newsletter note announcing the book.
-
-Never invent reviews, awards, sales figures or quotes from real people. No emojis.`,
-      response_json_schema: KIT_SCHEMA,
-    });
-
-    const text = (value) => (typeof value === "string" ? value.trim() : "");
-
-    if (typeof result === "string") {
-      return { tagline: "", blurb: result, captions: [], hashtags: "", email_subject: "", email_body: "" };
-    }
-
-    return {
-      tagline: text(result?.tagline),
-      blurb: text(result?.blurb),
-      captions: Array.isArray(result?.captions) ? result.captions.slice(0, 3).map(text).filter(Boolean) : [],
-      hashtags: text(result?.hashtags),
-      email_subject: text(result?.email_subject),
-      email_body: text(result?.email_body),
-    };
-  });
-
 export const polishChapterText = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(TextInput)
@@ -212,73 +148,6 @@ ${data.text}`,
     });
 
     return { text: typeof text === "string" ? text.trim() : "" };
-  });
-
-const IDEA_KINDS = ["concept", "character", "plot", "title", "theme"];
-
-const BRAINSTORM_INPUT = z.object({
-  title: z.string().max(200).default(""),
-  genre: z.string().max(40).default(""),
-  premise: z.string().max(2000).default(""),
-  notes: z.string().max(1000).default(""),
-});
-
-const BRAINSTORM_SCHEMA = {
-  type: "object",
-  properties: {
-    ideas: {
-      type: "array",
-      // Without a floor the model is free to answer with an empty list, which it does.
-      minItems: 3,
-      items: {
-        type: "object",
-        properties: {
-          kind: { type: "string" },
-          text: { type: "string" },
-        },
-        required: ["kind", "text"],
-      },
-    },
-  },
-  required: ["ideas"],
-};
-
-// Brainstorming for the planner. Ideas come back as suggestions only — the
-// author keeps the ones they want, and nothing is written until they do.
-export const brainstormBookIdeas = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .validator(BRAINSTORM_INPUT)
-  .handler(async ({ data, context }) => {
-    const result = await (await context.getBackend()).asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `You are a book editor brainstorming with an author at the planning stage.
-
-Book title: ${data.title || "(untitled)"}
-Genre: ${data.genre || "unspecified"}
-Premise: ${data.premise || "(none yet)"}
-Author notes: ${data.notes || "(none)"}
-
-Give eight distinct, concrete ideas for this book, covering every kind below at least once:
-- "concept": a fresh angle or hook for the whole book
-- "character": someone worth following, with one telling detail
-- "plot": a turn, complication or scene that could carry a chapter
-- "title": an alternative title with a one-line reason
-- "theme": what the book is really about
-
-Rules: each idea is one or two sentences, specific to this book (no generic writing advice), and never says it came from an AI.`,
-      response_json_schema: BRAINSTORM_SCHEMA,
-    });
-
-    if (typeof result === "string" || !Array.isArray(result?.ideas)) return { ideas: [] };
-
-    return {
-      ideas: result.ideas
-        .filter((idea) => idea?.text)
-        .slice(0, 10)
-        .map((idea) => ({
-          kind: IDEA_KINDS.includes(String(idea.kind)) ? String(idea.kind) : "concept",
-          text: String(idea.text).trim(),
-        })),
-    };
   });
 
 const PDF_INPUT = z.object({

@@ -9,13 +9,13 @@ const CAPTION = "min-w-0 text-[9px] text-ink-muted";
 // The printed header, drawn the way the sheet prints it. Page setup's gallery
 // renders this same component, so every preview is the real thing — and with
 // onEdit passed in the author types straight onto the design itself.
-export default function DocHeader({ prefs, pages = 1, compact = false, bookTitle = "", onEdit }) {
+export default function DocHeader({ prefs, pages = 1, compact = false, documentTitle = "", onEdit }) {
   // "stacked" was the older name of the letterhead, so a saved choice still opens.
   const saved = prefs.headerTemplate || "minimal";
   const template = saved === "stacked" ? "letterhead" : saved;
   if (template === "none") return null;
 
-  const text = String(prefs.header || "").trim() || String(bookTitle || "").trim() || "Untitled book";
+  const text = String(prefs.header || "").trim() || String(documentTitle || "").trim() || "Untitled document";
   const sub = String(prefs.headerSub || "").trim();
   const image = prefs.headerImage || "";
   const styles = chromeStyles(prefs, "header", compact);

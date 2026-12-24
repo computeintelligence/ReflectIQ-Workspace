@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BellOff, CheckCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
-import { relativeTime } from "@/lib/books";
+import { relativeTime } from "@/lib/format";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import EmptyState from "@/components/EmptyState";
@@ -98,10 +98,10 @@ function NotificationsPage() {
         <EmptyState
           icon={BellOff}
           title="Nothing to read yet"
-          description="Creating a book or importing a manuscript leaves a note here."
+          description="Creating a document or importing a file leaves a note here."
         >
           <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
-            <Link to="/create">Start a book</Link>
+            <Link to="/composer">Open documents</Link>
           </Button>
         </EmptyState>
       ) : (

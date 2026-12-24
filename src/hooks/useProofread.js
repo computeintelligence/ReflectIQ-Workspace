@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { proofreadContent } from "@/lib/proof-fns";
 
-const STORE = "myebooks.proofread";
+const STORE = "reflectiq.proofread";
 
 // The proofreading bot's state: whether it is on for this studio, what it found,
 // and the debounce that keeps it from running on every keystroke. The switch is
-// remembered per studio, so a spreadsheet can be checked while a book is not.
+// remembered per studio, so a spreadsheet can be checked while a document is not.
 export default function useProofread({ mode, title = "", content, min = 20 }) {
   const check = useServerFn(proofreadContent);
   const [enabled, setEnabled] = useState(false);

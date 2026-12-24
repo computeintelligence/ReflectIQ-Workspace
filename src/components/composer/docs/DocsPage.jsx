@@ -51,7 +51,7 @@ export default function DocsPage({
           style={paged ? { padding: `${margin}px`, minHeight: `${height}px` } : undefined}
         >
           {paged && (
-            <DocHeader prefs={prefs} pages={pages} bookTitle={title} onEdit={onEditChrome} />
+            <DocHeader prefs={prefs} pages={pages} documentTitle={title} onEdit={onEditChrome} />
           )}
 
           {preview ? (

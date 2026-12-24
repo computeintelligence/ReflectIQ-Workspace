@@ -27,7 +27,7 @@ function LayoutPage() {
         if (alive) setBook(record);
       })
       .catch((error) => {
-        if (alive) setLoadError(error?.message || "We couldn't open this book.");
+        if (alive) setLoadError(error?.message || "We couldn't open this document.");
       });
     return () => {
       alive = false;
@@ -69,7 +69,7 @@ function LayoutPage() {
         <div>
           <h1 className="text-xl font-bold tracking-tight text-ink">Page layout</h1>
           <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-ink-muted">
-            Templates, type, page numbers and running heads for the printed book and the EPUB.
+            Templates, type, page numbers and running heads for the printed page and the exports.
           </p>
         </div>
 

@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowLeftRight,
   Bell,
-  BookOpen,
   ClipboardList,
   FileText,
   FolderOpen,
@@ -31,7 +30,6 @@ export const NAV_SECTIONS = [
       { to: "/storage", label: "Storage", icon: FolderOpen },
       { to: "/convert", label: "Converter", icon: ArrowLeftRight },
       { to: "/sign", label: "Fill & Sign", icon: PenTool },
-      { to: "/books", label: "Books", icon: BookOpen },
     ],
   },
   {

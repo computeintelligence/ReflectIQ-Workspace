@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Download, FolderPlus, ImagePlus, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
-import { generateBookIllustration } from "@/lib/studio-fns";
+import { generateIllustration } from "@/lib/studio-fns";
 import { downloadImage, saveImageToStorage } from "@/lib/image-files";
 import { countWords } from "@/lib/chapters";
 import { Image } from "@/components/ui/image";
@@ -36,7 +36,7 @@ const ASPECTS = [
 
 export default function IllustrationStudio({ book, chapters }) {
   const navigate = useNavigate();
-  const generate = useServerFn(generateBookIllustration);
+  const generate = useServerFn(generateIllustration);
 
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState("watercolour");
@@ -89,7 +89,7 @@ export default function IllustrationStudio({ book, chapters }) {
 
   // The illustration is handed over like any other file: downloaded, or kept in
   // Storage where it stays with the rest of the workspace.
-  const keepTitle = `Illustration — ${book?.title || "Untitled book"}`;
+  const keepTitle = `Illustration — ${book?.title || "Untitled document"}`;
 
   const download = async () => {
     if (!image) return;

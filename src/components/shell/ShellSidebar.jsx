@@ -1,14 +1,36 @@
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, HardDrive } from "lucide-react";
+import { backend } from "@/api/backend";
 import BrandLogo from "@/components/BrandLogo";
 import UserAvatar from "@/components/UserAvatar";
 import NavList from "@/components/shell/navItems";
 import { useAuth } from "@/lib/AuthContext";
 
 // The workspace column: who you are at the top, every app in the middle, and
-// where your files live at the bottom.
+// what you have saved at the bottom.
 export default function ShellSidebar({ pathname }) {
   const { user } = useAuth();
+  const [counts, setCounts] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      backend.entities.DocFile.count().catch(() => 0),
+      backend.entities.Book.count().catch(() => 0),
+    ])
+      .then(([files, documents]) => {
+        if (alive) setCounts({ files, documents });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const files = counts?.files ?? 0;
+  const documents = counts?.documents ?? 0;
+  const share = files > 0 ? Math.round((documents / files) * 100) : 0;
 
   return (
     <aside className="hidden w-[212px] shrink-0 flex-col border-r border-line bg-surface md:flex xl:w-[236px]">
@@ -48,8 +70,12 @@ export default function ShellSidebar({ pathname }) {
             <HardDrive className="h-4 w-4 text-ink-muted" aria-hidden="true" />
             Storage
           </span>
-          <span className="mt-1 block text-[11px] leading-snug text-ink-muted">
-            Every file you make or upload, in one place.
+          <span className="mt-1 flex items-center justify-between gap-2 text-[11px] leading-snug text-ink-muted">
+            <span>{files.toLocaleString("en-US")} files</span>
+            <span>{documents.toLocaleString("en-US")} documents</span>
+          </span>
+          <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-canvas" aria-hidden="true">
+            <span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
           </span>
         </Link>
       </div>

@@ -1,10 +1,10 @@
 import { Image } from "@tiptap/extension-image";
 import { NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 
-// A picture in the manuscript: selected with a click, moved by dragging it to
+// A picture in the document: selected with a click, moved by dragging it to
 // another paragraph, resized from the corner handle, and set left, centred or
 // right on the column. Its width and alignment are stored on the node, so both
-// survive a reload, the print view and the export.
+// survive a reload and the export.
 function ImageView({ node, editor, updateAttributes, selected }) {
   const startResize = (event) => {
     event.preventDefault();

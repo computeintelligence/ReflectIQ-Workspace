@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ImagePlus, Loader2, Palette, Trash2, Upload } from "lucide-react";
+import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
-import BookCover from "@/components/books/BookCover";
 import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
-import { formatBytes } from "@/lib/books";
+import { formatBytes } from "@/lib/format";
 
-export default function ChapterMediaPanel({ book, onBookSaved, onInsertImage }) {
-  const coverInput = useRef(null);
+export default function ChapterMediaPanel({ book, onInsertImage }) {
   const mediaInput = useRef(null);
   const [assets, setAssets] = useState(null);
   const [busy, setBusy] = useState("");
@@ -27,54 +24,33 @@ export default function ChapterMediaPanel({ book, onBookSaved, onInsertImage }) 
     loadAssets().catch(() => setAssets([]));
   }, [loadAssets]);
 
-  const upload = async (files, kind) => {
+  const upload = async (files) => {
     if (!files?.length) return;
-    setBusy(kind);
+    setBusy("media");
     setError("");
     try {
       for (const file of files) {
         const { file_url } = await backend.integrations.Core.UploadPublicFile({ file });
-
-        if (kind === "cover") {
-          const updated = await backend.entities.Book.update(book.id, { cover_url: file_url });
-          onBookSaved(updated);
-        } else {
-          await backend.entities.Asset.create({
-            filename: file.name,
-            file_uri: file_url,
-            file_type: "image",
-            mime_type: file.type,
-            size_bytes: file.size,
-            source: "upload",
-            book_id: book.id,
-            book_title: book.title,
-          });
-          onInsertImage(`![${file.name.replace(/\.[^.]+$/, "")}](${file_url})`);
-        }
+        await backend.entities.Asset.create({
+          filename: file.name,
+          file_uri: file_url,
+          file_type: "image",
+          mime_type: file.type,
+          size_bytes: file.size,
+          source: "upload",
+          book_id: book.id,
+          book_title: book.title,
+        });
+        onInsertImage(`![${file.name.replace(/\.[^.]+$/, "")}](${file_url})`);
       }
 
-      if (kind === "media") await loadAssets();
-      toast.success(kind === "cover" ? "Cover updated" : "Image added to the chapter");
+      await loadAssets();
+      toast.success("Image added to the chapter");
     } catch (uploadError) {
       setError(uploadError?.message || "That upload didn't finish. Please try again.");
     } finally {
       setBusy("");
-      if (coverInput.current) coverInput.current.value = "";
       if (mediaInput.current) mediaInput.current.value = "";
-    }
-  };
-
-  const removeCover = async () => {
-    setBusy("cover");
-    setError("");
-    try {
-      const updated = await backend.entities.Book.update(book.id, { cover_url: "" });
-      onBookSaved(updated);
-      toast.success("Cover removed");
-    } catch (removeError) {
-      setError(removeError?.message || "We couldn't remove the cover.");
-    } finally {
-      setBusy("");
     }
   };
 
@@ -93,70 +69,11 @@ export default function ChapterMediaPanel({ book, onBookSaved, onInsertImage }) 
   return (
     <div className="space-y-3">
       <section className="rounded-[20px] border border-line bg-surface p-4 shadow-soft">
-        <h2 className="text-sm font-semibold text-ink">Book cover</h2>
-        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-          Used on your shelf, in the design studio and in the publishing pack.
-        </p>
-
-        <div className="mt-3 flex flex-wrap items-start gap-4">
-          <BookCover book={book} className="h-[150px] w-[100px] shrink-0" />
-
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <input
-              ref={coverInput}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(event) => upload(event.target.files, "cover")}
-            />
-            <Button
-              type="button"
-              onClick={() => coverInput.current?.click()}
-              disabled={busy === "cover"}
-              className="btn-brand h-10 rounded-xl px-3.5 text-xs font-semibold"
-            >
-              {busy === "cover" ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Upload className="mr-2 h-4 w-4" aria-hidden="true" />
-              )}
-              {book.cover_url ? "Replace cover" : "Upload cover"}
-            </Button>
-
-            <Button
-              asChild
-              variant="outline"
-              className="h-10 rounded-xl border-line bg-surface px-3.5 text-xs font-semibold text-ink"
-            >
-              <Link to="/design/$bookId" params={{ bookId: book.id }}>
-                <Palette className="mr-2 h-4 w-4" aria-hidden="true" />
-                Design it instead
-              </Link>
-            </Button>
-
-            {book.cover_url && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={removeCover}
-                disabled={busy === "cover"}
-                className="h-9 justify-start rounded-lg px-2 text-xs font-semibold text-destructive hover:bg-destructive/5"
-              >
-                <Trash2 className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-                Remove cover
-              </Button>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-[20px] border border-line bg-surface p-4 shadow-soft">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-ink">Chapter media</h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              Images are added to the end of the chapter, so they travel with it into the EPUB and print
-              editions.
+              Images are added to the end of the chapter, so they travel with it into every export.
             </p>
           </div>
           <input
@@ -165,7 +82,7 @@ export default function ChapterMediaPanel({ book, onBookSaved, onInsertImage }) 
             accept="image/*"
             multiple
             className="hidden"
-            onChange={(event) => upload(event.target.files, "media")}
+            onChange={(event) => upload(event.target.files)}
           />
           <Button
             type="button"

@@ -73,8 +73,8 @@ function readState(editor) {
 
 // The writing surface. A structured editor holds the page, so formatting, lists,
 // tables and pictures are commands on the document rather than text the page has
-// to re-read. Every change is handed back as Markdown, which is what the book,
-// the print view, the EPUB and the word counts are built from.
+// to re-read. Every change is handed back as Markdown, which is what the saved
+// document, its exports and the word counts are built from.
 export default function DocEditor({
   content,
   initialDoc,

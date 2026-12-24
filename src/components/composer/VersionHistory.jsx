@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { History } from "lucide-react";
 import { backend } from "@/api/backend";
-import { relativeTime } from "@/lib/books";
+import { relativeTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookOpen, FolderOpen, LogOut, Mail, Palette, PenLine, Settings } from "lucide-react";
+import { FileText, FolderOpen, LogOut, Mail, Palette, Settings } from "lucide-react";
 import { backend } from "@/api/backend";
 import { useAuth } from "@/lib/AuthContext";
 import UserAvatar from "@/components/UserAvatar";
@@ -49,10 +49,9 @@ function ProfilePage() {
     : null;
 
   const links = [
-    { to: "/composer", label: "DOCX", icon: PenLine },
+    { to: "/composer", label: "Documents", icon: FileText },
     { to: "/design", label: "Design studio", icon: Palette },
     { to: "/storage", label: "Storage", icon: FolderOpen },
-    { to: "/books", label: "Your books", icon: BookOpen },
     { to: "/settings", label: "Settings", icon: Settings },
   ];
 
@@ -79,14 +78,14 @@ function ProfilePage() {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Stat label="Books" value={books ? books.length : "—"} />
+          <Stat label="Documents" value={books ? books.length : "—"} />
           <Stat label="Words written" value={totalWords.toLocaleString("en-US")} />
-          <Stat label="Covers ready" value={(books || []).filter((book) => book.cover_url).length} />
+          <Stat label="Designs" value={(books || []).filter((book) => book.design).length} />
         </div>
 
         <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-          Your name and email come from your sign-in and can't be edited here. The author name printed on
-          covers is set per book in the design studio.
+          Your name and email come from your sign-in and can't be edited here. The author name used on
+          designs is set per document in the design studio.
         </p>
       </section>
 

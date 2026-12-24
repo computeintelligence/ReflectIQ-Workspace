@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import WritingTools from "@/components/composer/WritingTools";
 import VersionHistory from "@/components/composer/VersionHistory";
@@ -49,7 +48,7 @@ function SaveState({ status }) {
 
 // The document editor: menu bar, toolbar, outline and a page you type on.
 // The page edits real formatted text and hands Markdown back to the chapter,
-// which is what the book, the print view and the EPUB are built from.
+// which is what the document and its exports are built from.
 export default function DocsEditor({
   book,
   chapterId,
@@ -71,7 +70,6 @@ export default function DocsEditor({
   onEmojiChapter,
   onReorderChapters,
 }) {
-  const navigate = useNavigate();
   const [prefs, updatePrefs] = useDocsPrefs();
   const editorRef = useRef(null);
   const [findOpen, setFindOpen] = useState(false);
@@ -188,7 +186,9 @@ export default function DocsEditor({
         downloadMarkdown(draft.title, draft.content);
         break;
       case "print":
-        navigate({ to: "/print/$bookId", params: { bookId: book.id } });
+        // The studio chrome carries print:hidden, so the browser's own print
+        // dialog turns the open document into the PDF.
+        window.print();
         break;
       case "preview":
         setPreview((value) => !value);

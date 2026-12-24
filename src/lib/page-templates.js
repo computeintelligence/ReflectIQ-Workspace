@@ -3,7 +3,7 @@
 // are drawn from one set of rules.
 export const PAGE_TEMPLATES = [
   { id: "plain", name: "Plain page", blurb: "Just your words on white" },
-  { id: "classic", name: "Classic Manuscript", blurb: "Cream paper, serif titles, drop cap" },
+  { id: "classic", name: "Classic", blurb: "Cream paper, serif titles, drop cap" },
   { id: "editorial", name: "Modern Editorial", blurb: "Accent rule, tracked section labels" },
   { id: "magazine", name: "Magazine Feature", blurb: "Display headline, oversized pull quotes" },
   { id: "minimal", name: "Quiet Minimal", blurb: "Airy spacing, letterspaced titles" },

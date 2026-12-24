@@ -1,9 +1,10 @@
 // Presets for the graphics studio. A design is a small, saved object on the
-// book (format, theme, copy, background) rendered by DesignCanvas and exported
-// as a PNG — no canvas library and nothing to keep in sync.
+// document it belongs to (format, theme, copy, background) rendered by
+// DesignCanvas and exported as a PNG — no canvas library and nothing to keep in
+// sync.
 
 export const FORMATS = [
-  { id: "cover", label: "Book cover", width: 420, height: 630, aspect: "2:3", media: "image" },
+  { id: "cover", label: "Cover", width: 420, height: 630, aspect: "2:3", media: "image" },
   { id: "square", label: "Square post", width: 420, height: 420, aspect: "1:1", media: "image" },
   { id: "story", label: "Story", width: 340, height: 604, aspect: "9:16", media: "image" },
   { id: "quote", label: "Quote card", width: 400, height: 500, aspect: "4:5", media: "image" },

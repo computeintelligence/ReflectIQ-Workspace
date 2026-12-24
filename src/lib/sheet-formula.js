@@ -167,7 +167,7 @@ function toMatrix(arg, context) {
   return flatten([arg]).map((value) => [value]);
 }
 
-// A criteria such as ">10", "<>done" or "Books" becomes a test.
+// A criteria such as ">10", "<>done" or "Done" becomes a test.
 function matcher(criteria) {
   const raw = first(criteria);
   const text = typeof raw === "string" ? raw.trim() : raw;

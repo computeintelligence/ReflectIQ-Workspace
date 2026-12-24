@@ -18,11 +18,11 @@ const CHUNK_WORDS = 900;
 const CHUNK_THRESHOLD = 1200;
 
 /**
- * Turns a Markdown or plain-text manuscript into chapters.
+ * Turns a Markdown or plain-text file into chapters.
  * Headings (# or ##) start a new chapter; prose with no headings is split
  * into readable parts so an imported draft is never one endless chapter.
  */
-export function splitManuscript(raw) {
+export function splitIntoChapters(raw) {
   const text = (raw || "").replace(/\r\n?/g, "\n").trim();
   if (!text) return [];
 

@@ -1,15 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Clapperboard,
-  Download,
-  ImageDown,
-  Loader2,
-  Palette,
-  Save,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, Clapperboard, Download, Loader2, Palette, Save, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { FORMATS, designForBook, formatById } from "@/lib/design-presets";
@@ -52,8 +43,8 @@ function downloadBlob(blob, name) {
 }
 
 // The design studio: a premium toolkit of templates, live photos and videos on
-// the left, the IMG.LY CE.SDK canvas on the right. The book keeps the scene the
-// canvas produces, so a design reopens exactly as it was left.
+// the left, the IMG.LY CE.SDK canvas on the right. The document keeps the scene
+// the canvas produces, so a design reopens exactly as it was left.
 function DesignStudio() {
   const { bookId } = Route.useParams();
 
@@ -62,7 +53,6 @@ function DesignStudio() {
   const [design, setDesign] = useState(null);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [covering, setCovering] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [ready, setReady] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState(null);
@@ -86,7 +76,7 @@ function DesignStudio() {
       .catch((error) => {
         if (!alive) return;
         if (error?.status === 404) setNotFound(true);
-        else setLoadError(error?.message || "We couldn't open this book.");
+        else setLoadError(error?.message || "We couldn't open this design.");
       });
     return () => {
       alive = false;
@@ -144,7 +134,7 @@ function DesignStudio() {
         ...(scene ? { design_scene: scene } : {}),
       });
       setBook(updated);
-      toast.success("Design saved to this book");
+      toast.success("Design saved");
     } catch (error) {
       toast.error(error?.message || "We couldn't save the design.");
     } finally {
@@ -165,25 +155,6 @@ function DesignStudio() {
     }
   };
 
-  // The rendered design becomes the book's cover, so the shelf, the publishing
-  // pack and the exports all use the artwork the author made.
-  const useAsCover = async () => {
-    setCovering(true);
-    try {
-      const blob = await designerRef.current?.exportPng?.();
-      if (!blob) throw new Error("no image");
-      const file = new File([blob], `${slugify(book.title)}-cover.png`, { type: "image/png" });
-      const { file_url } = await backend.integrations.Core.UploadPublicFile({ file });
-      const updated = await backend.entities.Book.update(bookId, { cover_url: file_url });
-      setBook(updated);
-      toast.success("Cover set — it's on your shelf now");
-    } catch {
-      toast.error("We couldn't set that cover. Try exporting the PNG instead.");
-    } finally {
-      setCovering(false);
-    }
-  };
-
   // ReflectIQ writes its words onto the design as a real text block once approved.
   useReflectIQStudio({
     studio: "design",
@@ -191,7 +162,7 @@ function DesignStudio() {
     insertLabel: "Add to the design",
     getContext: () =>
       design
-        ? `Design for the book "${book?.title || "Untitled"}", format ${design.format}. Blurb: "${String(book?.blurb || "").slice(0, 400)}".`
+        ? `Design for the document "${book?.title || "Untitled"}", format ${design.format}. Description: "${String(book?.blurb || "").slice(0, 400)}".`
         : "The design studio is loading.",
     onInsert: (text) => {
       if (!designerRef.current?.addTextFromAI?.(text)) toast.error("Open the canvas first, then try again.");
@@ -202,7 +173,7 @@ function DesignStudio() {
     return (
       <EmptyState
         icon={Palette}
-        title="This book isn't here"
+        title="This design isn't here"
         description="It may have been deleted, or it belongs to another account."
       >
         <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
@@ -273,20 +244,6 @@ function DesignStudio() {
             )}
             Export PNG
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={useAsCover}
-            disabled={covering || isVideo}
-            className="h-10 rounded-xl border-line px-3 text-xs font-semibold"
-          >
-            {covering ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <ImageDown className="mr-2 h-4 w-4" aria-hidden="true" />
-            )}
-            Use as cover
-          </Button>
         </div>
       </div>
 
@@ -322,10 +279,10 @@ function DesignStudio() {
         <section className="rounded-[20px] border border-line bg-surface p-4 shadow-soft">
           <div className="flex items-center gap-2">
             <Clapperboard className="h-4 w-4 text-brand-violet" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-ink">Book video</h2>
+            <h2 className="text-sm font-semibold text-ink">Design video</h2>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-            A six-second vertical clip, generated with AI and saved to this book.
+            A six-second vertical clip, generated with AI and saved to this document.
           </p>
           <div className="mt-3">
             <TrailerStudio book={book} onSaved={setBook} />
@@ -360,8 +317,8 @@ function DesignStudio() {
       <section className="rounded-[20px] border border-line bg-surface p-4 shadow-soft">
         <h2 className="text-sm font-semibold text-ink">Illustrations</h2>
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-          Describe a scene, generate it, then drop it into a chapter. Illustrations travel with the manuscript
-          into every export.
+          Describe a scene, generate it, then drop it into a chapter. Illustrations travel with the
+          document into every export.
         </p>
         <div className="mt-4">
           <IllustrationStudio book={book} chapters={chapters} />

@@ -140,7 +140,7 @@ export default function DocsMenuBar({
         )}
 
         <Menu label="File">
-          <Row shortcut="Ctrl+O" onSelect={onOpen}>Open a book or file</Row>
+          <Row shortcut="Ctrl+O" onSelect={onOpen}>Open a file</Row>
           <DropdownMenuSeparator />
           <Row shortcut="Ctrl+S" onSelect={() => onCommand("save")}>Save now</Row>
           <Row onSelect={() => onCommand("download")}>Download as Markdown</Row>

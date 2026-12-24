@@ -16,7 +16,7 @@ const STYLES = {
 
 const ASPECTS = ["1:1", "2:3", "4:5", "9:16", "16:9"];
 
-export const generateBookIllustration = createServerFn({ method: "POST" })
+export const generateIllustration = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
     z.object({
@@ -30,19 +30,19 @@ export const generateBookIllustration = createServerFn({ method: "POST" })
     const aspect = ASPECTS.includes(data.aspect) ? data.aspect : "2:3";
 
     const result = await (await context.getBackend()).asServiceRole.integrations.Core.GenerateImage({
-      prompt: `${data.prompt.trim()}. ${style} Editorial book illustration. No text, no lettering, no watermark.`,
+      prompt: `${data.prompt.trim()}. ${style} Editorial illustration. No text, no lettering, no watermark.`,
       aspect_ratio: aspect,
     });
 
     return { url: result?.url || "" };
   });
 
-export const generateBookTrailer = createServerFn({ method: "POST" })
+export const generateTrailer = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ prompt: z.string().min(8).max(800) }))
   .handler(async ({ data, context }) => {
     const result = await (await context.getBackend()).asServiceRole.integrations.Core.GenerateVideo({
-      prompt: `${data.prompt.trim()}. Cinematic book-trailer shot, elegant slow camera move, shallow depth of field, moody lighting. No text, no captions, no lettering.`,
+      prompt: `${data.prompt.trim()}. Cinematic trailer shot, elegant slow camera move, shallow depth of field, moody lighting. No text, no captions, no lettering.`,
       duration: 6,
       aspect_ratio: "9:16",
       generate_audio: true,

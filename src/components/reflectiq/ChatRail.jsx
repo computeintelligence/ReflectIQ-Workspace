@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { BookOpen, ClipboardList, FileText, FolderOpen, Home, Plus } from "lucide-react";
+import { ClipboardList, FileText, FolderOpen, Home, Plus } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import { cn } from "@/lib/utils";
 
@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 // nothing here pretends to be a chat it cannot restore.
 const DESTINATIONS = [
   { to: "/home", label: "Home", icon: Home },
-  { to: "/books", label: "Books", icon: BookOpen },
   { to: "/storage", label: "Storage", icon: FolderOpen },
   { to: "/composer", label: "Documents", icon: FileText },
   { to: "/forms", label: "Forms", icon: ClipboardList },

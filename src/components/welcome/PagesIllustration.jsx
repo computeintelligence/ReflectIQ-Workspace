@@ -4,7 +4,7 @@ export default function PagesIllustration({ className }) {
       viewBox="0 0 520 420"
       className={className}
       role="img"
-      aria-label="Illustration of loose book pages drifting above an open book"
+      aria-label="Illustration of loose pages drifting above an open folder"
     >
       <defs>
         <linearGradient id="pi-violet" x1="0" y1="0" x2="1" y2="1">

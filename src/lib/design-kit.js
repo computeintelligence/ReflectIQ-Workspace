@@ -18,12 +18,12 @@ const LAPTOP = "pexels-tony-schnagl-5528015";
 export const PHOTOS = [
   { id: "mountain-night", label: "Mountain night", url: photo("photo-1519681393784-d120267933ba") },
   { id: "library", label: "Old library", url: photo("photo-1507842217343-583bb7270b66") },
-  { id: "shelves", label: "Book shelves", url: photo("photo-1481627834876-b7833e8f5570") },
+  { id: "shelves", label: "Shelves", url: photo("photo-1481627834876-b7833e8f5570") },
   { id: "typewriter", label: "Writing desk", url: photo("photo-1456513080510-7bf3a84b82f8") },
   { id: "desk", label: "Modern desk", url: photo("photo-1483058712412-4245e9b90334") },
-  { id: "flatlay", label: "Book flatlay", url: photo("photo-1512820790803-83ca734da794") },
+  { id: "flatlay", label: "Flat lay", url: photo("photo-1512820790803-83ca734da794") },
   { id: "reading", label: "Reading nook", url: photo("photo-1544716278-ca5e3f4abd8c") },
-  { id: "books", label: "Stacked books", url: photo("photo-1495446815901-a7297e633e8d") },
+  { id: "books", label: "Stacked paper", url: photo("photo-1495446815901-a7297e633e8d") },
   { id: "notebook", label: "Notebook", url: photo("photo-1499750310107-5fef28a66643") },
   { id: "forest", label: "Foggy forest", url: photo("photo-1470071459604-3b5ec3a7fe05") },
   { id: "pines", label: "Pine forest", url: photo("photo-1441974231531-c6227db76b6e") },
@@ -50,7 +50,7 @@ export const TEXT_PRESETS = [
   { id: "display", label: "Display title", sample: "Bold Statement", size: 0.1, tracking: -0.02, leading: 0.98, align: "Center" },
   { id: "eyebrow", label: "Eyebrow", sample: "CHAPTER ONE", size: 0.024, tracking: 0.18, align: "Center" },
   { id: "subhead", label: "Subheading", sample: "A story about starting again", size: 0.038, leading: 1.35, align: "Center" },
-  { id: "quote", label: "Pull quote", sample: "“Every book begins as a quiet argument with yourself.”", size: 0.05, leading: 1.25, align: "Left" },
+  { id: "quote", label: "Pull quote", sample: "“Every project begins as a quiet argument with yourself.”", size: 0.05, leading: 1.25, align: "Left" },
   { id: "body", label: "Body copy", sample: "Add the words that carry your story.", size: 0.028, leading: 1.5, align: "Left" },
   { id: "author", label: "Author line", sample: "BY AMARA OKAFOR", size: 0.022, tracking: 0.14, align: "Center" },
 ];
@@ -63,7 +63,7 @@ export const ELEMENTS = [
   { id: "frame", label: "Frame", shape: "rect", color: "#0f172a", w: 0.78, h: 0.6 },
 ];
 
-export const TEMPLATE_CATEGORIES = ["All", "Book cover", "Poster", "Social", "Video"];
+export const TEMPLATE_CATEGORIES = ["All", "Cover", "Poster", "Social", "Video"];
 
 // Each template is a recipe: the media behind it, a scrim to keep the words
 // readable, then the words themselves in page-relative coordinates.
@@ -71,20 +71,20 @@ export const TEMPLATES = [
   {
     id: "midnight-novel",
     label: "The Last Light",
-    category: "Book cover",
+    category: "Cover",
     media: { kind: "image", url: photo("photo-1519681393784-d120267933ba") },
     blocks: [
       { type: "scrim", color: "#050914", alpha: 0.42, x: 0, y: 0, w: 1, h: 1 },
       { type: "text", text: "The Last\nLight", size: 0.13, color: "#ffffff", y: 0.3, leading: 0.94, tracking: -0.02 },
       { type: "rule", color: "#c9a227", x: 0.4, y: 0.585, w: 0.2, h: 0.004 },
-      { type: "text", text: "A NOVEL", size: 0.022, color: "#e8dcc0", y: 0.62, tracking: 0.24 },
+      { type: "text", text: "A STORY", size: 0.022, color: "#e8dcc0", y: 0.62, tracking: 0.24 },
       { type: "text", text: "ELEANOR VANCE", size: 0.024, color: "#ffffff", y: 0.88, tracking: 0.14 },
     ],
   },
   {
     id: "literary-classic",
     label: "Literary Classic",
-    category: "Book cover",
+    category: "Cover",
     media: { kind: "image", url: photo("photo-1507842217343-583bb7270b66") },
     blocks: [
       { type: "scrim", color: "#f6efe1", alpha: 0.72, x: 0, y: 0, w: 1, h: 1 },
@@ -97,20 +97,20 @@ export const TEMPLATES = [
   {
     id: "memoir",
     label: "Still Becoming",
-    category: "Book cover",
+    category: "Cover",
     media: { kind: "image", url: photo("photo-1456513080510-7bf3a84b82f8") },
     blocks: [
       { type: "scrim", color: "#12100c", alpha: 0.34, x: 0, y: 0, w: 1, h: 1 },
       { type: "text", text: "STILL", size: 0.055, color: "#f3e6cf", y: 0.14, tracking: 0.3 },
       { type: "text", text: "Becoming", size: 0.14, color: "#ffffff", y: 0.2, leading: 0.95, tracking: -0.02 },
-      { type: "text", text: "a memoir of small beginnings", size: 0.026, color: "#efe3cf", y: 0.6, leading: 1.4 },
+      { type: "text", text: "notes on small beginnings", size: 0.026, color: "#efe3cf", y: 0.6, leading: 1.4 },
       { type: "text", text: "AMARA OKAFOR", size: 0.021, color: "#ffffff", y: 0.9, tracking: 0.18 },
     ],
   },
   {
     id: "thriller",
     label: "The Quiet Room",
-    category: "Book cover",
+    category: "Cover",
     media: { kind: "image", url: photo("photo-1470071459604-3b5ec3a7fe05") },
     blocks: [
       { type: "scrim", color: "#0a0f0d", alpha: 0.5, x: 0, y: 0, w: 1, h: 1 },
@@ -123,7 +123,7 @@ export const TEMPLATES = [
   {
     id: "business-bold",
     label: "The Signal",
-    category: "Book cover",
+    category: "Cover",
     media: { kind: "image", url: photo("photo-1483058712412-4245e9b90334") },
     blocks: [
       { type: "scrim", color: "#0b1220", alpha: 0.6, x: 0, y: 0, w: 1, h: 1 },
@@ -136,12 +136,12 @@ export const TEMPLATES = [
   {
     id: "poetry",
     label: "Salt & Air",
-    category: "Book cover",
+    category: "Cover",
     media: { kind: "image", url: photo("photo-1507525428034-b723cf961d3e") },
     blocks: [
       { type: "scrim", color: "#ffffff", alpha: 0.22, x: 0, y: 0, w: 1, h: 1 },
       { type: "text", text: "salt & air", size: 0.115, color: "#0f3d4a", y: 0.42, leading: 1, tracking: 0.02 },
-      { type: "text", text: "POEMS", size: 0.02, color: "#12505f", y: 0.56, tracking: 0.3 },
+      { type: "text", text: "SELECTED WORKS", size: 0.02, color: "#12505f", y: 0.56, tracking: 0.3 },
       { type: "rule", color: "#12505f", x: 0.44, y: 0.6, w: 0.12, h: 0.003 },
       { type: "text", text: "NIA ROBERTS", size: 0.021, color: "#0f3d4a", y: 0.88, tracking: 0.18 },
     ],
@@ -149,13 +149,13 @@ export const TEMPLATES = [
   {
     id: "childrens",
     label: "The Curious Cat",
-    category: "Book cover",
+    category: "Cover",
     media: { kind: "image", url: photo("photo-1518791841217-8f162f1e1131") },
     blocks: [
       { type: "scrim", color: "#ffffff", alpha: 0.18, x: 0, y: 0.62, w: 1, h: 0.38 },
       { type: "text", text: "The Curious Cat", size: 0.1, color: "#1b1b3a", y: 0.68, leading: 1, tracking: -0.01 },
       { type: "text", text: "and the very tall tree", size: 0.028, color: "#3d3d6b", y: 0.82, leading: 1.3 },
-      { type: "text", text: "PICTURES BY R. MOLEFE", size: 0.018, color: "#3d3d6b", y: 0.93, tracking: 0.14 },
+      { type: "text", text: "ILLUSTRATED BY R. MOLEFE", size: 0.018, color: "#3d3d6b", y: 0.93, tracking: 0.14 },
     ],
   },
   {
@@ -165,7 +165,7 @@ export const TEMPLATES = [
     media: { kind: "image", url: photo("photo-1506905925346-21bda4d32df4") },
     blocks: [
       { type: "scrim", color: "#06121f", alpha: 0.46, x: 0, y: 0, w: 1, h: 1 },
-      { type: "text", text: "BOOK LAUNCH", size: 0.022, color: "#8fd6ff", y: 0.1, tracking: 0.32 },
+      { type: "text", text: "LAUNCH NIGHT", size: 0.022, color: "#8fd6ff", y: 0.1, tracking: 0.32 },
       { type: "text", text: "One Night\nOnly", size: 0.14, color: "#ffffff", y: 0.18, leading: 0.94 },
       { type: "rule", color: "#8fd6ff", x: 0.36, y: 0.5, w: 0.28, h: 0.004 },
       { type: "text", text: "THURSDAY 24 · 18:00\nThe Reading Room, Lagos", size: 0.03, color: "#e6f4ff", y: 0.56, leading: 1.5 },

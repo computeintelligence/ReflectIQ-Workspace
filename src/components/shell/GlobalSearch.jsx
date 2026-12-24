@@ -5,8 +5,7 @@ import { backend } from "@/api/backend";
 import { KIND_META, docPath } from "@/lib/office";
 import { cn } from "@/lib/utils";
 
-// The workspace search in the top bar: books and every saved file, opened from
-// one field.
+// The workspace search in the top bar: every saved file, opened from one field.
 export default function GlobalSearch({ className }) {
   const navigate = useNavigate();
   const [term, setTerm] = useState("");
@@ -30,33 +29,23 @@ export default function GlobalSearch({ className }) {
     let alive = true;
     setLoading(true);
 
-    Promise.all([
-      backend.entities.Book.filter(
-        { title: { $regex: debounced, $options: "i" } },
-        { sort: "-updated_date", limit: 4 }
-      ).catch(() => ({ items: [] })),
-      backend.entities.DocFile.filter(
-        { title: { $regex: debounced, $options: "i" } },
-        { sort: "-updated_date", limit: 6 }
-      ).catch(() => ({ items: [] })),
-    ]).then(([books, files]) => {
-      if (!alive) return;
-      setResults([
-        ...(books?.items || []).map((book) => ({
-          id: `book-${book.id}`,
-          title: book.title || "Untitled book",
-          label: "Book",
-          to: `/composer/${book.id}`,
-        })),
-        ...(files?.items || []).map((file) => ({
-          id: `file-${file.id}`,
-          title: file.title || "Untitled",
-          label: KIND_META[file.kind]?.label || "File",
-          to: docPath(file),
-        })),
-      ]);
-      setLoading(false);
-    });
+    backend.entities.DocFile.filter(
+      { title: { $regex: debounced, $options: "i" } },
+      { sort: "-updated_date", limit: 8 }
+    )
+      .catch(() => ({ items: [] }))
+      .then((files) => {
+        if (!alive) return;
+        setResults(
+          (files?.items || []).map((file) => ({
+            id: `file-${file.id}`,
+            title: file.title || "Untitled",
+            label: KIND_META[file.kind]?.label || "File",
+            to: docPath(file),
+          }))
+        );
+        setLoading(false);
+      });
 
     return () => {
       alive = false;

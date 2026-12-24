@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { Loader2, Printer, Save } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
@@ -78,7 +77,7 @@ export default function LayoutPanel({ book, onSaved }) {
         <div>
           <h3 className="text-sm font-semibold text-ink">Templates</h3>
           <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-            A template sets the page, type and chapter opener for the printed book and the EPUB.
+            A template sets the page, type and chapter opener for the printed page and the export.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {TEMPLATES.map((template) => {
@@ -307,14 +306,13 @@ export default function LayoutPanel({ book, onSaved }) {
             Save layout
           </Button>
           <Button
-            asChild
+            type="button"
+            onClick={() => window.print()}
             variant="outline"
             className="h-11 rounded-xl border-line px-4 text-sm font-semibold text-ink"
           >
-            <Link to="/print/$bookId" params={{ bookId: book.id }}>
-              <Printer className="mr-2 h-4 w-4" aria-hidden="true" />
-              Preview the printed page
-            </Link>
+            <Printer className="mr-2 h-4 w-4" aria-hidden="true" />
+            Print or save as PDF
           </Button>
         </div>
       </div>
@@ -322,7 +320,7 @@ export default function LayoutPanel({ book, onSaved }) {
       <div className="space-y-2 lg:sticky lg:top-4">
         <PagePreview layout={layout} book={book} className="aspect-[2/3] w-full max-w-[240px]" />
         <p className="text-xs leading-relaxed text-ink-muted">
-          Live preview. Saving applies this layout to the print/PDF view and the EPUB export.
+          Live preview. Saving applies this layout to the printed page and the exported document.
         </p>
       </div>
     </div>

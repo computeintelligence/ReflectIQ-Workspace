@@ -8,10 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-// Canva-style start: a book, a size, then a template, a blank canvas or your own
-// uploaded image. Each choice becomes the book's saved design.
-export default function StartDesign({ books, onStart, starting }) {
-  const [bookId, setBookId] = useState(books[0]?.id || "");
+// Canva-style start: a document, a size, then a template, a blank canvas or your
+// own uploaded image. Each choice becomes the document's saved design.
+export default function StartDesign({ documents, onStart, starting }) {
+  const [documentId, setDocumentId] = useState(documents[0]?.id || "");
   const [formatId, setFormatId] = useState("cover");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
@@ -26,7 +26,7 @@ export default function StartDesign({ books, onStart, starting }) {
     setUploading(true);
     try {
       const { file_url } = await backend.integrations.Core.UploadPublicFile({ file });
-      onStart(bookId, { format: formatId, background_url: file_url, scrim: 0.35 });
+      onStart(documentId, { format: formatId, background_url: file_url, scrim: 0.35 });
     } catch (uploadError) {
       setError(uploadError?.message || "That image didn't upload. Please try again.");
     } finally {
@@ -38,21 +38,21 @@ export default function StartDesign({ books, onStart, starting }) {
     <section className="rounded-[24px] border border-line bg-surface p-4 shadow-soft sm:p-5">
       <h2 className="text-sm font-semibold text-ink">Start a new design</h2>
       <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-        Choose the book and the size, then a template, a blank canvas or your own image.
+        Choose the document and the size, then a template, a blank canvas or your own image.
       </p>
 
       <div className="mt-4 space-y-2">
-        <Label htmlFor="start-book" className="text-xs font-semibold text-ink-muted">
-          Book
+        <Label htmlFor="start-document" className="text-xs font-semibold text-ink-muted">
+          Document
         </Label>
-        <Select value={bookId} onValueChange={setBookId}>
-          <SelectTrigger id="start-book" className="h-11 rounded-xl border-line bg-canvas text-sm">
+        <Select value={documentId} onValueChange={setDocumentId}>
+          <SelectTrigger id="start-document" className="h-11 rounded-xl border-line bg-canvas text-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {books.map((book) => (
-              <SelectItem key={book.id} value={book.id}>
-                {book.title}
+            {documents.map((document) => (
+              <SelectItem key={document.id} value={document.id}>
+                {document.title || "Untitled document"}
               </SelectItem>
             ))}
           </SelectContent>
@@ -98,7 +98,7 @@ export default function StartDesign({ books, onStart, starting }) {
           </p>
           <Button
             type="button"
-            onClick={() => onStart(bookId, { format: formatId })}
+            onClick={() => onStart(documentId, { format: formatId })}
             disabled={busy}
             className="btn-brand mt-3 h-11 rounded-xl px-4 text-sm font-semibold"
           >
@@ -119,7 +119,7 @@ export default function StartDesign({ books, onStart, starting }) {
                 <button
                   key={theme.id}
                   type="button"
-                  onClick={() => onStart(bookId, { format: formatId, theme: theme.id })}
+                  onClick={() => onStart(documentId, { format: formatId, theme: theme.id })}
                   disabled={busy}
                   aria-label={`${theme.label} template`}
                   title={theme.label}
@@ -140,7 +140,7 @@ export default function StartDesign({ books, onStart, starting }) {
               type="button"
               variant="outline"
               onClick={() =>
-                onStart(bookId, {
+                onStart(documentId, {
                   format: formatId,
                   theme: "aurora",
                   headline: "",

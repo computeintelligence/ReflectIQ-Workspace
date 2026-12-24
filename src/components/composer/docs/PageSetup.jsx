@@ -226,7 +226,7 @@ export default function PageSetup({ open, onClose, prefs, onUpdate }) {
                     id="doc-header"
                     value={draft.header || ""}
                     onChange={(event) => set({ header: event.target.value })}
-                    placeholder="Book title or chapter name"
+                    placeholder="Document title or chapter name"
                     className="h-9 rounded-lg border-line text-xs"
                   />
                 </div>

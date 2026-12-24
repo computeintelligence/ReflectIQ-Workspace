@@ -51,8 +51,8 @@ const invoice = () => {
       ["Bill to", "", "", ""],
       ["", "", "", ""],
       ["Description", "Qty", "Rate", "Amount"],
-      ["Manuscript edit", 1, 850, "=B8*C8"],
-      ["Cover design", 1, 400, "=B9*C9"],
+      ["Copy edit", 1, 850, "=B8*C8"],
+      ["Design work", 1, 400, "=B9*C9"],
       ["Formatting", 2, 120, "=B10*C10"],
       ["", "", "", ""],
       ["", "", "Subtotal", "=SUM(D8:D10)"],
@@ -79,8 +79,8 @@ const calendar = () => {
     [
       ["Date", "Channel", "Title", "Status", "Owner"],
       ["2026-01-06", "Newsletter", "January letter", "Draft", "Me"],
-      ["2026-01-13", "Blog", "How I outline a novel", "Idea", "Me"],
-      ["2026-01-20", "Instagram", "Cover reveal", "Scheduled", "Me"],
+      ["2026-01-13", "Blog", "How I outline a project", "Idea", "Me"],
+      ["2026-01-20", "Instagram", "Launch teaser", "Scheduled", "Me"],
       ["2026-01-27", "Newsletter", "Reader Q&A", "Idea", "Me"],
     ],
     {
@@ -134,7 +134,7 @@ const tasks = () => {
       ["Task", "Owner", "Due", "Status", "Priority"],
       ["Outline chapter 3", "Me", "2026-01-08", "In progress", "High"],
       ["Send to editor", "Me", "2026-01-15", "Not started", "High"],
-      ["Cover brief", "Designer", "2026-01-20", "Not started", "Medium"],
+      ["Design brief", "Designer", "2026-01-20", "Not started", "Medium"],
       ["Proof print copy", "Me", "2026-02-01", "Not started", "Low"],
     ],
     {
@@ -216,7 +216,7 @@ const slide = (title, body, layout, background, color) => ({ title, body, layout
 export const DECK_TEMPLATES = [
   {
     id: "pitch",
-    name: "Book pitch",
+    name: "Project pitch",
     emoji: "🚀",
     accent: "violet",
     kind: "Deck",
@@ -225,9 +225,9 @@ export const DECK_TEMPLATES = [
     build: () => ({
       transition: "fade",
       slides: [
-        slide("Book title", "A one-line hook that makes people lean in.\nYour name", "title", "#1a1a1f", "#ffffff"),
+        slide("Project title", "A one-line hook that makes people lean in.\nYour name", "title", "#1a1a1f", "#ffffff"),
         slide("The story", "What happens, in three beats.\nWho it's for.", "bullets", "#f6f4ff", "#1a1a1f"),
-        slide("Why now", "The moment this book belongs to.", "quote", "#f6f4ff", "#1a1a1f"),
+        slide("Why now", "The moment this project belongs to.", "quote", "#f6f4ff", "#1a1a1f"),
         slide("The audience", "Who buys it, and where they already are.", "bullets", "#ffffff", "#1a1a1f"),
         slide("The ask", "What you need next: an agent, an editor, a reader.", "title", "#6d4aff", "#ffffff"),
       ],
@@ -245,7 +245,7 @@ export const DECK_TEMPLATES = [
       transition: "slide",
       slides: [
         slide("Launch day", "Everything that happens in the first 24 hours.", "title", "#fdf2f8", "#1a1a1f"),
-        slide("Before", "ARC readers\nNewsletter swaps\nCover reveal", "bullets", "#ffffff", "#1a1a1f"),
+        slide("Before", "Early reviewers\nNewsletter swaps\nLaunch teaser", "bullets", "#ffffff", "#1a1a1f"),
         slide("During", "Day one posts\nLive reading\nReader Q&A", "bullets", "#ffffff", "#1a1a1f"),
         slide("After", "Reviews\nPaid ads\nSecond wave", "bullets", "#1a1a1f", "#ffffff"),
       ],

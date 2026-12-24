@@ -18,17 +18,17 @@ function emptyBuckets() {
     buckets.push({
       key: `${first.getUTCFullYear()}-${first.getUTCMonth()}`,
       label: first.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" }),
-      books: 0,
-      chapters: 0,
+      documents: 0,
+      files: 0,
     });
   }
   return buckets;
 }
 
-function tally(buckets, items, dateField, countField) {
+function tally(buckets, items, countField) {
   const index = new Map(buckets.map((bucket, position) => [bucket.key, position]));
   for (const item of items) {
-    const iso = item?.[dateField];
+    const iso = item?.created_date;
     if (!iso) continue;
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) continue;
@@ -63,33 +63,40 @@ function LegendDot({ tone }) {
   return <span aria-hidden="true" className={`h-2 w-2 rounded-full ${tone}`} />;
 }
 
-// Writing activity over the last eight months, drawn inline so it inherits the
+// Workspace activity over the last eight months, drawn inline so it inherits the
 // app's chart tokens (blue + violet) and keeps working in dark mode.
-export default function ActivityChart({ books = EMPTY, chapters = EMPTY }) {
+export default function ActivityChart({ documents = EMPTY, files = EMPTY }) {
   const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
   const { buckets, step, maxValue } = useMemo(() => {
     const rows = emptyBuckets();
-    tally(rows, books, "updated_date", "books");
-    tally(rows, chapters, "created_date", "chapters");
-    const peak = Math.max(1, ...rows.map((row) => Math.max(row.books, row.chapters)));
+    tally(rows, documents, "documents");
+    tally(rows, files, "files");
+    const peak = Math.max(1, ...rows.map((row) => Math.max(row.documents, row.files)));
     const tickStep = Math.max(1, Math.ceil(peak / 4));
     return { buckets: rows, step: tickStep, maxValue: tickStep * 4 };
-  }, [books, chapters]);
+  }, [documents, files]);
 
   const xFor = (position) =>
     buckets.length > 1 ? PAD.left + (position / (buckets.length - 1)) * PLOT_W : PAD.left + PLOT_W / 2;
   const yFor = (value) => PAD.top + (1 - value / maxValue) * PLOT_H;
   const baseline = PAD.top + PLOT_H;
 
-  const bookPoints = buckets.map((row, position) => ({ x: xFor(position), y: yFor(row.books) }));
-  const chapterPoints = buckets.map((row, position) => ({ x: xFor(position), y: yFor(row.chapters) }));
+  const documentPoints = buckets.map((row, position) => ({ x: xFor(position), y: yFor(row.documents) }));
+  const filePoints = buckets.map((row, position) => ({ x: xFor(position), y: yFor(row.files) }));
 
-  const latest = buckets[buckets.length - 1];
-  const latestX = xFor(buckets.length - 1);
-  const latestBookY = yFor(latest.books);
-  const latestChapterY = yFor(latest.chapters);
-  const anchorY = Math.min(latestBookY, latestChapterY);
+  // Highlight the busiest month so the tooltip always carries real activity
+  // instead of an empty current month.
+  const focusIndex = buckets.reduce(
+    (best, row, position) =>
+      row.documents + row.files > buckets[best].documents + buckets[best].files ? position : best,
+    0
+  );
+  const latest = buckets[focusIndex];
+  const latestX = xFor(focusIndex);
+  const latestDocumentY = yFor(latest.documents);
+  const latestFileY = yFor(latest.files);
+  const anchorY = Math.min(latestDocumentY, latestFileY);
   const tooltipLeft = (latestX / VIEW_W) * 100;
   const tooltipTop = (anchorY / VIEW_H) * 100;
 
@@ -100,18 +107,20 @@ export default function ActivityChart({ books = EMPTY, chapters = EMPTY }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="activity-chart-heading" className="text-[15px] font-bold text-ink">
-            Writing activity
+            Workspace activity
           </h2>
-          <p className="mt-0.5 text-[12px] text-ink-muted">Books updated and chapters created over the last 8 months</p>
+          <p className="mt-0.5 text-[12px] text-ink-muted">
+            Documents and files created over the last 8 months
+          </p>
         </div>
         <ul className="flex flex-wrap items-center gap-4 text-[11px] font-medium text-ink-muted">
           <li className="flex items-center gap-1.5">
             <LegendDot tone="bg-chart-1" />
-            Books updated
+            Documents created
           </li>
           <li className="flex items-center gap-1.5">
             <LegendDot tone="bg-chart-2" />
-            Chapters created
+            Files created
           </li>
         </ul>
       </div>
@@ -121,9 +130,9 @@ export default function ActivityChart({ books = EMPTY, chapters = EMPTY }) {
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
           className="h-auto w-full"
           role="img"
-          aria-label={`Writing activity for the last eight months. ${latest.label}: ${latest.books} ${
-            latest.books === 1 ? "book" : "books"
-          } updated, ${latest.chapters} ${latest.chapters === 1 ? "chapter" : "chapters"} created.`}
+          aria-label={`Workspace activity for the last eight months. ${latest.label}: ${latest.documents} ${
+            latest.documents === 1 ? "document" : "documents"
+          } created, ${latest.files} ${latest.files === 1 ? "file" : "files"} created.`}
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -152,9 +161,9 @@ export default function ActivityChart({ books = EMPTY, chapters = EMPTY }) {
             );
           })}
 
-          <path d={areaPath(bookPoints, baseline)} fill={`url(#${gradientId})`} />
+          <path d={areaPath(documentPoints, baseline)} fill={`url(#${gradientId})`} />
           <path
-            d={smoothPath(bookPoints)}
+            d={smoothPath(documentPoints)}
             className="stroke-chart-1"
             strokeWidth="2.5"
             fill="none"
@@ -162,7 +171,7 @@ export default function ActivityChart({ books = EMPTY, chapters = EMPTY }) {
             strokeLinejoin="round"
           />
           <path
-            d={smoothPath(chapterPoints)}
+            d={smoothPath(filePoints)}
             className="stroke-chart-2"
             strokeWidth="2.5"
             fill="none"
@@ -180,8 +189,8 @@ export default function ActivityChart({ books = EMPTY, chapters = EMPTY }) {
             strokeDasharray="3 5"
           />
 
-          <circle cx={latestX} cy={latestChapterY} r="3.5" className="fill-chart-2" />
-          <circle cx={latestX} cy={latestBookY} r="5" className="fill-surface stroke-chart-1" strokeWidth="3" />
+          <circle cx={latestX} cy={latestFileY} r="3.5" className="fill-chart-2" />
+          <circle cx={latestX} cy={latestDocumentY} r="5" className="fill-surface stroke-chart-1" strokeWidth="3" />
 
           {buckets.map((row, position) => (
             <text
@@ -204,11 +213,11 @@ export default function ActivityChart({ books = EMPTY, chapters = EMPTY }) {
           <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{latest.label}</p>
           <p className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-ink">
             <LegendDot tone="bg-chart-1" />
-            Books updated {latest.books}
+            Documents {latest.documents}
           </p>
           <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-ink">
             <LegendDot tone="bg-chart-2" />
-            Chapters created {latest.chapters}
+            Files {latest.files}
           </p>
         </div>
       </div>
