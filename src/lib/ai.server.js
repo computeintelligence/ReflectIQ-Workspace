@@ -92,8 +92,10 @@ function cleanMarkdown(markdown, name) {
   }
 
   const base = String(name || "").replace(/\.[^.]+$/, "").trim();
-  const firstHeading = /^#{1,6}\s*(.+?)\s*$/.exec(text.trim());
-  if (base && firstHeading && firstHeading[1].toLowerCase() === base.toLowerCase()) {
+  const firstHeading = /^#{1,6}\s*(.+?)\s*$/m.exec(text.trim());
+  // The converter titles a file with its own name, extension included.
+  const headingText = firstHeading ? firstHeading[1].replace(/\.[^.]+$/, "").trim() : "";
+  if (base && headingText.toLowerCase() === base.toLowerCase()) {
     text = text.trim().slice(firstHeading[0].length);
   }
 
