@@ -99,7 +99,7 @@ export function RibbonMenu({
           {Icon ? (
             <Icon className={variant === "large" ? "h-[20px] w-[20px]" : "h-[14px] w-[14px]"} aria-hidden="true" />
           ) : null}
-          {label ? (
+          {label && variant !== "icon" ? (
             <span className={cn("flex items-center gap-0.5 whitespace-nowrap", variant === "large" && "max-w-[62px] justify-center text-center")}>
               <span className={cn(variant === "large" && "leading-[1.15]")}>{label}</span>
               {caret ? <ChevronDown className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" /> : null}
@@ -125,8 +125,8 @@ export function RibbonMenu({
 // One group of commands, captioned along the bottom like the reference.
 export function RibbonGroup({ label, children, className }) {
   return (
-    <div className={cn("flex shrink-0 flex-col border-r border-[#D8D8D8] px-1.5 pt-1 last:border-r-0", className)}>
-      <div className="flex flex-1 items-stretch gap-0.5">{children}</div>
+    <div className={cn("flex shrink-0 flex-col border-r border-[#D8D8D8] px-1 pt-1 last:border-r-0", className)}>
+      <div className="flex flex-1 items-start gap-0.5">{children}</div>
       {label ? (
         <div className="pb-[3px] pt-1 text-center text-[10px] leading-none text-[#6B6B6B]">{label}</div>
       ) : null}
@@ -136,7 +136,13 @@ export function RibbonGroup({ label, children, className }) {
 
 // A column of small commands, the shape the clipboard group uses.
 export function RibbonStack({ children }) {
-  return <div className="flex flex-col justify-center gap-0.5">{children}</div>;
+  return <div className="flex flex-col justify-center gap-[1px]">{children}</div>;
+}
+
+// One line of commands inside a group, so the ribbon keeps the reference's rows
+// instead of wrapping its buttons wherever the width runs out.
+export function RibbonRow({ children, className }) {
+  return <div className={cn("flex items-center gap-[1px]", className)}>{children}</div>;
 }
 
 // The font and size pickers, drawn as the flat selects the reference uses.

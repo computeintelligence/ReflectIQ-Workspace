@@ -138,7 +138,7 @@ export default function DocsRibbon({
         ))}
       </div>
 
-      <div className="flex min-h-[78px] items-stretch overflow-x-auto border-b border-[#D8D8D8] bg-white px-1 no-scrollbar">
+      <div className="flex h-[96px] items-stretch overflow-x-auto overflow-y-hidden border-b border-[#D8D8D8] bg-white px-1 no-scrollbar">
         <Body
           prefs={prefs}
           marks={marks}

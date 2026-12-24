@@ -55,8 +55,8 @@ export default function InsertTab({ onCommand }) {
   return (
     <>
       <RibbonGroup label="Clipboard">
+        <RibbonButton icon={ClipboardPaste} label="Paste" onClick={() => onCommand("paste")} />
         <RibbonStack>
-          <RibbonButton variant="small" icon={ClipboardPaste} label="Paste" onClick={() => onCommand("paste")} />
           <RibbonButton variant="small" icon={Scissors} label="Cut" onClick={() => onCommand("cut")} />
           <RibbonButton variant="small" icon={Copy} label="Copy" onClick={() => onCommand("copy")} />
           <RibbonButton variant="small" icon={Paintbrush} label="Format Painter" onClick={() => onCommand("paint")} />
