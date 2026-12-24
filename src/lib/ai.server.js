@@ -5,6 +5,10 @@ import { getServiceClient } from "@/lib/supabase-admin.server";
 // server: the account id and token never reach the browser, and each call is
 // made only after the caller has been authenticated.
 const CHAT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+// A structured reply needs a model that actually fills a JSON schema: the fast
+// chat model answers an empty object under one, which left proofreading with
+// nothing to highlight.
+const JSON_MODEL = "@cf/openai/gpt-oss-120b";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 
 const SIZES = {
@@ -54,7 +58,7 @@ export async function invokeLLM({ prompt, response_json_schema, system }) {
 
   // Cloudflare's default output cap is small enough to cut a long answer mid-sentence,
   // which also breaks a structured reply's JSON, so the room for an answer is asked for explicitly.
-  const body = { model: CHAT_MODEL, messages, max_tokens: 4096 };
+  const body = { model: response_json_schema ? JSON_MODEL : CHAT_MODEL, messages, max_tokens: 4096 };
   if (response_json_schema) {
     body.response_format = { type: "json_schema", json_schema: response_json_schema };
   }
@@ -68,6 +72,73 @@ export async function invokeLLM({ prompt, response_json_schema, system }) {
   } catch {
     return text;
   }
+}
+
+// A PDF or Word file carries no readable words without a parser, so an uploaded
+// document is turned into Markdown by Workers AI before any model reads it. The
+// conversion runs here, on the stored bytes: the file itself stays private.
+const DOCUMENT_BUCKETS = ["media", "files"];
+const DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
+
+// The converter lists a PDF's internals before its words; that block is noise in
+// a document, and so is a leading heading that only repeats the file's name.
+function cleanMarkdown(markdown, name) {
+  let text = String(markdown || "");
+  const metadata = text.search(/^#{1,6}\s*Metadata\s*$/m);
+  if (metadata !== -1) {
+    const rest = text.slice(metadata).replace(/^[^\n]*\n/, "");
+    const nextHeading = rest.search(/^#{1,6}\s/m);
+    text = text.slice(0, metadata) + (nextHeading === -1 ? "" : rest.slice(nextHeading));
+  }
+
+  const base = String(name || "").replace(/\.[^.]+$/, "").trim();
+  const firstHeading = /^#{1,6}\s*(.+?)\s*$/.exec(text.trim());
+  if (base && firstHeading && firstHeading[1].toLowerCase() === base.toLowerCase()) {
+    text = text.trim().slice(firstHeading[0].length);
+  }
+
+  return text.replace(/^\s*\n/, "").trim();
+}
+
+export async function documentToMarkdown({ bytes, name = "document", mime = "" }) {
+  if (!bytes?.byteLength) throw new Error("That file is empty.");
+  if (bytes.byteLength > DOCUMENT_MAX_BYTES) throw new Error("That file is too large to read. Try one under 20 MB.");
+
+  const account = await requireServerEnv("CLOUDFLARE_ACCOUNT_ID");
+  const token = await requireServerEnv("CLOUDFLARE_AI_TOKEN");
+
+  const form = new FormData();
+  form.append("files", new Blob([bytes], { type: mime || "application/octet-stream" }), name);
+
+  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/tomarkdown`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload?.success === false) {
+    const message = payload?.errors?.[0]?.message || `We couldn't read that document (${response.status}).`;
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+
+  return cleanMarkdown(payload?.result?.[0]?.data, name);
+}
+
+// Reads one of this workspace's stored files back as Markdown. The caller has
+// already established that the visitor owns the file.
+export async function readStoredDocument(fileUri) {
+  const [bucket, ...rest] = String(fileUri || "").split("/");
+  const path = rest.join("/");
+  if (!DOCUMENT_BUCKETS.includes(bucket) || !path) throw new Error("That file isn't in this workspace.");
+
+  const admin = await getServiceClient();
+  const { data, error } = await admin.storage.from(bucket).download(path);
+  if (error || !data) throw new Error("We couldn't read that file.");
+
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  return documentToMarkdown({ bytes, name: path.split("/").pop(), mime: data.type || "" });
 }
 
 // Flux returns the PNG as base64; it is stored in the public media bucket and

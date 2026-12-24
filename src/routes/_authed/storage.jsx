@@ -1,22 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  Check,
-  ClipboardList,
-  Download,
-  FileText,
-  FolderOpen,
-  Image as ImageIcon,
-  Loader2,
-  Palette,
-  PenTool,
-  Presentation,
-  Search,
-  Table2,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
+import { Check, Download, FolderOpen, Loader2, Search, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { KIND_META, createDoc, docPath, formatBytes, kindFromFile } from "@/lib/office";
@@ -25,6 +9,7 @@ import useReflectIQStudio from "@/hooks/useReflectIQStudio";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import EmptyState from "@/components/EmptyState";
+import FileLogo from "@/components/apps/FileLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -34,17 +19,6 @@ export const Route = createFileRoute("/_authed/storage")({
   head: () => ({ meta: [{ title: "Storage — ReflectIQ Workspace" }] }),
   component: StoragePage,
 });
-
-const ICONS = {
-  docx: FileText,
-  sheet: Table2,
-  slides: Presentation,
-  form: ClipboardList,
-  design: Palette,
-  pdf: PenTool,
-  image: ImageIcon,
-  upload: FolderOpen,
-};
 
 const FILTERS = [
   { id: "all", label: "Everything" },
@@ -204,13 +178,10 @@ function StoragePage() {
       {visible.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
           {visible.map((file) => {
-            const Icon = ICONS[file.kind] || FolderOpen;
             const opens = ["sheet", "slides", "form", "pdf"].includes(file.kind);
             return (
               <li key={file.id} className="flex items-center gap-3 px-3 py-3 sm:px-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-violet/10 text-brand-violet">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
+                <FileLogo kind={file.kind} size={36} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{file.title || "Untitled"}</p>
                   <p className="text-[11px] text-ink-muted">

@@ -6,6 +6,7 @@ import { backend } from "@/api/backend";
 import { relativeTime } from "@/lib/format";
 import { createDocument as createDocumentRecord } from "@/lib/documents";
 import StudioFrame from "@/components/studio/StudioFrame";
+import FileLogo from "@/components/apps/FileLogo";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import EmptyState from "@/components/EmptyState";
@@ -105,7 +106,7 @@ function ComposerHome() {
                   params={{ bookId: document.id }}
                   className="flex items-center gap-3 rounded-[16px] border border-line bg-surface px-4 py-3 shadow-soft transition-colors hover:border-brand-violet/40"
                 >
-                  <FileText className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                  <FileLogo kind="docx" size={32} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">
                       {document.title || "Untitled document"}

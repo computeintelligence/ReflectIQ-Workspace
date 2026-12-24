@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { BookOpen, FileText, Loader2, Upload } from "lucide-react";
+import { FileText, Loader2, Upload } from "lucide-react";
 import { backend } from "@/api/backend";
+import FileLogo from "@/components/apps/FileLogo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -90,7 +91,7 @@ export default function OpenDialog({ open, onClose, bookId, onImportFile }) {
                       book.id === bookId && "border-brand-violet/40 bg-brand-violet/5"
                     )}
                   >
-                    <BookOpen className="h-4 w-4 shrink-0 text-brand-violet" aria-hidden="true" />
+                    <FileLogo kind="docx" size={26} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-ink">{book.title}</span>
                       <span className="block text-[11px] text-ink-muted">
@@ -111,7 +112,7 @@ export default function OpenDialog({ open, onClose, bookId, onImportFile }) {
           <input
             ref={fileRef}
             type="file"
-            accept=".md,.markdown,.txt,.html,.htm,.docx,.pdf"
+            accept=".md,.markdown,.txt,.html,.htm,.docx,.pdf,.doc,.rtf,.odt"
             className="hidden"
             onChange={(event) => setFile(event.target.files?.[0] || null)}
           />
@@ -127,7 +128,7 @@ export default function OpenDialog({ open, onClose, bookId, onImportFile }) {
             </Button>
             <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs text-ink-muted">
               <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {file ? file.name : "DOCX, PDF, Markdown, text or HTML"}
+              {file ? file.name : "DOCX, PDF, Word, Markdown, text or HTML"}
             </span>
           </div>
           <Button

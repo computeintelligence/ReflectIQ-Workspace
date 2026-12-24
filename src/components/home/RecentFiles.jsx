@@ -1,45 +1,21 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ClipboardList,
-  FileText,
-  FolderOpen,
-  Image as ImageIcon,
-  Palette,
-  PenTool,
-  Presentation,
-  Search,
-  Table2,
-  X,
-} from "lucide-react";
+import { FileText, Search, X } from "lucide-react";
 import { KIND_META, docPath } from "@/lib/office";
+import FileLogo from "@/components/apps/FileLogo";
 import { relativeTime } from "@/lib/format";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import LoadingState from "@/components/LoadingState";
 
-const ICONS = {
-  docx: FileText,
-  sheet: Table2,
-  slides: Presentation,
-  form: ClipboardList,
-  design: Palette,
-  pdf: PenTool,
-  image: ImageIcon,
-  upload: FolderOpen,
-};
-
-// One saved file, in the dashboard's small card shape: an icon, the title, then
-// the kind and when it was last touched.
+// One saved file, in the dashboard's small card shape: its app's logo, the
+// title, then the kind and when it was last touched.
 function FileCard({ file }) {
-  const Icon = ICONS[file.kind] || FolderOpen;
   return (
     <Link
       to={docPath(file)}
       className="group flex h-full flex-col rounded-xl border border-line bg-surface p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-violet/30 hover:shadow-lift"
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-violet/10 text-brand-violet">
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
+      <FileLogo kind={file.kind} size={36} />
       <span className="mt-3 line-clamp-2 text-[13px] font-semibold leading-snug text-ink transition-colors group-hover:text-brand-violet">
         {file.title || "Untitled"}
       </span>

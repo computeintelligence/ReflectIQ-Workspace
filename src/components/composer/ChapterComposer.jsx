@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { countWords } from "@/lib/chapters";
 import { mdToDoc } from "@/lib/doc-model";
-import { convertPdfToMarkdown } from "@/lib/ai-fns";
+import { convertDocumentToMarkdown } from "@/lib/ai-fns";
 import { baseNameOf, readDocumentAsMarkdown } from "@/lib/import-document";
 import StudioFrame from "@/components/studio/StudioFrame";
 import ChapterMediaPanel from "@/components/studio/ChapterMediaPanel";
@@ -37,7 +37,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
   const draftRef = useRef({ title: "", content: "" });
   const savedRef = useRef({ title: "", content: "" });
   const snapshotRef = useRef({});
-  const convertPdf = useServerFn(convertPdfToMarkdown);
+  const convertDocument = useServerFn(convertDocumentToMarkdown);
 
   useEffect(() => {
     draftRef.current = draft;
@@ -294,14 +294,16 @@ export default function ChapterComposer({ bookId, chapterId }) {
   };
 
   // File → Open: a file from the device becomes a new chapter. Word,
-  // Markdown, text and HTML files are read here; a PDF is sent to the
-  // document converter so its real words arrive, not its raw bytes.
+  // Markdown, text and HTML files are read here; a PDF or any other format the
+  // browser cannot open is sent to the document converter, so its real words
+  // arrive instead of its raw bytes.
   const importFile = async (file) => {
     const text = await readDocumentAsMarkdown(file, {
-      convertPdf: async (pdf) => {
-        const { file_uri } = await backend.integrations.Core.UploadPrivateFile({ file: pdf });
-        const { text: converted } = await convertPdf({ data: { file_uri, filename: pdf.name } });
-        if (!converted?.trim()) throw new Error("We couldn't find any text in that PDF.");
+      convertDocument: async (document) => {
+        const { file_uri } = await backend.integrations.Core.UploadPrivateFile({ file: document });
+        const { text: converted } = await convertDocument({
+          data: { file_uri, filename: document.name },
+        });
         return converted;
       },
     });

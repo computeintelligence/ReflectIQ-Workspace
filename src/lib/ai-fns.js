@@ -155,22 +155,22 @@ const PDF_INPUT = z.object({
   filename: z.string().max(200).default(""),
 });
 
-// A PDF carries no readable text without a document parser, so the model reads
-// the file and hands its words back as Markdown for the composer.
-export const convertPdfToMarkdown = createServerFn({ method: "POST" })
+// A PDF or Word file carries no readable text without a parser, so the stored
+// file is converted to Markdown before it becomes a chapter. Only the caller's
+// own uploads are converted: every stored path begins with their user id.
+export const convertDocumentToMarkdown = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(PDF_INPUT)
   .handler(async ({ data, context }) => {
-    const text = await (await context.getBackend()).asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `Transcribe the attached PDF document into Markdown, verbatim.
+    const owner = String(data.file_uri).split("/")[1];
+    if (!owner || owner !== context.user.id) {
+      throw Object.assign(new Error("That file isn't yours to open."), { status: 403 });
+    }
 
-Rules:
-- Keep every word of the document in its original order. Never summarise, shorten, rewrite or add anything.
-- Use "# " for the document or chapter title, "## " for subheadings, "- " for bullet lists and "> " for quotes.
-- Leave out page numbers, running headers, footers and watermarks.
-- Return only the transcribed document: no commentary, no preamble, no closing note.`,
-      file_urls: [data.file_uri],
+    const text = await (await context.getBackend()).asServiceRole.integrations.Core.ConvertDocument({
+      file_uri: data.file_uri,
     });
 
-    return { text: typeof text === "string" ? text.trim() : "" };
+    if (!text?.trim()) throw new Error("We couldn't find any text in that document.");
+    return { text: text.trim() };
   });

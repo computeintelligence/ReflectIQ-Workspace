@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 // One logo mark per workspace app: a brand gradient tile with the app's own
@@ -121,7 +122,9 @@ export const APP_LOGO_KEYS = Object.keys(MARKS);
 
 export default function AppLogo({ app, size = 40, className }) {
   const mark = MARKS[app] || MARKS.documents;
-  const gradientId = `app-logo-${app}`;
+  // A list holds several of the same mark, so each instance gets its own id
+  // rather than repeating one gradient id across the page.
+  const gradientId = `app-logo-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   return (
     <svg

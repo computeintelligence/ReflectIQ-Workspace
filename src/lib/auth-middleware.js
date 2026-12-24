@@ -3,7 +3,7 @@ import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
 import { createBackend } from "@/api/backend";
 import { supabase } from "@/api/supabaseClient";
 import { bearerToken, createRequestClient, getServiceClient, userFromToken } from "@/lib/supabase-admin.server";
-import { generateImage, generateVideo, invokeLLM } from "@/lib/ai.server";
+import { generateImage, generateVideo, invokeLLM, readStoredDocument } from "@/lib/ai.server";
 
 // Every server function and server route gets `context.getBackend()`: the app's
 // data layer acting as the visitor whose Supabase access token the call carried,
@@ -15,7 +15,15 @@ export const buildBackend = createServerOnlyFn(async (token) => {
   const serviceRole = {
     ...admin,
     integrations: {
-      Core: { ...admin.integrations.Core, InvokeLLM: invokeLLM, GenerateImage: generateImage, GenerateVideo: generateVideo },
+      Core: {
+        ...admin.integrations.Core,
+        InvokeLLM: invokeLLM,
+        GenerateImage: generateImage,
+        GenerateVideo: generateVideo,
+        // Turns a stored document's bytes into Markdown, so an upload's real
+        // words reach the model instead of being dropped.
+        ConvertDocument: ({ file_uri }) => readStoredDocument(file_uri),
+      },
     },
   };
   return { ...visitor, token, asServiceRole: serviceRole };

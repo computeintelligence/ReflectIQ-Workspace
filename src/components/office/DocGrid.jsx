@@ -7,6 +7,7 @@ import { createDoc, docPath } from "@/lib/office";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import EmptyState from "@/components/EmptyState";
+import FileLogo from "@/components/apps/FileLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -127,9 +128,7 @@ export default function DocGrid({ kind, title, subtitle, createLabel, icon: Icon
               className="group rounded-2xl border border-line bg-surface p-4 shadow-soft transition-shadow hover:shadow-lg"
             >
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-violet/10 text-brand-violet">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
+                <FileLogo kind={file.kind || kind} size={40} />
                 <div className="min-w-0 flex-1">
                   {editing === file.id ? (
                     <div className="flex items-center gap-1">

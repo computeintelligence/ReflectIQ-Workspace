@@ -117,6 +117,31 @@ async function storageContext(context) {
   }
 }
 
+// A file attached to a message is read here, on the server, and its words go
+// into the prompt: the AI service cannot open a private upload, so a link alone
+// reaches the model as nothing at all. Only the person's own files are read.
+async function attachmentContext(files, context) {
+  const backend = await context.getBackend();
+  const read = await Promise.all(
+    files.slice(0, 4).map(async (file) => {
+      const owner = String(file.file_uri).split("/")[1];
+      if (!owner || owner !== context.user.id) return null;
+      try {
+        const text = await backend.asServiceRole.integrations.Core.ConvertDocument({
+          file_uri: file.file_uri,
+        });
+        return {
+          name: file.name,
+          text: String(text || "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 6000),
+        };
+      } catch {
+        return { name: file.name, text: "" };
+      }
+    })
+  );
+  return read.filter(Boolean);
+}
+
 const SCHEMA = {
   type: "object",
   properties: {
@@ -144,7 +169,7 @@ export const askReflectIQ = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const format = INSERT_FORMAT[data.studio];
     const storage = await storageContext(context);
-    const attachments = data.attachments.map((file) => file.file_uri);
+    const attachments = await attachmentContext(data.attachments, context);
 
     const conversation = data.history
       .map((turn) => `${turn.role === "user" ? "User" : "You"}: ${turn.text}`)
@@ -177,7 +202,13 @@ Never invent facts about the user's files that the context does not support.
 ${storage ? `Their Storage already holds these files. Read them and build on them rather than asking the person to repeat anything:\n${storage}\n` : ""}
 Use what you find in their Storage and in any attached file first: ask a question only when something essential is still missing, and then only one short question in "reply", leaving "insert" empty.
 
-${attachments.length ? "The person has attached files to this message — read them before answering.\n" : ""}
+${
+  attachments.length
+    ? `The person attached these files to this message. Read them before answering, and quote their real words rather than guessing:\n${attachments
+        .map((file) => `### ${file.name}\n${file.text || "(this file could not be read — say so plainly)"}`)
+        .join("\n\n")}\n`
+    : ""
+}
 ${data.context ? `Current file context:\n${data.context}` : "No file is open."}
 ${conversation ? `\nConversation so far:\n${conversation}` : ""}
 
@@ -185,7 +216,6 @@ User: ${data.message}`;
 
     const result = await (await context.getBackend()).asServiceRole.integrations.Core.InvokeLLM({
       prompt,
-      ...(attachments.length ? { file_urls: attachments } : {}),
       response_json_schema: SCHEMA,
     });
 

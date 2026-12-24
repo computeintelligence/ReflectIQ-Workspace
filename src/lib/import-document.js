@@ -4,7 +4,11 @@
 const TEXT_EXTENSIONS = [".md", ".markdown", ".txt"];
 const HTML_EXTENSIONS = [".html", ".htm"];
 
-export const DOCUMENT_EXTENSIONS = [...TEXT_EXTENSIONS, ...HTML_EXTENSIONS, ".docx", ".pdf"];
+// Files the browser reads by itself, and the ones the document converter has to
+// read on the server because they are a binary format.
+const SERVER_EXTENSIONS = [".pdf", ".doc", ".rtf", ".odt"];
+
+export const DOCUMENT_EXTENSIONS = [...TEXT_EXTENSIONS, ...HTML_EXTENSIONS, ".docx", ...SERVER_EXTENSIONS];
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -129,24 +133,29 @@ function htmlToMarkdown(html) {
   return blocks.join("\n\n").trim();
 }
 
-// Reads one uploaded file as Markdown. PDFs are handed to `convertPdf`, since
-// their text has to be read by the document converter.
-export async function readDocumentAsMarkdown(file, { convertPdf } = {}) {
+// Reads one uploaded file as Markdown. Anything the browser cannot open on its
+// own — a PDF, or a Word file it cannot unzip — is handed to `convertDocument`,
+// which reads it on the server.
+export async function readDocumentAsMarkdown(file, { convertDocument } = {}) {
   const extension = extensionOf(file?.name);
 
   if (TEXT_EXTENSIONS.includes(extension)) return (await file.text()).trim();
   if (HTML_EXTENSIONS.includes(extension)) return htmlToMarkdown(await file.text());
 
   if (extension === ".docx") {
-    const xml = await readZipEntry(await file.arrayBuffer(), "word/document.xml");
-    if (!xml) throw new Error("That Word file looks damaged — we couldn't find its text.");
-    return wordXmlToMarkdown(xml);
+    try {
+      const xml = await readZipEntry(await file.arrayBuffer(), "word/document.xml");
+      if (xml) return wordXmlToMarkdown(xml);
+    } catch {
+      // A Word file this browser cannot unzip still reaches the converter below.
+    }
   }
 
-  if (extension === ".pdf") {
-    if (!convertPdf) throw new Error("PDF files need the document converter.");
-    return (await convertPdf(file)).trim();
-  }
+  if (!convertDocument) throw new Error("That file needs the document converter.");
 
-  throw new Error(`We can't read ${extension || "that kind of"} files yet. Use DOCX, PDF, Markdown or plain text.`);
+  try {
+    return (await convertDocument(file)).trim();
+  } catch (error) {
+    throw new Error(error?.message || `We couldn't read that ${extension || "file"}.`);
+  }
 }
