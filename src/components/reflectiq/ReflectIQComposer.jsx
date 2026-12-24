@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
   FileImage,
@@ -30,9 +30,22 @@ const FORMATS = [
 
 // The message box, the files the person attaches, and the row of formats that
 // turns a message into a finished file.
-export default function ReflectIQComposer({ variant = "panel", composerRef }) {
+export default function ReflectIQComposer({ variant = "panel", composerRef, initialPrompt }) {
   const { session, send, compose, busy, composing } = useReflectIQ();
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialPrompt || "");
+
+  // A prompt handed over from the home page: restored on mount (the route can
+  // remount once auth resolves) and dropped as soon as the author edits or
+  // sends it, so it never comes back on a later visit.
+  useEffect(() => {
+    if (initialPrompt) return;
+    try {
+      const handedOver = sessionStorage.getItem("reflectiq.draft");
+      if (handedOver) setDraft(handedOver);
+    } catch {
+      // No stored prompt to restore.
+    }
+  }, [initialPrompt]);
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const picker = useRef(null);
@@ -69,6 +82,11 @@ export default function ReflectIQComposer({ variant = "panel", composerRef }) {
     const attached = files;
     setFiles([]);
     setDraft("");
+    try {
+      sessionStorage.removeItem("reflectiq.draft");
+    } catch {
+      // Nothing stored to clear.
+    }
 
     // On its own page nothing is open, so a request that names a format is
     // designed and delivered straight away instead of only being discussed.
@@ -159,7 +177,14 @@ export default function ReflectIQComposer({ variant = "panel", composerRef }) {
         <textarea
           ref={composerRef}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            try {
+              sessionStorage.removeItem("reflectiq.draft");
+            } catch {
+              // Nothing stored to clear.
+            }
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();

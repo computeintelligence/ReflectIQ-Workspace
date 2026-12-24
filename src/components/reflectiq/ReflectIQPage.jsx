@@ -8,7 +8,7 @@ import ReflectIQAssistantPanel from "@/components/reflectiq/ReflectIQAssistantPa
 // ReflectIQ on its own page, away from any editor: a full conversation that can
 // also design and deliver finished files. Three columns — where you can go, the
 // conversation, and what it can read.
-export default function ReflectIQPage() {
+export default function ReflectIQPage({ initialPrompt }) {
   const composerRef = useRef(null);
 
   // The rail's plus and the floating tip both land the author in the composer;
@@ -31,6 +31,7 @@ export default function ReflectIQPage() {
           <ReflectIQChat
             variant="page"
             composerRef={composerRef}
+            initialPrompt={initialPrompt}
             overlay={<AssistBubble onAsk={focusComposer} />}
           />
         </div>

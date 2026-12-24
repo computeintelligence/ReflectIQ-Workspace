@@ -2,9 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import ReflectIQPage from "@/components/reflectiq/ReflectIQPage";
 
 // The assistant's own page: used when no editor is open, so ReflectIQ is a
-// destination in its own right rather than a panel over a file.
+// destination in its own right rather than a panel over a file. A prompt can be
+// handed over from the home page (`/reflectiq?prompt=…`).
 export const Route = createFileRoute("/_authed/reflectiq")({
-  component: ReflectIQPage,
+  component: ReflectIQRoute,
+  validateSearch: (search) => ({
+    prompt: typeof search.prompt === "string" ? search.prompt : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "ReflectIQ — Workspace assistant" },
@@ -16,3 +20,8 @@ export const Route = createFileRoute("/_authed/reflectiq")({
     ],
   }),
 });
+
+function ReflectIQRoute() {
+  const { prompt } = Route.useSearch();
+  return <ReflectIQPage initialPrompt={prompt} />;
+}

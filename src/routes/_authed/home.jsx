@@ -4,12 +4,11 @@ import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { useAuth } from "@/lib/AuthContext";
 import { createDocument as createDocumentRecord } from "@/lib/documents";
-import HomeHeader from "@/components/home/HomeHeader";
-import MetricCards from "@/components/home/MetricCards";
+import AiHero from "@/components/home/AiHero";
+import AppsGrid from "@/components/home/AppsGrid";
 import ActivityChart from "@/components/home/ActivityChart";
 import RecentFiles from "@/components/home/RecentFiles";
 import ActivityList from "@/components/home/ActivityList";
-import AppLauncher from "@/components/home/AppLauncher";
 
 export const Route = createFileRoute("/_authed/home")({
   ssr: false,
@@ -23,11 +22,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function HomePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [creating, setCreating] = useState(false);
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState(null);
+  const [counts, setCounts] = useState(null);
   const [recent, setRecent] = useState(null);
   const [recentError, setRecentError] = useState(null);
   const [notifications, setNotifications] = useState(null);
@@ -83,8 +83,29 @@ function HomePage() {
     };
   }, [reloadKey]);
 
-  // The dashboard numbers and the chart series: exact counts for the cards, the
-  // records created inside the chart window, and the uploaded assets' sizes.
+  // What each app holds, so the workspace cards carry real numbers.
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      backend.entities.Book.count(),
+      backend.entities.DocFile.count(),
+      backend.entities.DocFile.count({ kind: "sheet" }),
+      backend.entities.DocFile.count({ kind: "slides" }),
+      backend.entities.DocFile.count({ kind: "form" }),
+      backend.entities.DocFile.count({ kind: "design" }),
+    ])
+      .then(([documents, files, sheets, slides, forms, design]) => {
+        if (alive) setCounts({ documents, files, sheets, slides, forms, design });
+      })
+      .catch(() => {
+        if (alive) setCounts(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [reloadKey]);
+
+  // The chart series: the records created inside the window.
   useEffect(() => {
     let alive = true;
     setStats(null);
@@ -92,34 +113,17 @@ function HomePage() {
 
     const now = new Date();
     const chartStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (MONTHS - 1), 1)).toISOString();
-    const monthAgo = new Date(now.getTime() - 30 * DAY_MS).toISOString();
 
     Promise.all([
-      backend.entities.Book.count(),
-      backend.entities.DocFile.count(),
-      backend.entities.Book.count({ created_date: { $gte: monthAgo } }),
-      backend.entities.DocFile.count({ created_date: { $gte: monthAgo } }),
       backend.entities.Book.filter({ created_date: { $gte: chartStart } }, { sort: "-created_date", limit: 1000 }),
       backend.entities.DocFile.filter({ created_date: { $gte: chartStart } }, { sort: "-created_date", limit: 1000 }),
-      backend.entities.Asset.list({ sort: "-created_date", limit: 500 }),
     ])
-      .then(([documents, files, documentsRecent, filesRecent, docPage, filePage, assetPage]) => {
+      .then(([docPage, filePage]) => {
         if (!alive) return;
-        const items = filePage.items || [];
-        const assets = assetPage.items || [];
-        setStats({
-          documents,
-          files,
-          documentsRecent,
-          filesRecent,
-          docItems: docPage.items || [],
-          fileItems: items,
-          storageBytes: assets.reduce((sum, asset) => sum + (Number(asset.size_bytes) || 0), 0),
-          assetCount: assetPage.total ?? assets.length,
-        });
+        setStats({ docItems: docPage.items || [], fileItems: filePage.items || [] });
       })
       .catch((error) => {
-        if (alive) setStatsError(error?.message || "We couldn't load your workspace stats.");
+        if (alive) setStatsError(error?.message || "We couldn't load your workspace activity.");
       });
 
     return () => {
@@ -128,6 +132,7 @@ function HomePage() {
   }, [reloadKey]);
 
   const retry = () => setReloadKey((key) => key + 1);
+  const searching = debouncedQuery.trim().length > 0;
 
   const createDocument = async () => {
     if (creating) return;
@@ -142,15 +147,11 @@ function HomePage() {
     }
   };
 
-  const searching = debouncedQuery.trim().length > 0;
-
   return (
-    <div className="space-y-4 pb-2">
-      <HomeHeader user={user} onCreateDocument={createDocument} creating={creating} />
+    <div className="space-y-5 pb-2">
+      <AiHero user={user} />
 
-      <MetricCards stats={stats} error={statsError} onRetry={retry} />
-
-      <ActivityChart documents={stats?.docItems} files={stats?.fileItems} />
+      <AppsGrid counts={counts} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
@@ -171,7 +172,13 @@ function HomePage() {
         </div>
       </div>
 
-      <AppLauncher />
+      {statsError ? (
+        <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-[12px] text-ink-muted">
+          {statsError}
+        </p>
+      ) : (
+        <ActivityChart documents={stats?.docItems} files={stats?.fileItems} />
+      )}
     </div>
   );
 }

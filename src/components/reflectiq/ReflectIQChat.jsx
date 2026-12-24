@@ -26,7 +26,7 @@ const SUGGESTIONS = {
 // The assistant itself: the conversation, its suggestions, the approval steps
 // that write into the open studio, and the finished files. The side panel and
 // the dedicated page render this same surface, so both carry every feature.
-export default function ReflectIQChat({ variant = "panel", composerRef, overlay }) {
+export default function ReflectIQChat({ variant = "panel", composerRef, overlay, initialPrompt }) {
   const {
     session,
     messages,
@@ -124,7 +124,7 @@ export default function ReflectIQChat({ variant = "panel", composerRef, overlay 
         {overlay}
       </div>
 
-      <ReflectIQComposer variant={variant} composerRef={composerRef} />
+      <ReflectIQComposer variant={variant} composerRef={composerRef} initialPrompt={initialPrompt} />
     </div>
   );
 }
