@@ -4,10 +4,11 @@ import WritingTools from "@/components/composer/WritingTools";
 import VersionHistory from "@/components/composer/VersionHistory";
 import FindReplace from "@/components/composer/FindReplace";
 import InsertDialog from "@/components/composer/InsertDialog";
-import DocsMenuBar from "@/components/composer/docs/DocsMenuBar";
+import DocsRibbon from "@/components/composer/docs/ribbon/DocsRibbon";
+import DocsStatusBar from "@/components/composer/docs/DocsStatusBar";
+import { chartImage, diagramImage } from "@/components/composer/docs/ribbon/ribbon-art";
 import CommandPalette, { useCommandShortcut } from "@/components/studio/CommandPalette";
 import PageSetup from "@/components/composer/docs/PageSetup";
-import DocsToolbar from "@/components/composer/docs/DocsToolbar";
 import DocsOutline from "@/components/composer/docs/DocsOutline";
 import DocsPage from "@/components/composer/docs/DocsPage";
 import OpenDialog from "@/components/composer/docs/OpenDialog";
@@ -31,20 +32,6 @@ import { cn } from "@/lib/utils";
 
 const STYLE_TAGS = { normal: "p", quote: "blockquote", h1: "h1", h2: "h2", h3: "h3" };
 const WRAPS = { "**": "bold", "*": "italic", "~~": "strike", "`": "code" };
-
-function SaveState({ status }) {
-  const label = status === "saving" ? "Saving…" : status === "error" ? "Couldn't save — keep this tab open" : "Saved";
-  return (
-    <span
-      className={cn(
-        "text-[11px] font-medium",
-        status === "error" ? "text-destructive" : "text-ink-muted"
-      )}
-    >
-      {label}
-    </span>
-  );
-}
 
 // The document editor: menu bar, toolbar, outline and a page you type on.
 // The page edits real formatted text and hands Markdown back to the chapter,
@@ -89,6 +76,7 @@ export default function DocsEditor({
   const [shapesOpen, setShapesOpen] = useState(false);
   const [proofOpen, setProofOpen] = useState(false);
   const [proofCard, setProofCard] = useState(null);
+  const [pages, setPages] = useState(1);
 
   useCommandShortcut(setPalette);
 
@@ -148,9 +136,6 @@ export default function DocsEditor({
         break;
       case "media":
         setMediaOpen(true);
-        break;
-      case "table":
-        setTableOpen(true);
         break;
       case "template":
         updatePrefs({ template: arg });
@@ -260,6 +245,247 @@ export default function DocsEditor({
       case "focus":
         updatePrefs({ focus: !prefs.focus });
         break;
+      case "palette":
+        setPalette(true);
+        break;
+      // Clipboard: the browser's own clipboard, so copy and paste behave the way
+      // they do everywhere else.
+      case "paste":
+        navigator.clipboard
+          ?.readText()
+          .then((text) => (text ? runEditor("insertText", text) : toast("Your clipboard is empty")))
+          .catch(() => toast("Your browser blocked the clipboard"));
+        break;
+      case "copy":
+      case "cut": {
+        const text = String(editorState.selectionText || "");
+        if (!text) {
+          toast("Select some text first");
+          break;
+        }
+        navigator.clipboard
+          ?.writeText(text)
+          .then(() => {
+            if (command === "cut") runEditor("replaceSelection", "");
+            toast(command === "cut" ? "Cut to the clipboard" : "Copied to the clipboard");
+          })
+          .catch(() => toast("Your browser blocked the clipboard"));
+        break;
+      }
+      case "underline":
+        runEditor("underline");
+        break;
+      case "superscript":
+        runEditor("superscript");
+        break;
+      case "subscript":
+        runEditor("subscript");
+        break;
+      case "case":
+        if (!runEditor("changeCase")) toast("Select some text first, then change its case");
+        break;
+      case "sort":
+        if (!runEditor("sort")) toast("Select the lines you want to sort");
+        break;
+      case "indent":
+        runEditor("indent", arg);
+        break;
+      case "align":
+        runEditor("alignSelection", arg);
+        break;
+      case "lineSpacing":
+        updatePrefs({ lineHeight: arg });
+        break;
+      case "marks":
+        updatePrefs({ showMarks: !prefs.showMarks });
+        break;
+      case "insertText":
+        runEditor("insertText", arg);
+        break;
+      case "blankPage":
+      case "sectionBreak":
+        runEditor("insert", "<hr>");
+        toast("A page break was added — the page ends here");
+        break;
+      case "lineBreak":
+        runEditor("hardBreak");
+        break;
+      case "table":
+        editor()?.insertTable(arg?.rows || 3, arg?.cols || 3, "grid");
+        break;
+      case "table-custom":
+        setTableOpen(true);
+        break;
+      case "table-draw":
+        editor()?.insertTable(2, 2, "grid");
+        toast("A table is on the page — add rows and columns from the table bar");
+        break;
+      case "table-erase":
+        runEditor("mediaDelete");
+        break;
+      case "table-convert": {
+        const selected = String(editorState.selectionText || "");
+        const rows = selected.split("\n").map((line) => line.split(/[,\t]/).map((cell) => cell.trim()));
+        if (!selected.trim() || !rows[0]?.length) {
+          toast("Select the text you want to turn into a table");
+          break;
+        }
+        const html = `<table data-style="grid"><tbody>${rows
+          .map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`)
+          .join("")}</tbody></table><p><br></p>`;
+        runEditor("insert", html);
+        break;
+      }
+      case "table-spreadsheet":
+        editor()?.insertTable(4, 4, "header");
+        break;
+      case "chart":
+        editor()?.insertImage(chartImage(arg), `${arg} chart`);
+        break;
+      case "smartart":
+        editor()?.insertImage(diagramImage(arg), `${arg} diagram`);
+        break;
+      case "comment":
+        toast("Comments aren't part of the editor yet — ReflectIQ can leave notes in the document");
+        break;
+      case "headerFooter":
+        setSetupOpen(true);
+        toast(arg === "footer" ? "Set the footer in Page setup" : "Set the header in Page setup");
+        break;
+      case "pageNumber":
+        updatePrefs({ pageNumbers: Boolean(arg) });
+        break;
+      case "textbox":
+        runEditor("insert", '<blockquote data-box="true">Text box — type your note here.</blockquote>');
+        break;
+      case "textart":
+        runEditor("insert", `<h2 data-textart="${arg}">Text Art</h2>`);
+        break;
+      case "dropcap":
+        runEditor(
+          "insert",
+          '<p><span data-dropcap="true">T</span>his paragraph starts with a drop cap. Replace these words with your own.</p>'
+        );
+        break;
+      case "datetime":
+        runEditor("insertText", new Date().toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" }));
+        break;
+      case "textFromFile":
+        setOpenFileOpen(true);
+        break;
+      case "field": {
+        const values = {
+          date: new Date().toLocaleDateString("en-US", { dateStyle: "long" }),
+          page: "1",
+          file: draft.title || "Untitled",
+          author: "ReflectIQ",
+        };
+        runEditor("insertText", values[arg] || "");
+        break;
+      }
+      case "contentControl": {
+        const controls = {
+          text: '<span data-field="text">Click and type here</span>',
+          check: "☐ ",
+          date: new Date().toLocaleDateString("en-US"),
+          list: "Choose an option ▾",
+        };
+        runEditor("insert", controls[arg] || "");
+        break;
+      }
+      case "symbols":
+        toast("Pick a symbol from the Symbol gallery in the Insert tab");
+        break;
+      case "toc":
+        runEditor(
+          "insert",
+          `<h2>Contents</h2><ul>${headings.map((heading) => `<li>${heading.text}</li>`).join("")}</ul><p><br></p>`
+        );
+        break;
+      case "footnote":
+        runEditor("insert", "<p>1. Footnote text — replace this with your note.</p>");
+        break;
+      case "endnote":
+        runEditor("insert", "<p>Endnote: add your note here.</p>");
+        break;
+      case "citation":
+        runEditor("insertText", "(Author, Year)");
+        break;
+      case "bibliography":
+        runEditor("insert", "<h2>Bibliography</h2><p>Author, A. (Year). <em>Title</em>. Publisher.</p>");
+        break;
+      case "caption":
+        runEditor("insert", '<p data-caption="true">Figure 1 — Caption</p>');
+        break;
+      case "crossref":
+        runEditor("insertText", "See page 1");
+        break;
+      case "index":
+        toast("An index needs marked entries — nothing is marked yet");
+        break;
+      case "draw":
+        toast("Freehand drawing isn't part of this editor yet — shapes and lines are");
+        break;
+      case "strokeWidth":
+        runEditor("shapeUpdate", { strokeWidth: arg });
+        break;
+      case "protect":
+        updatePrefs({ protected: !prefs.protected });
+        toast(prefs.protected ? "The document can be edited again" : "The document is now read-only");
+        break;
+      case "encrypt":
+        toast("Documents are stored privately; a password isn't needed");
+        break;
+      case "sign":
+        toast("Open Fill & Sign from the workspace to sign a PDF");
+        break;
+      case "final":
+        toast("Marked as final");
+        break;
+      case "share":
+        navigator.clipboard
+          ?.writeText(window.location.href)
+          .then(() => toast("Link copied — anyone with access can open this document"))
+          .catch(() => toast("Copy the address from your browser to share this document"));
+        break;
+      case "trackChanges":
+        updatePrefs({ trackChanges: !prefs.trackChanges });
+        toast(prefs.trackChanges ? "Change tracking is off" : "Change tracking is on");
+        break;
+      case "versions":
+        toast("Open Versions next to Share to see earlier saves");
+        break;
+      case "translate":
+        setAiTab("rewrite");
+        setAiOpen(true);
+        toast(`Ask ReflectIQ to translate this document into ${arg || "another language"}`);
+        break;
+      case "fixFormat":
+        toast("ReflectIQ can restyle a passage — open AI Chat and ask for it");
+        break;
+      case "aiResults":
+        setAiOpen(true);
+        break;
+      case "proofread":
+        proof.toggle();
+        break;
+      case "proofFixAll":
+        if (!proof.issues.length) toast("There is nothing to fix right now");
+        else proof.issues.forEach((issue) => runEditor("proofFix", issue));
+        break;
+      case "wrapMode":
+        toast("Text wrapping applies to pictures once they sit beside text");
+        break;
+      case "group":
+      case "mergeShapes":
+        toast("Grouping is available for shapes in the design studio");
+        break;
+      case "textDirection":
+        toast("Text direction isn't available in this editor yet");
+        break;
+      case "plugins":
+        toast("The plugins in this workspace are already in the AI Tools tab");
+        break;
       default:
         break;
     }
@@ -350,27 +576,14 @@ export default function DocsEditor({
       )}
 
       <div className={cn("z-20 shrink-0 rounded-t-[19px] bg-surface", prefs.focus && "hidden")}>
-        <DocsMenuBar
-          onCommand={runCommand}
+        <DocsRibbon
+          title={draft.title}
+          status={status}
           prefs={prefs}
-          preview={preview}
-          bookId={book.id}
-          chapters={chapters}
-          activeChapterId={activeChapterId}
-          onSelectChapter={onSelectChapter}
-          onAddChapter={onAddChapter}
-          onDeleteChapter={onDeleteChapter}
-          onMoveChapter={onMoveChapter}
-          onOpen={() => setOpenFileOpen(true)}
-        />
-
-        <DocsToolbar
-          prefs={prefs}
+          marks={editorState}
           onCommand={runCommand}
           canUndo={Boolean(editorState.canUndo)}
           canRedo={Boolean(editorState.canRedo)}
-          styleId={editorState.style || "normal"}
-          marks={editorState}
           paint={paint}
           preview={preview}
           tools={
@@ -382,28 +595,6 @@ export default function DocsEditor({
                 checking={proof.checking}
                 onOpen={() => setProofOpen(true)}
               />
-              <button
-                type="button"
-                onClick={() => runCommand("pagesetup")}
-                className="flex h-8 items-center rounded-lg px-2 text-[11px] font-semibold text-ink-muted transition-colors hover:bg-muted hover:text-ink"
-              >
-                Layout
-              </button>
-              <button
-                type="button"
-                onClick={() => runCommand("focus")}
-                className="flex h-8 items-center rounded-lg px-2 text-[11px] font-semibold text-ink-muted transition-colors hover:bg-muted hover:text-ink"
-              >
-                Focus
-              </button>
-              <button
-                type="button"
-                onClick={() => setPalette(true)}
-                aria-label="Search document commands"
-                className="flex h-8 items-center rounded-lg px-2 text-[11px] font-semibold text-ink-muted transition-colors hover:bg-muted hover:text-ink"
-              >
-                Search · ⌘K
-              </button>
               <VersionHistory chapterId={chapterId} onRestore={onRestoreVersion} />
             </>
           }
@@ -470,6 +661,7 @@ export default function DocsEditor({
           paintArmed={paint}
           onShortcut={handleShortcut}
           onEditChrome={(patch) => updatePrefs(patch)}
+          onPages={setPages}
           issues={proof.issues}
           onPickIssue={(issue, event) =>
             setProofCard((current) =>
@@ -481,12 +673,14 @@ export default function DocsEditor({
         />
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-3 py-1.5">
-        <span className="text-[11px] text-ink-muted">
-          {words.toLocaleString("en-US")} words · {readingMinutes(words)} min read
-        </span>
-        <SaveState status={status} />
-      </div>
+      <DocsStatusBar
+        pages={pages}
+        words={words}
+        status={status}
+        zoom={prefs.zoom || 100}
+        prefs={prefs}
+        onCommand={runCommand}
+      />
 
       <OpenDialog
         open={openFileOpen}

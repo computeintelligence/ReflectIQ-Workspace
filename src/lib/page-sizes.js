@@ -39,7 +39,36 @@ export const PAGE_CATEGORIES = [
 
 const ALL = PAGE_CATEGORIES.flatMap((category) => category.sizes);
 
-export const PAGE_SIZES = ALL.reduce((map, size) => ({ ...map, [size.id]: { w: size.w, h: size.h } }), {});
+// Envelopes and oversize sheets the editor's Layout › Size menu also offers.
+const EXTRA_SIZES = [
+  { id: "envelope-10", w: 397, h: 912 },
+  { id: "envelope-dl", w: 416, h: 831 },
+  { id: "tabloid-oversize", w: 1123, h: 1728 },
+  { id: "roc-16k", w: 744, h: 1032 },
+  { id: "envelope-choukei-3", w: 453, h: 888 },
+];
+
+export const PAGE_SIZES = [...ALL, ...EXTRA_SIZES].reduce(
+  (map, size) => ({ ...map, [size.id]: { w: size.w, h: size.h } }),
+  {}
+);
+
+// The list the Layout tab's Size menu shows, in the reference's order, each
+// with the dimensions printed beside its name.
+export const DOC_PAGE_SIZES = [
+  { id: "letter", label: "US Letter", note: '8.5" x 11"' },
+  { id: "legal", label: "US Legal", note: '8.5" x 14"' },
+  { id: "a4", label: "A4", note: '8.27" x 11.69"' },
+  { id: "a5", label: "A5", note: '5.83" x 8.27"' },
+  { id: "b5", label: "B5", note: '6.93" x 9.84"' },
+  { id: "envelope-10", label: "Envelope #10", note: '4.13" x 9.5"' },
+  { id: "envelope-dl", label: "Envelope DL", note: '4.33" x 8.66"' },
+  { id: "tabloid", label: "Tabloid", note: '11" x 17"' },
+  { id: "a3", label: "A3", note: '11.69" x 16.54"' },
+  { id: "tabloid-oversize", label: "Tabloid Oversize", note: '11.69" x 18"' },
+  { id: "roc-16k", label: "ROC 16K", note: '7.75" x 10.75"' },
+  { id: "envelope-choukei-3", label: "Envelope Choukei 3", note: '4.72" x 9.25"' },
+];
 
 export function pageSizeOf(id) {
   return PAGE_SIZES[id] || PAGE_SIZES.a4;

@@ -813,3 +813,59 @@
     background: white;
   }
 }
+/* Document editor: the paragraph marks, line numbers, hyphenation and watermark
+   the Layout and Home tabs switch on. */
+.doc-marks .ProseMirror p::after {
+  content: "¶";
+  margin-left: 2px;
+  color: #c2c2c2;
+  font-size: 0.85em;
+}
+
+.doc-lines .ProseMirror {
+  counter-reset: docline;
+}
+
+.doc-lines .ProseMirror p {
+  position: relative;
+  counter-increment: docline;
+}
+
+.doc-lines .ProseMirror p::before {
+  content: counter(docline);
+  position: absolute;
+  left: -30px;
+  color: #a8a8a8;
+  font-size: 11px;
+}
+
+.doc-hyphenate .ProseMirror {
+  hyphens: auto;
+}
+
+.doc-spacing .ProseMirror p {
+  margin-top: var(--para-before, 0px);
+  margin-bottom: var(--para-after, 0px);
+}
+
+.doc-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-32deg);
+  color: rgba(0, 0, 0, 0.07);
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The ribbon's galleries draw their own line art, so the tiles stay crisp. */
+.doc-ribbon-tile svg {
+  width: 100%;
+  height: 100%;
+}

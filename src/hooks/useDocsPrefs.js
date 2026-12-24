@@ -37,6 +37,19 @@ export const DEFAULT_DOCS_PREFS = {
   ruler: true,
   outline: true,
   template: "plain",
+  // Layout tab: the sheet's columns, the paragraph spacing and the watermark.
+  columns: 1,
+  indentLeft: 0,
+  indentRight: 0,
+  spaceBefore: 0,
+  spaceAfter: 0,
+  lineNumbers: false,
+  hyphenate: false,
+  watermark: "",
+  // Home and Protection tabs.
+  showMarks: false,
+  protected: false,
+  trackChanges: false,
 };
 
 export default function useDocsPrefs() {

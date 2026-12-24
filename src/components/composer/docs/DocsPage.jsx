@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import MarkdownPreview from "@/components/composer/MarkdownPreview";
 import DocsRuler from "@/components/composer/docs/DocsRuler";
 import DocEditor from "@/components/composer/editor/DocEditor";
 import DocHeader from "@/components/composer/docs/DocHeader";
 import DocFooter from "@/components/composer/docs/DocFooter";
 import { pageSizeOf } from "@/lib/page-sizes";
+import { cn } from "@/lib/utils";
 
 // The writing surface: a page (or a pageless sheet) that grows with the text.
 // The page carries the size, margins, header and footer set in Page setup.
@@ -23,6 +25,7 @@ export default function DocsPage({
   onEditChrome,
   issues,
   onPickIssue,
+  onPages,
 }) {
   const paged = prefs.pageView === "pages";
   const size = pageSizeOf(prefs.pageSize);
@@ -40,16 +43,46 @@ export default function DocsPage({
   const charsPerPage = Math.max(400, Math.round(area / ((Number(prefs.size) || 16) ** 2 * 2.2)));
   const pages = Math.max(1, Math.ceil(String(content || "").length / charsPerPage));
 
+  // The status bar shows the page count this page is actually drawing.
+  useEffect(() => {
+    onPages?.(pages);
+  }, [pages, onPages]);
+
+  const columns = Number(prefs.columns) > 1 ? Number(prefs.columns) : undefined;
+
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-auto bg-muted/40 px-2 py-4 sm:px-6">
       <div className="mx-auto" style={paged ? { width: `${width}px` } : undefined}>
         {paged && prefs.ruler && !prefs.focus && <DocsRuler />}
 
         <div
-          className={paged ? "doc-page shadow-soft ring-1 ring-line" : "doc-page px-1 py-2"}
+          className={cn(
+            paged ? "doc-page relative shadow-soft ring-1 ring-line" : "doc-page px-1 py-2",
+            prefs.lineNumbers && "doc-lines",
+            prefs.hyphenate && "doc-hyphenate",
+            (prefs.spaceBefore || prefs.spaceAfter) && "doc-spacing"
+          )}
           data-template={prefs.template || "plain"}
-          style={paged ? { padding: `${margin}px`, minHeight: `${height}px` } : undefined}
+          style={
+            paged
+              ? {
+                  padding: `${margin}px`,
+                  minHeight: `${height}px`,
+                  paddingLeft: margin + (Number(prefs.indentLeft) || 0),
+                  paddingRight: margin + (Number(prefs.indentRight) || 0),
+                  columnCount: columns,
+                  columnGap: columns ? "28px" : undefined,
+                  "--para-before": `${Number(prefs.spaceBefore) || 0}px`,
+                  "--para-after": `${Number(prefs.spaceAfter) || 0}px`,
+                }
+              : undefined
+          }
         >
+          {prefs.watermark ? (
+            <span aria-hidden="true" className="doc-watermark">
+              {prefs.watermark}
+            </span>
+          ) : null}
           {paged && (
             <DocHeader prefs={prefs} pages={pages} documentTitle={title} onEdit={onEditChrome} />
           )}

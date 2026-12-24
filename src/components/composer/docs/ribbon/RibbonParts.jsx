@@ -1,0 +1,206 @@
+import { ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+// The document editor's ribbon follows the reference design: a white panel under
+// the tab strip, every command an icon with its name beneath it, groups split by
+// a hairline and captioned along the bottom edge.
+export const RIBBON = {
+  ink: "#404040",
+  muted: "#6B6B6B",
+  line: "#D8D8D8",
+  hover: "#EDEDED",
+  active: "#E1F0FF",
+  accent: "#3572B0",
+};
+
+const BUTTON_BASE =
+  "flex shrink-0 touch-manipulation items-center justify-center rounded-[3px] text-[#404040] outline-none transition-colors hover:bg-[#EDEDED] focus-visible:ring-1 focus-visible:ring-[#3572B0] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
+
+const VARIANTS = {
+  large: "h-[52px] min-w-[50px] flex-col gap-1 px-1.5 pt-1 text-[10.5px] leading-none",
+  small: "h-6 gap-1 px-1.5 text-[11px] leading-none",
+  icon: "h-6 w-6",
+};
+
+export function RibbonButton({
+  icon: Icon,
+  label,
+  onClick,
+  active,
+  disabled,
+  caret,
+  variant = "large",
+  className,
+  title,
+  children,
+}) {
+  return (
+    <button
+      type="button"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      disabled={disabled}
+      title={title || label}
+      aria-label={label}
+      aria-pressed={active === undefined ? undefined : Boolean(active)}
+      className={cn(
+        BUTTON_BASE,
+        VARIANTS[variant],
+        active && "bg-[#E1F0FF] text-[#1F4E79] hover:bg-[#E1F0FF]",
+        className
+      )}
+    >
+      {Icon ? <Icon className={variant === "large" ? "h-[20px] w-[20px]" : "h-[14px] w-[14px]"} aria-hidden="true" /> : null}
+      {children}
+      {label && variant !== "icon" ? (
+        <span className={cn("flex items-center gap-0.5 whitespace-nowrap", variant === "large" && "max-w-[62px] justify-center text-center")}>
+          <span className={cn(variant === "large" && "leading-[1.15]")}>{label}</span>
+          {caret ? <ChevronDown className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" /> : null}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+// A ribbon command that opens a panel — the galleries and pickers hang off these.
+export function RibbonMenu({
+  icon: Icon,
+  label,
+  children,
+  variant = "large",
+  active,
+  disabled,
+  panelClassName,
+  align = "start",
+  title,
+  caret = true,
+  className,
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild disabled={disabled}>
+        <button
+          type="button"
+          title={title || label}
+          aria-label={label}
+          className={cn(
+            BUTTON_BASE,
+            VARIANTS[variant],
+            active && "bg-[#E1F0FF] text-[#1F4E79] hover:bg-[#E1F0FF]",
+            className
+          )}
+        >
+          {Icon ? (
+            <Icon className={variant === "large" ? "h-[20px] w-[20px]" : "h-[14px] w-[14px]"} aria-hidden="true" />
+          ) : null}
+          {label ? (
+            <span className={cn("flex items-center gap-0.5 whitespace-nowrap", variant === "large" && "max-w-[62px] justify-center text-center")}>
+              <span className={cn(variant === "large" && "leading-[1.15]")}>{label}</span>
+              {caret ? <ChevronDown className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" /> : null}
+            </span>
+          ) : null}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align={align}
+        sideOffset={2}
+        className={cn(
+          "rounded-[4px] border border-[#D1D1D1] bg-white p-0 text-[#333] shadow-[0_8px_28px_rgba(0,0,0,0.16)]",
+          panelClassName
+        )}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+// One group of commands, captioned along the bottom like the reference.
+export function RibbonGroup({ label, children, className }) {
+  return (
+    <div className={cn("flex shrink-0 flex-col border-r border-[#D8D8D8] px-1.5 pt-1 last:border-r-0", className)}>
+      <div className="flex flex-1 items-stretch gap-0.5">{children}</div>
+      {label ? (
+        <div className="pb-[3px] pt-1 text-center text-[10px] leading-none text-[#6B6B6B]">{label}</div>
+      ) : null}
+    </div>
+  );
+}
+
+// A column of small commands, the shape the clipboard group uses.
+export function RibbonStack({ children }) {
+  return <div className="flex flex-col justify-center gap-0.5">{children}</div>;
+}
+
+// The font and size pickers, drawn as the flat selects the reference uses.
+export function RibbonSelect({ value, onChange, options, className, label }) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={cn(
+        "h-6 rounded-[2px] border border-[#C9C9C9] bg-white px-1 text-[11px] text-[#333] outline-none focus:border-[#3572B0]",
+        className
+      )}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function RibbonNumber({ value, onChange, label, className }) {
+  return (
+    <label className="flex flex-col items-center gap-0.5 text-[10px] text-[#6B6B6B]">
+      <input
+        type="number"
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className={cn(
+          "h-6 w-[52px] rounded-[2px] border border-[#C9C9C9] bg-white px-1 text-center text-[11px] text-[#333] outline-none focus:border-[#3572B0]",
+          className
+        )}
+      />
+      <span className="whitespace-nowrap leading-none">{label}</span>
+    </label>
+  );
+}
+
+// The heading of a gallery panel.
+export function RibbonPanelTitle({ children, className }) {
+  return (
+    <p className={cn("px-2.5 pb-1 pt-2 text-[11px] font-semibold text-[#333]", className)}>{children}</p>
+  );
+}
+
+// One row of a panel: the name, an optional note on the right, and a tick when
+// it is the value in force.
+export function RibbonPanelRow({ children, note, checked, onSelect, className }) {
+  return (
+    <DropdownMenuItem
+      onSelect={onSelect}
+      className={cn(
+        "flex w-full items-center gap-2 px-2.5 py-[5px] text-left text-[12px] text-[#333] outline-none transition-colors hover:bg-[#F0F0F0]",
+        className
+      )}
+    >
+      <span className="flex w-3.5 shrink-0 justify-center">
+        {checked ? <span className="text-[11px] font-semibold text-[#3572B0]">✓</span> : null}
+      </span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {note ? <span className="shrink-0 text-[11px] text-[#8A8A8A]">{note}</span> : null}
+    </DropdownMenuItem>
+  );
+}

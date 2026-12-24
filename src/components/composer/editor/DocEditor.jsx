@@ -9,6 +9,7 @@ import FontStyle from "@/components/composer/editor/FontStyle";
 import InkStyle from "@/components/composer/editor/InkStyle";
 import ShapeNode from "@/components/composer/editor/ShapeNode";
 import ProofMarks, { proofKey } from "@/components/composer/editor/ProofMarks";
+import { Indent, Subscript, Superscript } from "@/components/composer/editor/ScriptMarks";
 import TextAlign from "@tiptap/extension-text-align";
 import { Fragment } from "@tiptap/pm/model";
 import { shapeAttrs } from "@/lib/shapes";
@@ -52,6 +53,9 @@ function readState(editor) {
     align: shapeNow?.align || media?.align || textAlign,
     bold: editor.isActive("bold"),
     italic: editor.isActive("italic"),
+    underline: editor.isActive("underline"),
+    superscript: editor.isActive("superscript"),
+    subscript: editor.isActive("subscript"),
     strike: editor.isActive("strike"),
     code: editor.isActive("code"),
     style: level ? `h${level}` : editor.isActive("blockquote") ? "quote" : "normal",
@@ -144,12 +148,16 @@ export default function DocEditor({
       ResizableImage,
       ShapeNode,
       TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right", "justify"] }),
+      Superscript,
+      Subscript,
+      Indent,
       FontStyle,
       InkStyle,
       ProofMarks.configure({ onPick: (issue, event) => pickIssue.current?.(issue, event) }),
       Placeholder.configure({ placeholder: placeholder || "Start writing…" }),
     ],
     content: startingDoc,
+    editable: !prefs?.protected,
     editorProps: {
       attributes: { class: "doc-surface doc-prose", spellcheck: "true", "aria-label": "Chapter text" },
       handleKeyDown: (view, event) => {
@@ -190,6 +198,11 @@ export default function DocEditor({
   useEffect(() => {
     if (!paintArmed) paintRecipe.current = null;
   }, [paintArmed]);
+
+  // A protected document is read-only until the author takes the protection off.
+  useEffect(() => {
+    if (editor) editor.setEditable(!prefs?.protected);
+  }, [editor, prefs?.protected]);
 
   // The proofreading bot's highlights, kept in step with what it last found.
   useEffect(() => {
@@ -335,7 +348,46 @@ export default function DocEditor({
     return {
       bold: () => chain().toggleBold().run(),
       italic: () => chain().toggleItalic().run(),
+      underline: () => chain().toggleUnderline().run(),
+      superscript: () => chain().toggleSuperscript().run(),
+      subscript: () => chain().toggleSubscript().run(),
       strike: () => chain().toggleStrike().run(),
+      insertText: (text) => chain().insertContent(String(text)).run(),
+      // The paragraph indent rides on the paragraph, so a block indented here is
+      // still indented when the document is opened again.
+      indent: (delta) => {
+        const { state } = editor;
+        const tr = state.tr;
+        let changed = false;
+        state.doc.nodesBetween(state.selection.from, state.selection.to, (node, pos) => {
+          if (node.type.name !== "paragraph" && node.type.name !== "heading") return;
+          const current = Number(node.attrs.indent) || 0;
+          const next = Math.max(0, Math.min(8, current + delta));
+          if (next === current) return;
+          tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next });
+          changed = true;
+        });
+        if (changed) editor.view.dispatch(tr.scrollIntoView());
+        return changed;
+      },
+      // Change case and sort work on the highlighted words, and say so when
+      // nothing is highlighted.
+      changeCase: () => {
+        const { from, to, empty } = editor.state.selection;
+        if (empty) return false;
+        const text = editor.state.doc.textBetween(from, to, " ");
+        const next = text === text.toUpperCase() ? text.toLowerCase() : text.toUpperCase();
+        editor.chain().focus().insertContentAt({ from, to }, next).run();
+        return true;
+      },
+      sort: () => {
+        const { from, to, empty } = editor.state.selection;
+        if (empty) return false;
+        const lines = editor.state.doc.textBetween(from, to, "\n").split("\n").filter(Boolean);
+        if (lines.length < 2) return false;
+        editor.chain().focus().insertContentAt({ from, to }, [...lines].sort((a, b) => a.localeCompare(b)).join("\n")).run();
+        return true;
+      },
       code: () => chain().toggleCode().run(),
       ul: () => chain().toggleBulletList().run(),
       ol: () => chain().toggleOrderedList().run(),
@@ -349,6 +401,7 @@ export default function DocEditor({
         }
       },
       hr: () => chain().setHorizontalRule().run(),
+      hardBreak: () => chain().setHardBreak().run(),
       clear: () => chain().unsetAllMarks().clearNodes().run(),
       undo: () => editor.chain().focus().undo().run(),
       redo: () => editor.chain().focus().redo().run(),
@@ -527,6 +580,7 @@ export default function DocEditor({
   return (
     <EditorContent
       editor={editor}
+      className={prefs?.showMarks ? "doc-marks" : undefined}
       style={{
         fontFamily: fontStack(prefs.font),
         fontSize: `${fontSize}px`,
