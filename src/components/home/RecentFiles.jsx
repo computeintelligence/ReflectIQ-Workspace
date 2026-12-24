@@ -1,18 +1,11 @@
 import { useState } from "react";
-import { FileText, Image as ImageIcon, Loader2, Paperclip, Upload } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { backend } from "@/api/backend";
 import { formatBytes, relativeTime } from "@/lib/books";
 
-function FileIcon({ type }) {
-  if (type === "cover" || type === "image") {
-    return <ImageIcon className="h-4 w-4 text-brand-pink" aria-hidden="true" />;
-  }
-  if (type === "manuscript") {
-    return <FileText className="h-4 w-4 text-brand-violet" aria-hidden="true" />;
-  }
-  return <Paperclip className="h-4 w-4 text-brand-blue" aria-hidden="true" />;
-}
-
+// The files the page already loads, as the template's compact activity rows:
+// a title, muted meta, and a thin progress-style bar. Opening a file still goes
+// through the same signed-URL call.
 export default function RecentFiles({ assets, error }) {
   const [openingId, setOpeningId] = useState(null);
   const [openError, setOpenError] = useState("");
@@ -37,56 +30,65 @@ export default function RecentFiles({ assets, error }) {
     }
   };
 
-  return (
-    <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft">
-      <div className="flex items-center gap-2">
-        <Upload className="h-4 w-4 text-brand-blue" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-ink">Recently added files</h2>
-      </div>
+  if (error) {
+    return (
+      <p role="alert" className="mt-4 text-[12px] leading-relaxed text-ink-muted">
+        {error}
+      </p>
+    );
+  }
 
-      {error ? (
-        <p role="alert" className="mt-3 text-sm text-ink-muted">
-          {error}
-        </p>
-      ) : assets?.length ? (
-        <ul className="mt-3 divide-y divide-line">
-          {assets.map((asset) => (
-            <li key={asset.id}>
-              <button
-                type="button"
-                onClick={() => openFile(asset)}
-                disabled={openingId === asset.id}
-                className="flex min-h-[56px] w-full items-center gap-3 py-2.5 text-left transition-colors hover:text-brand-violet disabled:opacity-60"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+  if (!assets?.length) {
+    return (
+      <p className="mt-4 text-[12px] leading-relaxed text-ink-muted">
+        No files yet. Import a manuscript to keep it beside your book.
+      </p>
+    );
+  }
+
+  return (
+    <>
+      <ul className="mt-4 space-y-3.5">
+        {assets.map((asset, index) => (
+          <li key={asset.id}>
+            <button
+              type="button"
+              onClick={() => openFile(asset)}
+              disabled={openingId === asset.id}
+              className="group block w-full text-left disabled:opacity-60"
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-[13px] font-semibold text-ink transition-colors group-hover:text-brand-violet">
+                  {asset.filename}
+                </span>
+                <span className="shrink-0 text-[11px] font-semibold text-ink-muted">
                   {openingId === asset.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-ink-muted" aria-hidden="true" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                   ) : (
-                    <FileIcon type={asset.file_type} />
+                    formatBytes(asset.size_bytes)
                   )}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-ink">{asset.filename}</span>
-                  <span className="block truncate text-xs text-ink-muted">
-                    {formatBytes(asset.size_bytes)} · {relativeTime(asset.created_date).toLowerCase()}
-                    {asset.book_title ? ` · ${asset.book_title}` : ""}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-          No files yet. Import a manuscript to keep it beside your book.
-        </p>
-      )}
+              </span>
+              <span className="mt-1 block truncate text-[11px] text-ink-muted">
+                {relativeTime(asset.created_date).toLowerCase()}
+                {asset.book_title ? ` · ${asset.book_title}` : ""}
+              </span>
+              <span aria-hidden="true" className="mt-2 block h-1 overflow-hidden rounded-full bg-canvas">
+                <span
+                  className="block h-full rounded-full bg-chart-1/60"
+                  style={{ width: `${Math.max(30, 100 - index * 14)}%` }}
+                />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
 
       {openError && (
-        <p role="alert" className="mt-3 text-xs text-destructive">
+        <p role="alert" className="mt-3 text-[11px] text-destructive">
           {openError}
         </p>
       )}
-    </section>
+    </>
   );
 }

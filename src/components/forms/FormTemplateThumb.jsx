@@ -1,42 +1,23 @@
-import { cn } from "@/lib/utils";
-
-// Each template's tint, so the browser reads like a gallery of real designs.
-const TINT = {
-  contact: "from-sky-200 via-sky-100 to-white",
-  feedback: "from-amber-200 via-amber-100 to-white",
-  rsvp: "from-rose-200 via-rose-100 to-white",
-  application: "from-violet-200 via-violet-100 to-white",
-  quote: "from-emerald-200 via-emerald-100 to-white",
-  signup: "from-lime-200 via-lime-100 to-white",
-};
-
 // A small, real preview of the form a template builds: its own fields, drawn as
-// the sheet the author will get, floating on the template's colour.
+// the sheet the author will get, sitting on the light gray thumbnail panel.
+// Spans only — this sits inside the card's <button>.
 export default function FormTemplateThumb({ template }) {
   const fields = template.schema.components.slice(0, 3);
 
   return (
-    <div
-      className={cn(
-        "relative flex h-40 items-center justify-center overflow-hidden rounded-xl border border-line bg-gradient-to-br p-4",
-        TINT[template.id] || "from-canvas via-canvas to-white"
-      )}
-    >
-      <span className="absolute -left-8 -top-8 h-24 w-24 rounded-full bg-white/45" aria-hidden="true" />
-      <span className="absolute -bottom-10 -right-6 h-24 w-24 rounded-full bg-white/35" aria-hidden="true" />
-
-      <div className="relative w-full max-w-[136px] rounded-lg bg-surface p-3 shadow-lift">
-        <p className="truncate text-[9px] font-bold leading-tight text-ink">{template.name}</p>
-        <div className="mt-2 space-y-1.5">
+    <span className="relative flex h-40 w-full items-center justify-center overflow-hidden rounded-xl bg-canvas p-4">
+      <span className="relative block w-full max-w-[124px] rounded-lg border border-line bg-surface p-2.5 shadow-soft transition-shadow duration-200 group-hover:shadow-lift">
+        <span className="block truncate text-[8.5px] font-semibold leading-tight text-ink">{template.name}</span>
+        <span className="mt-1.5 block space-y-1">
           {fields.map((field, index) => (
-            <div key={`${field.key}-${index}`} className="space-y-0.5">
-              <span className="block h-1 w-9 rounded-full bg-line" />
-              <span className="block h-3 rounded-[3px] border border-line bg-canvas/70" />
-            </div>
+            <span key={`${field.key}-${index}`} className="block space-y-[3px]">
+              <span className="block h-[3px] w-8 rounded-full bg-line" />
+              <span className="block h-2.5 rounded-[3px] border border-line bg-canvas" />
+            </span>
           ))}
-        </div>
-        <span className="mt-2 block h-3 rounded-[3px] bg-brand-violet" />
-      </div>
-    </div>
+        </span>
+        <span className="mt-1.5 block h-2.5 rounded-[3px] bg-brand-violet" />
+      </span>
+    </span>
   );
 }

@@ -741,7 +741,7 @@
 
   /* The desk the workspace panel sits on: a deep blue field behind the app. */
   .shell-backdrop {
-    background-image: linear-gradient(160deg, hsl(224 88% 40%) 0%, hsl(221 83% 52%) 46%, hsl(214 92% 62%) 100%);
+    background-image: linear-gradient(160deg, hsl(220 33% 96%) 0%, hsl(220 28% 97%) 50%, hsl(214 34% 98%) 100%);
   }
 
   /* The home hero band, tinted like a sky rather than a flat block. */

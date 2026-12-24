@@ -27,19 +27,25 @@ const APPS = [
 
 const GROUPS = ["All", "Write", "Data", "Design", "Files"];
 
-// The workspace launcher: every app as its own card under the tabs that group
+// The workspace launcher: every app as a compact card under the tabs that group
 // them — the way a workspace opens with its tools, not one file type.
 export default function AppLauncher() {
   const [group, setGroup] = useState("All");
   const shown = group === "All" ? APPS : APPS.filter((app) => app.group === group);
 
   return (
-    <section aria-labelledby="apps-heading" className="space-y-5">
-      <h2 id="apps-heading" className="sr-only">
-        Workspace apps
-      </h2>
+    <section
+      aria-labelledby="apps-heading"
+      className="rounded-2xl border border-line bg-surface p-5 shadow-soft"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="apps-heading" className="text-[15px] font-bold text-ink">
+          Workspace apps
+        </h2>
+        <p className="text-[12px] text-ink-muted">Every tool in ReflectIQ, one click away</p>
+      </div>
 
-      <div className="no-scrollbar flex items-center gap-5 overflow-x-auto border-b border-line">
+      <div className="no-scrollbar mt-3 flex items-center gap-5 overflow-x-auto border-b border-line">
         {GROUPS.map((item) => (
           <button
             key={item}
@@ -47,43 +53,37 @@ export default function AppLauncher() {
             onClick={() => setGroup(item)}
             aria-pressed={group === item}
             className={cn(
-              "relative shrink-0 pb-3 pt-1 text-[13px] transition-colors",
+              "relative shrink-0 pb-2.5 pt-1 text-[12px] transition-colors",
               group === item ? "font-semibold text-ink" : "font-medium text-ink-muted hover:text-ink"
             )}
           >
             {item}
             {group === item && (
-              <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-ink" aria-hidden="true" />
+              <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" aria-hidden="true" />
             )}
           </button>
         ))}
       </div>
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map(({ to, label, icon: Icon, group: name, blurb }) => (
           <li key={to}>
             <Link
               to={to}
-              className="group flex h-full flex-col rounded-[20px] border border-line bg-surface p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-violet/30 hover:shadow-lift"
+              className="group flex h-full items-start gap-3 rounded-xl border border-line bg-surface p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-violet/30 hover:shadow-soft"
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-violet/10 text-brand-violet">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-violet/10 text-brand-violet">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-semibold text-ink transition-colors group-hover:text-brand-violet">
+                  {label}
                 </span>
-              </div>
-
-              <p className="mt-5 text-[12px] font-medium text-ink-muted">Workspace app</p>
-              <h3 className="mt-1 text-[17px] font-bold leading-snug text-ink">{label}</h3>
-
-              <div className="mt-auto flex items-end justify-between gap-3 pt-6">
-                <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-ink">{name}</p>
-                  <p className="mt-0.5 truncate text-[11px] text-ink-muted">{blurb}</p>
-                </div>
-                <span className="inline-flex h-10 shrink-0 items-center rounded-lg bg-primary px-4 text-[12px] font-semibold text-primary-foreground transition-opacity group-hover:opacity-90">
-                  Open
+                <span className="mt-0.5 block truncate text-[11px] text-ink-muted">{blurb}</span>
+                <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted/80">
+                  {name}
                 </span>
-              </div>
+              </span>
             </Link>
           </li>
         ))}

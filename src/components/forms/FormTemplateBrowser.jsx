@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { FORM_TEMPLATES } from "@/components/office/FormTemplates";
-import FormTemplateThumb from "@/components/forms/FormTemplateThumb";
+import FormTemplateCard from "@/components/forms/FormTemplateCard";
+import TemplateFilters from "@/components/forms/TemplateFilters";
 import { createDoc, docPath } from "@/lib/office";
 
 const CATEGORY = {
@@ -64,68 +64,29 @@ export default function FormTemplateBrowser() {
     setChecks((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
 
   return (
-    <section className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+    <section className="space-y-4">
       <h2 className="text-[15px] font-bold text-ink">Browse templates</h2>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-3">
-        <label className="relative">
-          <span className="sr-only">Template type</span>
-          <select
-            value={type}
-            onChange={(event) => setType(event.target.value)}
-            className="h-8 rounded-lg border border-line bg-surface pl-2.5 pr-6 text-[12px] font-medium text-ink focus:outline-none"
-          >
-            {TYPES.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {CHECKS.map((check) => (
-          <label key={check.id} className="flex cursor-pointer items-center gap-1.5 text-[12px] text-ink-muted">
-            <input
-              type="checkbox"
-              checked={checks.includes(check.id)}
-              onChange={() => toggle(check.id)}
-              className="h-3.5 w-3.5 rounded border-line accent-brand-violet"
-            />
-            {check.label}
-          </label>
-        ))}
-
-        <button
-          type="button"
-          onClick={() => open(null)}
-          disabled={busy}
-          className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-violet px-3.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          Create new form
-        </button>
-      </div>
+      <TemplateFilters
+        types={TYPES}
+        checks={CHECKS}
+        type={type}
+        onTypeChange={setType}
+        selectedChecks={checks}
+        onToggleCheck={toggle}
+        onCreate={() => open(null)}
+        busy={busy}
+      />
 
       {shown.length === 0 ? (
         <p className="py-6 text-center text-[12px] text-ink-muted">
           No template matches those filters. Clear one to see more.
         </p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {shown.map((template) => (
             <li key={template.id}>
-              <button
-                type="button"
-                onClick={() => open(template)}
-                disabled={busy}
-                className="group w-full rounded-xl text-left transition-transform duration-300 hover:-translate-y-0.5 disabled:opacity-60"
-              >
-                <FormTemplateThumb template={template} />
-                <p className="mt-2.5 truncate text-[12.5px] font-bold text-ink transition-colors group-hover:text-brand-violet">
-                  {template.name}
-                </p>
-                <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink-muted">{template.description}</p>
-              </button>
+              <FormTemplateCard template={template} onSelect={open} disabled={busy} />
             </li>
           ))}
         </ul>

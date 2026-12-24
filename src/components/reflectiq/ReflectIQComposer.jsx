@@ -6,7 +6,7 @@ import {
   Image as ImageIcon,
   Loader2,
   Megaphone,
-  Paperclip,
+  Plus,
   Presentation,
   Table2,
   X,
@@ -30,7 +30,7 @@ const FORMATS = [
 
 // The message box, the files the person attaches, and the row of formats that
 // turns a message into a finished file.
-export default function ReflectIQComposer({ variant = "panel" }) {
+export default function ReflectIQComposer({ variant = "panel", composerRef }) {
   const { session, send, compose, busy, composing } = useReflectIQ();
   const [draft, setDraft] = useState("");
   const [files, setFiles] = useState([]);
@@ -92,16 +92,17 @@ export default function ReflectIQComposer({ variant = "panel" }) {
   };
 
   return (
-    <div className={cn("border-t border-line bg-surface/80 backdrop-blur", page ? "p-3" : "p-2.5")}>
-      <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Create</span>
+    <div className={cn("shrink-0 bg-surface", page ? "px-3 pb-3 pt-1 sm:px-4" : "border-t border-line p-2.5")}>
+      <div className="mb-1.5 flex flex-wrap items-center gap-1">
+        <span className="px-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted/70">Create</span>
         {FORMATS.map(({ kind, flavor, label, icon: Icon }) => (
           <button
             key={`${kind}-${flavor || "plain"}`}
             type="button"
             onClick={() => create(kind, flavor)}
             disabled={working}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[11px] font-semibold text-ink-muted transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-50"
+            title={`Make a ${label.toLowerCase()}`}
+            className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-50"
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
             {label}
@@ -110,19 +111,19 @@ export default function ReflectIQComposer({ variant = "panel" }) {
       </div>
 
       {files.length > 0 && (
-        <div className="mb-2 flex flex-wrap gap-1.5">
+        <div className="mb-1.5 flex flex-wrap gap-1.5">
           {files.map((file, index) => (
             <span
               key={`${file.file_uri}-${index}`}
-              className="inline-flex max-w-[220px] items-center gap-1 rounded-md border border-line bg-canvas px-2 py-1 text-[11px] text-ink-muted"
+              className="inline-flex max-w-[220px] items-center gap-1 rounded-full border border-line bg-canvas px-2 py-1 text-[11px] text-ink-muted"
             >
-              <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="truncate">{file.name}</span>
               <button
                 type="button"
                 onClick={() => setFiles((current) => current.filter((_, position) => position !== index))}
                 aria-label={`Remove ${file.name}`}
-                className="ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-muted hover:text-ink"
+                className="ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-muted hover:text-ink"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
               </button>
@@ -131,7 +132,7 @@ export default function ReflectIQComposer({ variant = "panel" }) {
         </div>
       )}
 
-      <div className="flex items-end gap-1.5 rounded-full border border-line bg-surface p-1.5 pl-2 shadow-soft">
+      <div className="flex items-end gap-1.5 rounded-[26px] border border-line bg-surface p-1.5 shadow-soft transition-colors focus-within:border-ink/20">
         <button
           type="button"
           onClick={() => picker.current?.click()}
@@ -143,7 +144,7 @@ export default function ReflectIQComposer({ variant = "panel" }) {
           {uploading ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
-            <Paperclip className="h-4 w-4" aria-hidden="true" />
+            <Plus className="h-[18px] w-[18px]" aria-hidden="true" />
           )}
         </button>
         <input
@@ -156,6 +157,7 @@ export default function ReflectIQComposer({ variant = "panel" }) {
         />
 
         <textarea
+          ref={composerRef}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -165,24 +167,29 @@ export default function ReflectIQComposer({ variant = "panel" }) {
             }
           }}
           rows={1}
-          placeholder={session?.label ? `Ask about ${session.label}…` : "Describe any document, deck, sheet or poster…"}
+          placeholder={session?.label ? `Ask about ${session.label}…` : "Type your message…"}
           aria-label="Message ReflectIQ"
-          className="max-h-40 min-h-[38px] flex-1 resize-none rounded-3xl border-0 bg-transparent px-2 py-2 text-sm text-ink placeholder:text-ink-muted/80 focus:outline-none"
+          className="max-h-40 min-h-[36px] flex-1 resize-none rounded-3xl border-0 bg-transparent px-2 py-2 text-sm text-ink placeholder:text-ink-muted/70 focus:outline-none"
         />
         <button
           type="button"
           onClick={submit}
           disabled={(!draft.trim() && !files.length) || working || uploading}
-          aria-label="Send"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-opacity disabled:opacity-40"
+          aria-label="Send message"
+          title="Send"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-opacity hover:opacity-90 disabled:opacity-40"
         >
-          <ArrowUp className="h-4 w-4" aria-hidden="true" />
+          {working ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <ArrowUp className="h-4 w-4" aria-hidden="true" />
+          )}
         </button>
       </div>
 
-      <p className="mt-2 text-[10px] leading-relaxed text-ink-muted">
-        Just describe the file — ReflectIQ reads your Storage for context, designs it, and you choose download or storage.
-        Attached files are stored privately.
+      <p className="mt-1.5 px-1 text-center text-[10px] leading-relaxed text-ink-muted/80">
+        Just describe the file — ReflectIQ reads your Storage for context, designs it, and you choose download or
+        storage. Attached files are stored privately.
       </p>
     </div>
   );

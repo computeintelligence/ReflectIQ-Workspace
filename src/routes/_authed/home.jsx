@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookOpen, Plus, Search, Upload } from "lucide-react";
+import { BookOpen, Search } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { useAuth } from "@/lib/AuthContext";
 import { addSampleBooks } from "@/lib/books";
 import HomeHeader from "@/components/home/HomeHeader";
+import MetricCards from "@/components/home/MetricCards";
+import ActivityChart from "@/components/home/ActivityChart";
+import ContinueWriting from "@/components/home/ContinueWriting";
+import ActivityList from "@/components/home/ActivityList";
 import AppLauncher from "@/components/home/AppLauncher";
-import BookCard from "@/components/home/BookCard";
 import NextStepPanel from "@/components/home/NextStepPanel";
-import RecentFiles from "@/components/home/RecentFiles";
-import LoadingState from "@/components/LoadingState";
-import ErrorState from "@/components/ErrorState";
 import EmptyState from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 
@@ -30,6 +30,8 @@ function HomePage() {
   const [assets, setAssets] = useState([]);
   const [assetsError, setAssetsError] = useState(null);
   const [unread, setUnread] = useState(0);
+  const [stats, setStats] = useState(null);
+  const [statsError, setStatsError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [seeding, setSeeding] = useState(false);
   const [seedError, setSeedError] = useState("");
@@ -85,6 +87,36 @@ function HomePage() {
     };
   }, [reloadKey]);
 
+  // The dashboard numbers and the chart series: book and chapter counts plus the
+  // records themselves, bucketed by month for the last eight months.
+  useEffect(() => {
+    let alive = true;
+    setStats(null);
+    setStatsError(null);
+    Promise.all([
+      backend.entities.Book.count(),
+      backend.entities.Chapter.count(),
+      backend.entities.Book.list({ sort: "-updated_date", limit: 200 }),
+      backend.entities.Chapter.list({ sort: "-created_date", limit: 200 }),
+    ])
+      .then(([bookCount, chapterCount, bookPage, chapterPage]) => {
+        if (!alive) return;
+        setStats({
+          books: bookCount,
+          chapters: chapterCount,
+          words: bookPage.items.reduce((sum, book) => sum + (Number(book.word_count) || 0), 0),
+          bookItems: bookPage.items,
+          chapterItems: chapterPage.items,
+        });
+      })
+      .catch((error) => {
+        if (alive) setStatsError(error?.message || "We couldn't load your writing stats.");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [reloadKey]);
+
   const handleAddSamples = async () => {
     setSeeding(true);
     setSeedError("");
@@ -100,52 +132,27 @@ function HomePage() {
   };
 
   const searching = debouncedQuery.trim().length > 0;
+  const retry = () => setReloadKey((key) => key + 1);
 
   return (
-    <div className="-mx-4 -mt-4 sm:-mx-6 md:-mt-5 xl:-mx-7">
-      <HomeHeader user={user} unread={unread} query={query} onQueryChange={setQuery} />
+    <div className="space-y-4 pb-2">
+      <HomeHeader user={user} />
 
-      <div className="mx-auto w-full max-w-[1180px] space-y-6 px-4 pt-6 sm:px-6 xl:px-7">
-        <AppLauncher />
+      <MetricCards stats={stats} error={statsError} onRetry={retry} />
 
-        <section aria-labelledby="books-heading" className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="books-heading" className="text-[15px] font-bold text-ink">
-              {searching ? "Search results" : "Recently opened"}
-            </h2>
-            <div className="flex items-center gap-2">
-              <Link to="/books" className="mr-1 text-xs font-semibold text-brand-violet hover:underline">
-                View all
-              </Link>
-              <Button asChild className="btn-brand h-9 rounded-lg px-3 text-[12px] font-semibold">
-                <Link to="/create">
-                  <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  New book
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="outline"
-                className="h-9 rounded-lg border-line bg-surface px-3 text-[12px] font-semibold text-ink"
-              >
-                <Link to="/import">
-                  <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  Import
-                </Link>
-              </Button>
-            </div>
-          </div>
+      <ActivityChart books={stats?.bookItems} chapters={stats?.chapterItems} />
 
-          {booksError ? (
-            <ErrorState
-              title="We couldn't load your books"
-              message={booksError}
-              onRetry={() => setReloadKey((key) => key + 1)}
-            />
-          ) : books === null ? (
-            <LoadingState rows={3} label="Loading your books" />
-          ) : books.length === 0 ? (
-            searching ? (
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <ContinueWriting
+            books={books}
+            error={booksError}
+            onRetry={retry}
+            query={query}
+            onQueryChange={setQuery}
+            searching={searching}
+          >
+            {searching ? (
               <EmptyState
                 icon={Search}
                 title="No books match that search"
@@ -184,21 +191,18 @@ function HomePage() {
                   </p>
                 )}
               </div>
-            )
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {books.map((book) => (
-                <BookCard key={book.id} book={book} />
-              ))}
-            </div>
-          )}
-        </section>
+            )}
+          </ContinueWriting>
 
-        <div className="grid gap-4 lg:grid-cols-2">
-          {books?.length > 0 && <NextStepPanel books={books} />}
-          <RecentFiles assets={assets} error={assetsError} />
+          <NextStepPanel books={books} />
+        </div>
+
+        <div className="lg:col-span-1">
+          <ActivityList assets={assets} error={assetsError} unread={unread} />
         </div>
       </div>
+
+      <AppLauncher />
     </div>
   );
 }
