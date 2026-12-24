@@ -1,0 +1,538 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import { Placeholder } from "@tiptap/extensions";
+import StyledTable from "@/components/composer/editor/StyledTable";
+import ResizableImage from "@/components/composer/editor/ResizableImage";
+import FontStyle from "@/components/composer/editor/FontStyle";
+import InkStyle from "@/components/composer/editor/InkStyle";
+import ShapeNode from "@/components/composer/editor/ShapeNode";
+import ProofMarks, { proofKey } from "@/components/composer/editor/ProofMarks";
+import TextAlign from "@tiptap/extension-text-align";
+import { Fragment } from "@tiptap/pm/model";
+import { shapeAttrs } from "@/lib/shapes";
+import { docToMd, mdToDoc, resolveDoc } from "@/lib/doc-model";
+import { buildMatcher, matchesWhole } from "@/lib/find";
+import { DOCS_FONTS, fontStack } from "@/lib/docs-editor";
+
+// What the toolbar needs to know about the caret: the marks around it, the type
+// of the highlighted words, which paragraph style it sits in, and whether a
+// picture or a table is under it — so a button can look pressed, a picker
+// honest, and the picture and table actions appear when they apply.
+function readState(editor) {
+  if (!editor) return {};
+  const level = editor.isActive("heading") ? editor.getAttributes("heading").level : null;
+  const type = editor.getAttributes("fontStyle");
+  const ink = editor.getAttributes("inkStyle");
+  const { selection } = editor.state;
+
+  let media = null;
+  if (selection.node?.type.name === "image") {
+    media = {
+      kind: "image",
+      width: selection.node.attrs.width || null,
+      align: selection.node.attrs.align || "left",
+    };
+  } else {
+    const { $from } = selection;
+    for (let depth = $from.depth; depth > 0; depth -= 1) {
+      if ($from.node(depth).type.name === "table") {
+        media = { kind: "table" };
+        break;
+      }
+    }
+  }
+
+  const shapeNow = editor.isActive("shape") ? editor.getAttributes("shape") : null;
+  const textAlign =
+    editor.getAttributes("paragraph").textAlign || editor.getAttributes("heading").textAlign || "left";
+
+  return {
+    align: shapeNow?.align || media?.align || textAlign,
+    bold: editor.isActive("bold"),
+    italic: editor.isActive("italic"),
+    strike: editor.isActive("strike"),
+    code: editor.isActive("code"),
+    style: level ? `h${level}` : editor.isActive("blockquote") ? "quote" : "normal",
+    font: DOCS_FONTS.find((font) => font.stack === type.fontFamily)?.id || null,
+    size: Number.parseInt(type.fontSize, 10) || null,
+    color: ink.color || null,
+    highlight: ink.highlight || null,
+    media,
+    shape: shapeNow,
+    // What the author has highlighted, so the AI tools can work on that alone.
+    selected: !selection.empty,
+    selectionText: selection.empty
+      ? ""
+      : editor.state.doc.textBetween(selection.from, selection.to, "\n", " ").slice(0, 4000),
+    canUndo: editor.can().undo(),
+    canRedo: editor.can().redo(),
+  };
+}
+
+// The writing surface. A structured editor holds the page, so formatting, lists,
+// tables and pictures are commands on the document rather than text the page has
+// to re-read. Every change is handed back as Markdown, which is what the book,
+// the print view, the EPUB and the word counts are built from.
+export default function DocEditor({
+  content,
+  initialDoc,
+  prefs,
+  placeholder,
+  commandRef,
+  onDocChange,
+  onStateChange,
+  paintArmed,
+  onPaintDone,
+  onShortcut,
+  issues,
+  onPickIssue,
+}) {
+  // The document the page opens with: the saved structure when it still matches
+  // the chapter, otherwise the chapter converted fresh.
+  const [startingDoc] = useState(() => resolveDoc(content || "", initialDoc));
+  const lastEmitted = useRef(String(content || ""));
+  const paintRecipe = useRef(null);
+  const stateKey = useRef("");
+  const shortcut = useRef(onShortcut);
+  const report = useRef(onStateChange);
+  const emitDoc = useRef(onDocChange);
+  const donePaint = useRef(onPaintDone);
+  const pickIssue = useRef(onPickIssue);
+
+  shortcut.current = onShortcut;
+  report.current = onStateChange;
+  emitDoc.current = onDocChange;
+  donePaint.current = onPaintDone;
+  pickIssue.current = onPickIssue;
+
+  function pushState(instance) {
+    if (!instance) return;
+    const next = readState(instance);
+    const key = JSON.stringify(next);
+    if (key === stateKey.current) return;
+    stateKey.current = key;
+    report.current?.(next);
+  }
+
+  function applyPaint(instance) {
+    const recipe = paintRecipe.current;
+    if (!recipe || !recipe.length || instance.state.selection.empty) return;
+    paintRecipe.current = null;
+    const chain = instance.chain().focus().unsetAllMarks();
+    recipe.forEach((mark) => chain.setMark(mark.type, mark.attrs));
+    chain.run();
+    donePaint.current?.();
+  }
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [1, 2, 3] },
+        link: {
+          openOnClick: false,
+          autolink: true,
+          HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
+        },
+      }),
+      StyledTable,
+      TableRow,
+      TableHeader,
+      TableCell,
+      ResizableImage,
+      ShapeNode,
+      TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right", "justify"] }),
+      FontStyle,
+      InkStyle,
+      ProofMarks.configure({ onPick: (issue, event) => pickIssue.current?.(issue, event) }),
+      Placeholder.configure({ placeholder: placeholder || "Start writing…" }),
+    ],
+    content: startingDoc,
+    editorProps: {
+      attributes: { class: "doc-surface doc-prose", spellcheck: "true", "aria-label": "Chapter text" },
+      handleKeyDown: (view, event) => {
+        if (!(event.metaKey || event.ctrlKey)) return false;
+        const key = event.key.toLowerCase();
+        if (key === "s" || key === "f" || key === "k" || key === "o") {
+          event.preventDefault();
+          shortcut.current?.(key);
+          return true;
+        }
+        return false;
+      },
+    },
+    onCreate: ({ editor: instance }) => pushState(instance),
+    onTransaction: ({ editor: instance }) => pushState(instance),
+    onSelectionUpdate: ({ editor: instance }) => {
+      pushState(instance);
+      if (paintRecipe.current) setTimeout(() => applyPaint(instance), 0);
+    },
+    onUpdate: ({ editor: instance }) => {
+      const json = instance.getJSON();
+      const markdown = docToMd(json);
+      lastEmitted.current = markdown;
+      emitDoc.current?.(markdown, json);
+    },
+  });
+
+  // A chapter that changed outside the page — an AI rewrite, a restored version,
+  // an upload — replaces what is on the page. Typing never comes through here.
+  useEffect(() => {
+    if (!editor) return;
+    const incoming = String(content || "");
+    if (incoming === lastEmitted.current) return;
+    lastEmitted.current = incoming;
+    editor.commands.setContent(mdToDoc(incoming), { emitUpdate: false });
+  }, [content, editor]);
+
+  useEffect(() => {
+    if (!paintArmed) paintRecipe.current = null;
+  }, [paintArmed]);
+
+  // The proofreading bot's highlights, kept in step with what it last found.
+  useEffect(() => {
+    if (!editor) return;
+    editor.commands.setProofIssues(issues || []);
+  }, [editor, issues]);
+
+  const api = useMemo(() => {
+  if (!editor) return null;
+  const chain = () => editor.chain().focus();
+
+  // Where an issue's words sit right now: its own highlight when it still has
+  // one, otherwise the first matching phrase on the page.
+  const issueRange = (issue) => {
+    const set = proofKey.getState(editor.state)?.decorations;
+    const hit = set?.find().find((deco) => deco.spec?.issue === issue);
+    if (hit) return { from: hit.from, to: hit.to };
+
+    const quote = String(issue?.original || "").trim().toLowerCase();
+    if (quote.length < 2) return null;
+
+    let found = null;
+    editor.state.doc.descendants((node, pos) => {
+      if (found) return false;
+      if (!node.isText || !node.text) return true;
+      const at = node.text.toLowerCase().indexOf(quote);
+      if (at !== -1) found = { from: pos + at, to: pos + at + quote.length };
+      return !found;
+    });
+    return found;
+  };
+
+  // A shape's attributes are set on the node itself, so its size, fill and
+  // alignment land on the shape the author has selected, wherever the caret is.
+  const updateShape = (patch) => {
+    const { state, view } = editor;
+    const { from, to } = state.selection;
+    let found = null;
+
+    state.doc.nodesBetween(from, to, (node, pos) => {
+      if (found) return false;
+      if (node.type.name === "shape") {
+        found = { node, pos };
+        return false;
+      }
+      return true;
+    });
+
+    if (!found) return false;
+    view.dispatch(state.tr.setNodeMarkup(found.pos, undefined, { ...found.node.attrs, ...patch }));
+    return true;
+  };
+
+  const setInk = (patch) => {
+    if (editor.state.selection.empty) return false;
+    const current = editor.getAttributes("inkStyle");
+    const next = { color: current.color || null, highlight: current.highlight || null, ...patch };
+    if (!next.color && !next.highlight) chain().unsetMark("inkStyle").run();
+    else chain().setMark("inkStyle", next).run();
+    return true;
+  };
+
+    // Every match of the query, as positions in the page. Case and regular
+    // expressions come from the find bar.
+    const collectMatches = (matcher) => {
+      const found = [];
+      editor.state.doc.descendants((node, pos) => {
+        if (!node.isText || !node.text) return true;
+        const re = new RegExp(matcher.source, matcher.flags);
+        let hit = re.exec(node.text);
+        while (hit) {
+          if (hit[0].length) found.push({ from: pos + hit.index, to: pos + hit.index + hit[0].length });
+          if (hit.index === re.lastIndex) re.lastIndex += 1;
+          hit = re.exec(node.text);
+        }
+        return true;
+      });
+      return found;
+    };
+
+    const findNext = (query, options) => {
+      const matcher = buildMatcher(query, options);
+      if (!matcher) return;
+      const all = collectMatches(matcher);
+      if (!all.length) return;
+      const cursor = editor.state.selection.to;
+      const next = all.find((match) => match.from >= cursor) || all[0];
+      editor.chain().focus().setTextSelection(next).scrollIntoView().run();
+    };
+
+    const replaceAll = (query, replacement, options) => {
+      const matcher = buildMatcher(query, options);
+      if (!matcher) return;
+      const matches = collectMatches(matcher);
+      if (!matches.length) return;
+
+      let tr = editor.state.tr;
+      matches.reverse().forEach(({ from, to }) => {
+        tr = tr.insertText(replacement, from, to);
+      });
+      editor.view.dispatch(tr);
+    };
+
+    const replaceOne = (query, replacement, options) => {
+      const matcher = buildMatcher(query, options);
+      if (!matcher) return;
+      const { selection } = editor.state;
+      if (!selection.empty && matchesWhole(editor.state.doc.textBetween(selection.from, selection.to), matcher)) {
+        chain().insertContent(replacement).run();
+        return;
+      }
+      findNext(query, options);
+    };
+
+    const jumpToHeading = (text) => {
+      if (!text) return;
+      let target = null;
+      editor.state.doc.descendants((node, pos) => {
+        if (target !== null) return false;
+        if (node.type.name === "heading" && node.textContent.trim() === String(text).trim()) {
+          target = pos;
+          return false;
+        }
+        return true;
+      });
+      if (target === null) return;
+      chain().setTextSelection(target + 1).scrollIntoView().run();
+    };
+
+    // The picture or table under the caret, seen as one whole block of the page.
+    // A caret at the very end of the page has no block after it, so every read is
+    // guarded — a missing neighbour simply means there is nothing to move past.
+    const selectedBlock = () => {
+      const { doc, selection } = editor.state;
+      const $pos = doc.resolve(selection.from);
+      if ($pos.depth < 1) return null;
+      const index = $pos.index(0);
+      const node = doc.child(index);
+      if (!node) return null;
+      return { node, index };
+    };
+
+    return {
+      bold: () => chain().toggleBold().run(),
+      italic: () => chain().toggleItalic().run(),
+      strike: () => chain().toggleStrike().run(),
+      code: () => chain().toggleCode().run(),
+      ul: () => chain().toggleBulletList().run(),
+      ol: () => chain().toggleOrderedList().run(),
+      block: (tag) => {
+        if (tag === "h1" || tag === "h2" || tag === "h3") {
+          chain().setHeading({ level: Number(tag[1]) }).run();
+        } else if (tag === "blockquote") {
+          chain().setBlockquote().run();
+        } else {
+          chain().setParagraph().run();
+        }
+      },
+      hr: () => chain().setHorizontalRule().run(),
+      clear: () => chain().unsetAllMarks().clearNodes().run(),
+      undo: () => editor.chain().focus().undo().run(),
+      redo: () => editor.chain().focus().redo().run(),
+      selectAll: () => chain().selectAll().run(),
+      insert: (html) => chain().insertContent(html).run(),
+      insertImage: (src, alt) => chain().setImage({ src, alt: alt || "" }).run(),
+      insertTable: (rows, cols, style) =>
+        chain()
+          .insertTable({ rows, cols, withHeaderRow: true })
+          .updateAttributes("table", { tableStyle: style || "grid" })
+          .run(),
+
+      // The font and size pickers dress the highlighted words; with nothing
+      // highlighted they answer false and the page's own type changes instead.
+      fontFamily: (stack) => {
+        if (editor.state.selection.empty) return false;
+        const current = editor.getAttributes("fontStyle");
+        chain().setMark("fontStyle", { fontFamily: stack, fontSize: current.fontSize || null }).run();
+        return true;
+      },
+      fontSize: (px) => {
+        if (editor.state.selection.empty) return false;
+        const current = editor.getAttributes("fontStyle");
+        chain().setMark("fontStyle", { fontFamily: current.fontFamily || null, fontSize: `${px}px` }).run();
+        return true;
+      },
+
+      // Colour and highlight dress the highlighted words; the other of the two
+      // attributes is kept, and clearing both takes the mark off entirely.
+      color: (value) => setInk({ color: value || null }),
+      highlight: (value) => setInk({ highlight: value || null }),
+
+      // A picture or a table: lift it above or below its neighbour, reshape it,
+      // take it out of the page.
+      mediaMove: (direction) => {
+        const block = selectedBlock();
+        if (!block) return;
+        const { state } = editor;
+        const doc = state.doc;
+        const targetIndex = block.index + (direction < 0 ? -1 : 1);
+        if (targetIndex < 0 || targetIndex >= doc.childCount) return;
+        const sibling = doc.child(targetIndex);
+        if (!sibling) return;
+
+        // The two blocks swap places as one region, measured from the page itself
+        // so a caret at the end of the text can never leave it undefined.
+        let regionStart = 0;
+        for (let index = 0; index < Math.min(block.index, targetIndex); index += 1) {
+          regionStart += doc.child(index)?.nodeSize || 0;
+        }
+        const regionEnd = regionStart + block.node.nodeSize + sibling.nodeSize;
+        const order = direction < 0 ? [block.node, sibling] : [sibling, block.node];
+
+        editor.view.dispatch(state.tr.replaceWith(regionStart, regionEnd, order).scrollIntoView());
+      },
+      mediaWidth: (value) => {
+        const node = editor.state.selection.node;
+        if (!node || node.type.name !== "image") return;
+        const max = editor.view.dom.clientWidth || 720;
+        const current = node.attrs.width || max;
+        const next = value === "full" ? Math.round(max) : Math.min(max, Math.max(80, Math.round(current + value)));
+        editor.chain().focus().updateAttributes("image", { width: next }).run();
+      },
+      mediaTable: (action) => {
+        const commands = {
+          rowAfter: () => chain().addRowAfter().run(),
+          colAfter: () => chain().addColumnAfter().run(),
+          deleteRow: () => chain().deleteRow().run(),
+          deleteColumn: () => chain().deleteColumn().run(),
+          header: () => chain().toggleHeaderRow().run(),
+        };
+        commands[action]?.();
+      },
+      mediaDelete: () => {
+        if (editor.state.selection.node?.type.name === "image") {
+          editor.chain().focus().deleteSelection().run();
+          return;
+        }
+        editor.chain().focus().deleteTable().run();
+      },
+      paint: () => {
+        const { selection } = editor.state;
+        if (selection.empty) return;
+        paintRecipe.current = selection
+          .$from.marks()
+          .map((mark) => ({ type: mark.type.name, attrs: mark.attrs }));
+      },
+      // Shapes and rules: drop one at the caret, restyle the selected one, move
+      // it past its neighbour, copy it, take it out of the page.
+      insertShape: (kind) => chain().insertContent({ type: "shape", attrs: shapeAttrs(kind) }).run(),
+      shapeUpdate: (patch) => updateShape(patch),
+      shapeDuplicate: () => {
+        const { state } = editor;
+        const node = state.doc.nodeAt(state.selection.from);
+        if (!node || node.type.name !== "shape") return;
+        chain().insertContentAt(state.selection.to, { type: "shape", attrs: { ...node.attrs } }).run();
+      },
+      shapeMove: (direction) => {
+        const { state } = editor;
+        const node = state.doc.nodeAt(state.selection.from);
+        const found = state.doc.content.findIndex(state.selection.from);
+        if (!node || node.type.name !== "shape" || found.index < 0) return;
+        const target = found.index + direction;
+        if (target < 0 || target >= state.doc.childCount) return;
+        const children = [];
+        state.doc.forEach((child) => children.push(child));
+        [children[found.index], children[target]] = [children[target], children[found.index]];
+        editor.view.dispatch(
+          state.tr.replaceWith(0, state.doc.content.size, Fragment.fromArray(children)).scrollIntoView()
+        );
+      },
+      shapeDelete: () => {
+        if (editor.state.doc.nodeAt(editor.state.selection.from)?.type.name !== "shape") return;
+        chain().deleteSelection().run();
+      },
+      // One alignment control for the page: it moves the prose, the selected
+      // shape or the selected picture — whichever the caret is on.
+      alignSelection: (value) => {
+        if (editor.isActive("shape")) return updateShape({ align: value });
+        if (editor.state.selection.node?.type.name === "image") {
+          editor.chain().focus().updateAttributes("image", { align: value }).run();
+          return true;
+        }
+        if (typeof editor.commands.setTextAlign === "function") {
+          return editor.chain().focus().setTextAlign(value).run();
+        }
+        // A page opened before the alignment extension loaded still aligns: the
+        // selected blocks take the attribute one by one.
+        const { state } = editor;
+        const tr = state.tr;
+        state.doc.nodesBetween(state.selection.from, state.selection.to, (node, pos) => {
+          if (node.type.name === "paragraph" || node.type.name === "heading") {
+            tr.setNodeMarkup(pos, undefined, { ...node.attrs, textAlign: value });
+          }
+        });
+        if (!tr.docChanged) return false;
+        editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      },
+      // A suggestion is applied to the exact span it highlighted — never to a
+      // phrase somewhere else on the page that happens to read the same.
+      proofFix: (issue) => {
+        const range = issueRange(issue);
+        if (!range) return false;
+        editor.chain().focus().insertContentAt(range, String(issue.suggestion || "")).run();
+        return true;
+      },
+      proofJump: (issue) => {
+        const range = issueRange(issue);
+        if (!range) return false;
+        editor.chain().focus().setTextSelection(range).scrollIntoView().run();
+        return true;
+      },
+
+      // What the AI writes lands on the highlighted words when there are any, so
+      // a rewrite replaces the selection instead of adding to the page.
+      replaceSelection: (html) => {
+        const { from, to, empty } = editor.state.selection;
+        if (empty) return chain().insertContent(html).run();
+        return chain().insertContentAt({ from, to }, html).run();
+      },
+      findNext,
+      replaceAll,
+      replaceOne,
+      jumpToHeading,
+      focus: () => editor.commands.focus(),
+    };
+  }, [editor]);
+
+  useEffect(() => {
+    if (commandRef) commandRef.current = api;
+  }, [api, commandRef]);
+
+  const fontSize = Math.round((prefs.size || 16) * ((prefs.zoom || 100) / 100));
+
+  return (
+    <EditorContent
+      editor={editor}
+      style={{
+        fontFamily: fontStack(prefs.font),
+        fontSize: `${fontSize}px`,
+        lineHeight: prefs.lineHeight,
+        textAlign: prefs.align,
+      }}
+    />
+  );
+}
