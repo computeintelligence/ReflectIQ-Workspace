@@ -20,8 +20,22 @@ const BROWSER_PREBUNDLE = [
   "seroval", "seroval-plugins/web", "cookie-es",
 ];
 
-export default defineConfig({
+// The preview proxy reaches this dev server as <port>-<sandbox id>.<sandbox domain>, and the sandbox id rotates,
+// so a sandbox run allows that domain and its subdomains. A normal local run keeps Vite's default (localhost
+// only) and a build is unaffected.
+const SANDBOX_HOST = process.env.BASE44_SANDBOX_HOST_DOMAIN;
+const SANDBOX_PREVIEW =
+  process.env.BASE44_PREVIEW_MODE === "1" || Boolean(process.env.RENDER_SERVICE_ID) || Boolean(SANDBOX_HOST);
+
+// The Worker sandbox does not inherit the dev server's process.env, so the three server-side secrets the app
+// reads at runtime are handed to it as Worker vars while developing. Nothing is written to a file, and a build
+// never includes them: there the Worker's own bindings supply them.
+const SERVER_SECRETS = ["SUPABASE_SERVICE_ROLE_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_TOKEN"];
+const DEV_SERVER_VARS = Object.fromEntries(SERVER_SECRETS.flatMap((name) => (process.env[name] ? [[name, process.env[name]]] : [])));
+
+export default defineConfig(({ command }) => ({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  server: SANDBOX_PREVIEW ? { allowedHosts: SANDBOX_HOST ? [`.${SANDBOX_HOST}`] : true } : undefined,
   optimizeDeps: { include: [...PREBUNDLE, ...BROWSER_PREBUNDLE] },
   environments: {
     ssr: {
@@ -32,8 +46,12 @@ export default defineConfig({
   },
   plugins: [
     // No inspector: a restarted dev server would race the old one for port 9229 and crash.
-    cloudflare({ viteEnvironment: { name: "ssr" }, inspectorPort: false }),
+    cloudflare({
+      viteEnvironment: { name: "ssr" },
+      inspectorPort: false,
+      ...(command === "serve" && Object.keys(DEV_SERVER_VARS).length ? { config: { vars: DEV_SERVER_VARS } } : {}),
+    }),
     tanstackStart({ srcDirectory: "src" }),
     react(),
   ],
-});
+}));

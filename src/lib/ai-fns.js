@@ -228,6 +228,8 @@ const BRAINSTORM_SCHEMA = {
   properties: {
     ideas: {
       type: "array",
+      // Without a floor the model is free to answer with an empty list, which it does.
+      minItems: 3,
       items: {
         type: "object",
         properties: {

@@ -1,4 +1,4 @@
-import { createMiddleware } from "@tanstack/react-start";
+import { createMiddleware, createServerOnlyFn } from "@tanstack/react-start";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
 import { createBackend } from "@/api/backend";
 import { supabase } from "@/api/supabaseClient";
@@ -9,7 +9,7 @@ import { generateImage, generateVideo, invokeLLM } from "@/lib/ai.server";
 // data layer acting as the visitor whose Supabase access token the call carried,
 // plus `asServiceRole` for the few jobs that must bypass row-level security after
 // they have checked the caller themselves (AI calls, signed file links).
-export async function buildBackend(token) {
+export const buildBackend = createServerOnlyFn(async (token) => {
   const visitor = createBackend(createRequestClient(token));
   const admin = createBackend(await getServiceClient());
   const serviceRole = {
@@ -19,12 +19,14 @@ export async function buildBackend(token) {
     },
   };
   return { ...visitor, token, asServiceRole: serviceRole };
-}
+});
 
-const withGetBackend = (next, request = getRequest()) => {
+// The server-only modules above may only be reached from a server boundary, so this stays one too;
+// each caller passes the request it already holds instead of reading it here.
+const withGetBackend = createServerOnlyFn((next, request) => {
   const token = bearerToken(request);
   return next({ context: { token, getBackend: () => buildBackend(token) } });
-};
+});
 
 // Applied to every server function by src/start.js: the browser attaches the
 // visitor's Supabase access token, so `context.getBackend()` acts as that visitor
@@ -36,7 +38,7 @@ export const authMiddleware = createMiddleware({ type: "function" })
     const token = data?.session?.access_token;
     return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
   })
-  .server(({ next }) => withGetBackend(next));
+  .server(({ next }) => withGetBackend(next, getRequest()));
 
 // Applied to every request by src/start.js, so a server route handler
 // (`server.handlers`) receives the same `context.getBackend()` as a server function.
