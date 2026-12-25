@@ -133,7 +133,7 @@ export default function DocsRibbon({
         </div>
       </div>
 
-      <div className="flex min-h-[94px] flex-wrap content-start items-stretch border-b border-[#E7E9EE] bg-gradient-to-b from-white to-[#FAFBFD] px-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+      <div className="flex min-h-[94px] flex-nowrap items-stretch overflow-x-auto border-b border-[#E7E9EE] bg-gradient-to-b from-white to-[#FAFBFD] px-1.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
         <Body
           prefs={prefs}
           marks={marks}

@@ -75,7 +75,7 @@ export default function SlideToolbar({
   onExport,
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-soft">
+    <div className="flex flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5 shadow-soft">
       <div className="flex items-center gap-0.5">
         <ToolButton icon={Plus} label="New slide" onClick={onAdd} />
         <ToolButton icon={Copy} label="Duplicate slide" onClick={onDuplicate} />

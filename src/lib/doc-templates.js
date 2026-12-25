@@ -79,6 +79,30 @@ export const DOC_TEMPLATES = [
     accent: "#14b8a6",
     html: `<h1>[Subject] — notes</h1><p><em>[Lecture / chapter] · [Date]</em></p><h2>Key ideas</h2>${list(["Idea one", "Idea two", "Idea three"])}<h2>Details</h2><p>Write the detail, examples and formulas here.</p><h2>Questions to review</h2>${list(["Question one?", "Question two?"])}<h2>Summary</h2><p>Explain it in two sentences, in your own words.</p>`,
   },
+  {
+    id: "business-plan",
+    category: "Work",
+    name: "Business plan",
+    blurb: "One-page plan investors can scan fast",
+    accent: "#0f766e",
+    html: `<h1>[Company name] — business plan</h1><p><em>[Tagline that says what you do in one line]</em></p><h2>The problem</h2><p>Who has it, how often, and what it costs them today.</p><h2>Our solution</h2><p>What you offer and why it is better than the alternatives.</p><h2>Market</h2>${table(["Segment", "Size", "Our share"], [["[Segment]", "$0M", "0%"], ["[Segment]", "$0M", "0%"]])}<h2>Business model</h2>${list(["How you make money", "Pricing", "Key costs"])}<h2>Traction &amp; milestones</h2>${list(["[Milestone] — [Date]", "[Milestone] — [Date]"])}<h2>The ask</h2><p>What you need, and what it unlocks.</p>`,
+  },
+  {
+    id: "case-study",
+    category: "Creative",
+    name: "Case study",
+    blurb: "Challenge, approach and measurable results",
+    accent: "#4f46e5",
+    html: `<h1>[Client]: [the headline result]</h1><p><em>Industry · Team size · Timeline</em></p><h2>The challenge</h2><p>What was getting in the way, in the client's own words if possible.</p><blockquote>“A quote from the client that sums up the before and after.”</blockquote><h2>What we did</h2>${list(["Step one", "Step two", "Step three"])}<h2>The results</h2>${table(["Metric", "Before", "After"], [["[Metric]", "0", "0"], ["[Metric]", "0", "0"]])}`,
+  },
+  {
+    id: "press",
+    category: "Letters",
+    name: "Press release",
+    blurb: "Announcement in classic newsroom format",
+    accent: "#be123c",
+    html: `<p><strong>FOR IMMEDIATE RELEASE</strong></p><h1>[Headline that states the news]</h1><p><em>[City, Date] —</em> Open with who, what, when and why it matters, in one strong paragraph.</p><p>Add context, a supporting statistic and what happens next.</p><blockquote>“A quote from a founder or spokesperson that adds a point of view.” — [Name, Title]</blockquote><h2>About [Company]</h2><p>Two sentences about the company.</p><p><strong>Media contact:</strong> [Name] · [Email] · [Phone]</p>`,
+  },
 ];
 
 export const DOC_TEMPLATE_CATEGORIES = ["All", ...new Set(DOC_TEMPLATES.map((t) => t.category))];

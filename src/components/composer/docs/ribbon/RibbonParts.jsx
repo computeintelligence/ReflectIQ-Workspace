@@ -131,8 +131,8 @@ export function RibbonMenu({
 // One group of commands, captioned along the bottom like the reference.
 export function RibbonGroup({ label, children, className }) {
   return (
-    <div className={cn("flex min-h-[94px] max-w-full shrink-0 flex-col border-r border-[#EAECF0] px-1.5 pt-1.5 last:border-r-0", className)}>
-      <div className="flex min-w-0 flex-1 flex-wrap content-start items-start gap-0.5">{children}</div>
+    <div className={cn("flex min-h-[94px] shrink-0 flex-col border-r border-[#EAECF0] px-1.5 pt-1.5 last:border-r-0", className)}>
+      <div className="flex min-w-0 flex-1 flex-nowrap items-start gap-0.5">{children}</div>
       {label ? (
         <div className="pb-[3px] pt-1 text-center text-[10px] font-medium leading-none tracking-wide text-[#8A90A0]">{label}</div>
       ) : null}

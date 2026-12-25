@@ -195,6 +195,8 @@ export default function ChapterComposer({ bookId, chapterId }) {
     setStatus("saved");
   };
 
+  const autoStartedRef = useRef(false);
+
   const addChapter = async () => {
     if (creating) return;
     setCreating(true);
@@ -399,6 +401,14 @@ export default function ChapterComposer({ bookId, chapterId }) {
       content_json: null,
     }));
 
+  // A document with no chapter yet opens straight into its first one.
+  useEffect(() => {
+    if (book && chapters && chapters.length === 0 && !creating && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      addChapter();
+    }
+  });
+
   if (notFound) {
     return (
       <StudioFrame title="Composer">
@@ -437,17 +447,8 @@ export default function ChapterComposer({ bookId, chapterId }) {
 
   if (!chapters.length) {
     return (
-      <StudioFrame title={book.title} subtitle="No chapters yet">
-        <EmptyState
-          icon={PenLine}
-          title="Your document starts here"
-          description="Add the first chapter and write. Everything saves automatically, and a version is kept every ten minutes."
-        >
-          <Button onClick={addChapter} disabled={creating} className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
-            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-            Start chapter 1
-          </Button>
-        </EmptyState>
+      <StudioFrame title={book.title}>
+        <LoadingState rows={3} label="Opening your document" />
       </StudioFrame>
     );
   }
