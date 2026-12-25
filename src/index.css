@@ -869,3 +869,24 @@
   width: 100%;
   height: 100%;
 }
+
+/* Design studio: looping previews on the transition cards. */
+@keyframes studio-tr-fade { 0%, 100% { opacity: 0; } 40%, 80% { opacity: 1; } }
+@keyframes studio-tr-slide { 0%, 100% { transform: translateX(100%); } 40%, 80% { transform: translateX(0); } }
+@keyframes studio-tr-slideup { 0%, 100% { transform: translateY(100%); } 40%, 80% { transform: translateY(0); } }
+@keyframes studio-tr-zoomin { 0%, 100% { transform: scale(0.3); opacity: 0; } 40%, 80% { transform: scale(1); opacity: 1; } }
+@keyframes studio-tr-zoomout { 0%, 100% { transform: scale(1.8); opacity: 0; } 40%, 80% { transform: scale(1); opacity: 1; } }
+@keyframes studio-tr-wipe { 0%, 100% { clip-path: inset(0 100% 0 0); } 40%, 80% { clip-path: inset(0 0 0 0); } }
+@keyframes studio-tr-blur { 0%, 100% { filter: blur(10px); opacity: 0.3; } 40%, 80% { filter: blur(0); opacity: 1; } }
+@keyframes studio-tr-spin { 0%, 100% { transform: rotate(-90deg) scale(0.5); opacity: 0; } 40%, 80% { transform: rotate(0) scale(1); opacity: 1; } }
+.studio-tr-fade { animation: studio-tr-fade 2.4s ease-in-out infinite; }
+.studio-tr-slide { animation: studio-tr-slide 2.4s ease-in-out infinite; }
+.studio-tr-slideup { animation: studio-tr-slideup 2.4s ease-in-out infinite; }
+.studio-tr-zoomin { animation: studio-tr-zoomin 2.4s ease-in-out infinite; }
+.studio-tr-zoomout { animation: studio-tr-zoomout 2.4s ease-in-out infinite; }
+.studio-tr-wipe { animation: studio-tr-wipe 2.4s ease-in-out infinite; }
+.studio-tr-blur { animation: studio-tr-blur 2.4s ease-in-out infinite; }
+.studio-tr-spin { animation: studio-tr-spin 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  [class*="studio-tr-"] { animation: none; }
+}
