@@ -48,6 +48,12 @@ export default function FormRenderer({ schema, title, description, onSubmit }) {
   const submit = async (event) => {
     event.preventDefault();
     setFailure("");
+    // A form with no questions has nothing to send, and the owner would never
+    // see an empty row anyway — say so instead of posting it.
+    if (!form.components.length) {
+      setFailure("This form has no questions yet, so there is nothing to send. Ask the form owner to add some.");
+      return;
+    }
     const found = validate();
     setErrors(found);
     const firstKey = Object.keys(found)[0];
@@ -227,30 +233,39 @@ export default function FormRenderer({ schema, title, description, onSubmit }) {
 
       {form.components.length === 0 && (
         <p className="rounded-2xl border border-line bg-surface px-5 py-8 text-center text-[13px] text-ink-muted">
-          This form has no questions yet.
+          This form has no questions yet, so there is nothing to submit. Ask the form owner to add some.
         </p>
       )}
 
       {failure && (
-        <p className="rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-[12.5px] text-destructive">
-          {failure}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-[12.5px] text-destructive"
+        >
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="font-semibold">Your answers weren't sent</p>
+            <p className="mt-0.5 leading-relaxed">{failure}</p>
+          </div>
+        </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <button
-          type="submit"
-          disabled={sending}
-          className="inline-flex h-10 items-center gap-2 rounded-xl px-5 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
-          style={{ backgroundColor: accent.value }}
-        >
-          {sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          Submit
-        </button>
-        <p className="text-[11px] text-ink-muted">
-          {isRequiredAny(form) ? "* Required question" : "Your answers go straight to the form owner."}
-        </p>
-      </div>
+      {form.components.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <button
+            type="submit"
+            disabled={sending}
+            className="inline-flex h-10 items-center gap-2 rounded-xl px-5 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-60"
+            style={{ backgroundColor: accent.value }}
+          >
+            {sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            Submit
+          </button>
+          <p className="text-[11px] text-ink-muted">
+            {isRequiredAny(form) ? "* Required question" : "Your answers go straight to the form owner."}
+          </p>
+        </div>
+      )}
     </form>
   );
 }

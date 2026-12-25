@@ -87,8 +87,14 @@ export default function FormBuilder({ schema, onChange, title, description, onMe
     setMeta((current) => ({ ...current, description: next }));
   }, [description, meta.description]);
 
+  // Leaving the builder inside the 700ms window must not drop what was typed:
+  // the last pending title and description are written on the way out.
   useEffect(() => () => {
     if (metaTimer.current) clearTimeout(metaTimer.current);
+    metaTimer.current = null;
+    const next = pending.current;
+    pending.current = {};
+    if (next && Object.keys(next).length) metaRef.current?.(next);
   }, []);
 
   return (

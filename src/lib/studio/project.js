@@ -10,7 +10,28 @@ export const RATIOS = [
   { id: "3:2", label: "3:2", name: "Photo", w: 1200, h: 800 },
 ];
 
-export const ratioById = (id) => RATIOS.find((item) => item.id === id) || RATIOS[0];
+// Sizes for still designs, in pixels. They share the canvas model with video
+// ratios, so a still can be resized to any of these at any time.
+export const IMAGE_SIZES = [
+  { id: "ig-post", label: "Instagram post", name: "Instagram post", w: 1080, h: 1080, group: "Social" },
+  { id: "ig-portrait", label: "Portrait post", name: "Portrait post", w: 1080, h: 1350, group: "Social" },
+  { id: "ig-story", label: "Story", name: "Story / Reel cover", w: 1080, h: 1920, group: "Social" },
+  { id: "fb-cover", label: "Facebook cover", name: "Facebook cover", w: 1640, h: 624, group: "Social" },
+  { id: "x-header", label: "X / Twitter header", name: "X header", w: 1500, h: 500, group: "Social" },
+  { id: "li-banner", label: "LinkedIn banner", name: "LinkedIn banner", w: 1584, h: 396, group: "Social" },
+  { id: "pin", label: "Pinterest pin", name: "Pinterest pin", w: 1000, h: 1500, group: "Social" },
+  { id: "yt-thumb", label: "YouTube thumbnail", name: "YouTube thumbnail", w: 1280, h: 720, group: "Video" },
+  { id: "slide", label: "Presentation", name: "Presentation slide", w: 1920, h: 1080, group: "Documents" },
+  { id: "poster", label: "Poster", name: "Poster (3:4)", w: 1080, h: 1440, group: "Print" },
+  { id: "a4", label: "A4 flyer", name: "A4 flyer", w: 1240, h: 1754, group: "Print" },
+  { id: "card", label: "Business card", name: "Business card", w: 1050, h: 600, group: "Print" },
+  { id: "invite", label: "Invitation", name: "Invitation (5×7)", w: 1050, h: 1470, group: "Print" },
+];
+
+export const ratioById = (id) =>
+  RATIOS.find((item) => item.id === id) || IMAGE_SIZES.find((item) => item.id === id) || RATIOS[0];
+
+export const isImageProject = (project) => project?.mode === "image";
 
 export const KIND_ORDER = ["effect", "text", "main", "overlay", "audio"];
 
@@ -42,10 +63,11 @@ export function newTrack(kind) {
   return { id: uid("t"), kind, locked: false, hidden: false, muted: false, clips: [] };
 }
 
-export function newProject({ name = "Untitled design", ratio = "16:9", bg = "#000000" } = {}) {
+export function newProject({ name = "Untitled design", ratio = "16:9", bg = "#000000", mode } = {}) {
   const size = ratioById(ratio);
   return {
     v: 2,
+    ...(mode ? { mode } : {}),
     name,
     ratio: size.id,
     w: size.w,
@@ -244,6 +266,105 @@ export function resizeCanvas(project, ratioId) {
   next.w = size.w;
   next.h = size.h;
   return next;
+}
+
+// A custom pixel size for a still design.
+export function setCanvasSize(project, w, h) {
+  const next = clone(project);
+  next.w = Math.round(Math.min(4000, Math.max(100, w)));
+  next.h = Math.round(Math.min(4000, Math.max(100, h)));
+  next.ratio = "custom";
+  return next;
+}
+
+// — Still designs. Every layer is a clip that lasts the whole (five second)
+// design, stacked by `z`, so the video tools and renderer carry over unchanged.
+export const STILL_SECONDS = 5;
+
+const LAYER_KIND = { text: "text", effect: "effect" };
+
+const zOf = (clip, fallback) => (Number.isFinite(clip.z) ? clip.z : fallback);
+
+// Every picture, shape and text layer from the bottom of the stack to the top.
+export function layersOf(project) {
+  const list = [];
+  let order = 0;
+  project.tracks.forEach((track) =>
+    track.clips.forEach((clip) => {
+      if (clip.type === "effect" || clip.type === "audio") return;
+      list.push({ clip, track, order: order++ });
+    })
+  );
+  return list.sort((a, b) => zOf(a.clip, a.order) - zOf(b.clip, b.order) || a.order - b.order);
+}
+
+export function addLayer(project, clip, { z } = {}) {
+  const top = layersOf(project).reduce((max, item, index) => Math.max(max, zOf(item.clip, index)), -1);
+  const layer = { ...clip, start: 0, dur: STILL_SECONDS, z: z ?? top + 1 };
+  return addClip(project, layer, { kind: LAYER_KIND[clip.type] || "overlay", at: 0 });
+}
+
+export function reorderLayer(project, id, where) {
+  const next = clone(project);
+  const ordered = layersOf(next).map((item) => item.clip);
+  const from = ordered.findIndex((clip) => clip.id === id);
+  if (from < 0) return project;
+  const [moved] = ordered.splice(from, 1);
+  const to =
+    where === "front" ? ordered.length : where === "back" ? 0 : where === "up" ? Math.min(ordered.length, from + 1) : Math.max(0, from - 1);
+  if (to === from) return project;
+  ordered.splice(to, 0, moved);
+  ordered.forEach((clip, index) => {
+    clip.z = index;
+  });
+  return next;
+}
+
+export function duplicateLayer(project, id) {
+  const found = findClip(project, id);
+  if (!found) return { project, id: null };
+  const copy = { ...clone(found.clip), id: uid(), x: Math.min(0.9, found.clip.x + 0.03), y: Math.min(0.9, found.clip.y + 0.03) };
+  delete copy.z;
+  return addLayer(project, copy);
+}
+
+// Turns a project built from timeline lanes into a still design: every clip
+// lasts the whole design, gets its own layer, and is stacked by `z`.
+export function toStill(project) {
+  const source = clone(project);
+  const drawn = ["main", "overlay", "text"];
+  const tracks = [];
+  let z = 0;
+  drawn.forEach((kind) =>
+    source.tracks.forEach((track) => {
+      if (track.kind !== kind) return;
+      track.clips.forEach((clip) => {
+        const layer = newTrack(kind === "main" ? "overlay" : kind);
+        layer.clips.push({
+          ...clip,
+          start: 0,
+          dur: STILL_SECONDS,
+          z: z++,
+          tin: null,
+          tout: null,
+          ...(clip.type === "image" ? { kenburns: false } : {}),
+        });
+        tracks.push(layer);
+      });
+    })
+  );
+  source.tracks.forEach((track) => {
+    if (track.kind !== "effect") return;
+    track.clips.forEach((clip) => {
+      const layer = newTrack("effect");
+      layer.clips.push({ ...clip, start: 0, dur: STILL_SECONDS });
+      tracks.push(layer);
+    });
+  });
+  ["effect", "text", "overlay", "audio"].forEach((kind) => {
+    if (!tracks.some((track) => track.kind === kind)) tracks.push(newTrack(kind));
+  });
+  return { ...source, mode: "image", tracks, markers: [] };
 }
 
 export function clipsAt(project, time) {

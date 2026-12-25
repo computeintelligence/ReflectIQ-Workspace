@@ -56,7 +56,7 @@ function Tile({ item, onAdd }) {
         draggable
         onDragStart={onDragStart}
         onClick={() => onAdd(item)}
-        title={`Add ${item.label} to the timeline`}
+        title={`Add ${item.label}`}
         className="group relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#f1f1f3] text-left"
       >
         {item.type === "audio" ? (
@@ -93,7 +93,7 @@ function Tile({ item, onAdd }) {
 }
 
 // The Media tab: search, a filter, an Import tile and the stock library.
-export default function MediaPanel({ uploads, uploading, onAdd, onImport, defaultFilter = "all" }) {
+export default function MediaPanel({ uploads, uploading, onAdd, onImport, defaultFilter = "all", only = null }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(defaultFilter);
   const fileRef = useRef(null);
@@ -101,7 +101,7 @@ export default function MediaPanel({ uploads, uploading, onAdd, onImport, defaul
   const needle = query.trim().toLowerCase();
   const items = [...uploads, ...VIDEOS, ...PHOTOS, ...AUDIO].filter(
     (item) =>
-      (filter === "all" || item.type === filter) &&
+      (only ? item.type === only : filter === "all" || item.type === filter) &&
       (!needle || `${item.label} ${item.tags || ""} ${item.mood || ""}`.toLowerCase().includes(needle))
   );
 
@@ -124,7 +124,7 @@ export default function MediaPanel({ uploads, uploading, onAdd, onImport, defaul
             className="min-w-0 flex-1 bg-transparent text-[12.5px] text-[#141418] outline-none placeholder:text-[#a0a0a8]"
           />
         </label>
-        <DropdownMenu>
+        {!only && <DropdownMenu>
           <DropdownMenuTrigger
             aria-label="Filter media"
             className="flex h-[34px] items-center gap-1 rounded-xl border border-[#e8e8eb] bg-white px-2.5 text-[#2a2a30] hover:bg-[#f3f3f5]"
@@ -141,7 +141,7 @@ export default function MediaPanel({ uploads, uploading, onAdd, onImport, defaul
               ))}
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
       </div>
 
       <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-0.5">
@@ -160,7 +160,7 @@ export default function MediaPanel({ uploads, uploading, onAdd, onImport, defaul
               {uploading ? "Uploading…" : "Import"}
             </button>
             <p className="mt-1.5 truncate text-[11.5px] font-medium text-transparent">.</p>
-            <input ref={fileRef} type="file" multiple accept="image/*,video/*,audio/*" className="hidden" onChange={pick} />
+            <input ref={fileRef} type="file" multiple accept={only === "image" ? "image/*" : "image/*,video/*,audio/*"} className="hidden" onChange={pick} />
           </div>
           {items.map((item) => (
             <Tile key={item.id} item={item} onAdd={onAdd} />

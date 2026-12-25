@@ -42,8 +42,13 @@ export default function FormQuestion({
     change({ data: { ...(component.data || {}), values: choices.map((option, i) => (i === at ? { ...option, label } : option)) } });
   };
 
+  // A new choice gets a value nothing else on the question holds: deleting an
+  // option leaves a gap, so counting from the list would hand out a value that
+  // is still in use and two choices would answer as one.
   const addOption = () => {
-    const number = choices.length + 1;
+    const taken = new Set(choices.map((option) => String(option.value)));
+    let number = choices.length + 1;
+    while (taken.has(`option${number}`)) number += 1;
     const next = [...choices, { label: `Option ${number}`, value: `option${number}` }];
     onChange(setOptions(component, next));
   };

@@ -4,6 +4,16 @@ import { requireUser } from "@/lib/auth-middleware";
 
 const Id = z.string().min(1).max(80);
 
+// A form belongs to the person who created it; a record migrated in from an
+// older workspace can carry the owner on `user_id` instead.
+function ownsForm(form, userId) {
+  return Boolean(form) && Boolean(userId) && (form.created_by_id === userId || form.user_id === userId);
+}
+
+function forbidden() {
+  return Object.assign(new Error("That form isn't yours to read."), { status: 403 });
+}
+
 // The public side of a form: only what a visitor needs in order to answer it.
 // The form itself belongs to its author, so this reads it with the service role
 // and returns the title, the description and the fields — never the record.
@@ -33,9 +43,7 @@ export const listFormResponses = createServerFn({ method: "POST" })
     const service = (await context.getBackend()).asServiceRole;
     const form = await service.entities.DocFile.get(data.fileId).catch(() => null);
 
-    if (!form || form.kind !== "form" || form.created_by_id !== context.user.id) {
-      throw Object.assign(new Error("That form isn't yours to read."), { status: 403 });
-    }
+    if (!form || form.kind !== "form" || !ownsForm(form, context.user.id)) throw forbidden();
 
     const page = await service.entities.FormResponse.filter(
       { form_id: data.fileId },
@@ -48,14 +56,39 @@ export const listFormResponses = createServerFn({ method: "POST" })
       options: (component.data?.values || []).map((option) => ({ value: option.value, label: option.label })),
     }));
 
+    const responses = (page?.items || []).map((row) => ({
+      id: row.id,
+      created_date: row.created_date,
+      data: row.data || {},
+    }));
+
     return {
+      title: form.title || "Untitled form",
       fields,
-      responses: (page?.items || []).map((row) => ({
-        id: row.id,
-        created_date: row.created_date,
-        data: row.data || {},
-      })),
+      responses,
+      // How many answers the form has, even when only the newest page is sent.
+      total: Number(page?.total) || responses.length,
     };
+  });
+
+// How many answers a form of the caller's own has collected, so the builder can
+// show the count on its Responses button without loading the rows.
+export const countFormResponses = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ fileId: Id }))
+  .handler(async ({ data, context }) => {
+    const service = (await context.getBackend()).asServiceRole;
+    const form = await service.entities.DocFile.get(data.fileId).catch(() => null);
+
+    if (!form || form.kind !== "form" || !ownsForm(form, context.user.id)) throw forbidden();
+
+    const responses = service.entities.FormResponse;
+    const count =
+      typeof responses.count === "function"
+        ? await responses.count({ form_id: data.fileId })
+        : (await responses.filter({ form_id: data.fileId }, { limit: 1 }))?.total || 0;
+
+    return { count: Number(count) || 0 };
   });
 
 // A stranger's answers. The form owner is recorded on the response so the
@@ -83,7 +116,7 @@ export const submitFormResponse = createServerFn({ method: "POST" })
     await service.entities.FormResponse.create({
       form_id: form.id,
       form_title: form.title || "",
-      owner_id: form.created_by_id || "",
+      owner_id: form.created_by_id || form.user_id || "",
       data: answers,
     });
 

@@ -12,11 +12,11 @@ const TABS = [
   { id: "transitions", label: "Transitions", icon: Wand2 },
 ];
 
-function Heading({ children }) {
+export function Heading({ children }) {
   return <h3 className="mb-2 mt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8a8a93]">{children}</h3>;
 }
 
-function TextPanel({ onText, onShape }) {
+export function TextPanel({ onText, onShape, noShapes = false }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
       <Heading>Text styles</Heading>
@@ -52,7 +52,7 @@ function TextPanel({ onText, onShape }) {
         })}
       </div>
 
-      <Heading>
+      {!noShapes && (<><Heading>
         <span className="mt-4 block">Shapes &amp; elements</span>
       </Heading>
       <div className="grid grid-cols-4 gap-2 pb-2">
@@ -77,19 +77,18 @@ function TextPanel({ onText, onShape }) {
             />
           </button>
         ))}
-      </div>
+      </div></>)}
     </div>
   );
 }
 
-function EffectsPanel({ onEffect, selected }) {
+export function EffectsPanel({ onEffect, selected, note }) {
   const spanning = selected && (selected.type === "video" || selected.type === "image");
   return (
     <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
       <p className="mb-3 rounded-xl bg-[#f6f6f8] px-3 py-2 text-[11.5px] leading-relaxed text-[#6f6f78]">
-        {spanning
-          ? "The effect covers the selected clip."
-          : "Select a clip to cover it, or the effect lands at the playhead."}
+        {note ||
+          (spanning ? "The effect covers the selected clip." : "Select a clip to cover it, or the effect lands at the playhead.")}
       </p>
       <div className="grid grid-cols-2 gap-2.5 pb-2">
         {EFFECTS.map((effect) => (

@@ -1,48 +1,13 @@
 import { AlignCenter, AlignLeft, AlignRight, Bold, Copy, Italic, Trash2 } from "lucide-react";
+import { StillCanvas, StillTools } from "@/components/designstudio/StillTools";
+import { Color, Pick, Row, Section } from "@/components/designstudio/inspector-parts";
 import { Field, IconButton, Range, inputClass } from "@/components/designstudio/ui";
 import { EFFECTS, FILTERS, FONTS, TRANSITIONS } from "@/lib/studio/library";
-import { RATIOS } from "@/lib/studio/project";
+import { RATIOS, isImageProject } from "@/lib/studio/project";
 import { cn } from "@/lib/utils";
 
-function Section({ title, children }) {
-  return (
-    <section className="space-y-3 border-b border-[#eeeef0] pb-4 last:border-0">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8a8a93]">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function Row({ label, value, children }) {
-  return (
-    <div>
-      <div className="mb-1 flex items-center justify-between text-[12px]">
-        <span className="font-medium text-[#141418]">{label}</span>
-        {value !== undefined && <span className="tabular-nums text-[#8a8a93]">{value}</span>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-const Pick = ({ value, onChange, children }) => (
-  <select value={value} onChange={(event) => onChange(event.target.value)} className={cn(inputClass, "h-9 cursor-pointer bg-[#f6f6f8]")}>
-    {children}
-  </select>
-);
-
-const Color = ({ value, onChange, onStart, label }) => (
-  <input
-    type="color"
-    aria-label={label}
-    value={/^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffffff"}
-    onPointerDown={onStart}
-    onChange={(event) => onChange(event.target.value)}
-    className="h-8 w-10 cursor-pointer rounded-lg border border-[#e8e8eb] bg-white p-0.5"
-  />
-);
-
-function Canvas({ project, brand, onRatio, onBg, onMark }) {
+function Canvas({ project, brand, onRatio, onBg, onMark, actions }) {
+  if (isImageProject(project)) return <StillCanvas project={project} brand={brand} onBg={onBg} onMark={onMark} actions={actions} />;
   return (
     <div className="space-y-4">
       <Section title="Canvas">
@@ -84,8 +49,9 @@ function Canvas({ project, brand, onRatio, onBg, onMark }) {
   );
 }
 
-export default function Inspector({ project, brand, selected, onPatch, onMark, onDuplicate, onDelete, onRatio, onBg, textRef }) {
-  if (!selected) return <Canvas project={project} brand={brand} onRatio={onRatio} onBg={onBg} onMark={onMark} />;
+export default function Inspector({ project, brand, selected, onPatch, onMark, onDuplicate, onDelete, onRatio, onBg, textRef, actions }) {
+  if (!selected) return <Canvas project={project} brand={brand} onRatio={onRatio} onBg={onBg} onMark={onMark} actions={actions} />;
+  const still = isImageProject(project);
 
   const clip = selected;
   const style = clip.style || {};
@@ -136,6 +102,12 @@ export default function Inspector({ project, brand, selected, onPatch, onMark, o
           <Row label="Size" value={`${Math.round((style.size || 0.06) * 100)}`}>
             <Range label="Text size" min={0.015} max={0.25} step={0.005} value={style.size || 0.06} onStart={onMark} onChange={(value) => liveStyle({ size: value })} />
           </Row>
+          <Row label="Letter spacing" value={`${Math.round((style.track || 0) * 100)}`}>
+            <Range label="Letter spacing" min={0} max={0.5} step={0.01} value={style.track || 0} onStart={onMark} onChange={(value) => liveStyle({ track: value })} />
+          </Row>
+          <Row label="Line height" value={(style.leading || 1.22).toFixed(2)}>
+            <Range label="Line height" min={0.8} max={2} step={0.02} value={style.leading || 1.22} onStart={onMark} onChange={(value) => liveStyle({ leading: value })} />
+          </Row>
           <div className="flex items-center gap-1.5">
             <IconButton label="Bold" active={(style.weight || 400) >= 700} onClick={() => commitStyle({ weight: (style.weight || 400) >= 700 ? 400 : 800 })}>
               <Bold className="h-3.5 w-3.5" />
@@ -178,14 +150,30 @@ export default function Inspector({ project, brand, selected, onPatch, onMark, o
             Shadow
             <input type="checkbox" checked={Boolean(style.shadow)} onChange={(event) => commitStyle({ shadow: event.target.checked })} className="h-3.5 w-3.5 accent-[#141418]" />
           </label>
-          <Row label="Entrance">
-            <Pick value={style.anim || "none"} onChange={(value) => commitStyle({ anim: value })}>
-              <option value="none">None</option>
-              <option value="rise">Rise</option>
-              <option value="pop">Pop</option>
-              <option value="type">Typewriter</option>
-            </Pick>
-          </Row>
+          <label className="flex cursor-pointer items-center justify-between text-[12px] font-medium text-[#141418]">
+            Outline
+            <input
+              type="checkbox"
+              checked={Boolean(style.stroke)}
+              onChange={(event) => commitStyle({ stroke: event.target.checked ? "#111111" : null, strokeW: style.strokeW || 0.01 })}
+              className="h-3.5 w-3.5 accent-[#141418]"
+            />
+          </label>
+          {style.stroke && (
+            <Row label="Outline colour">
+              <Color label="Outline colour" value={style.stroke} onStart={onMark} onChange={(value) => liveStyle({ stroke: value })} />
+            </Row>
+          )}
+          {!still && (
+            <Row label="Entrance">
+              <Pick value={style.anim || "none"} onChange={(value) => commitStyle({ anim: value })}>
+                <option value="none">None</option>
+                <option value="rise">Rise</option>
+                <option value="pop">Pop</option>
+                <option value="type">Typewriter</option>
+              </Pick>
+            </Row>
+          )}
         </Section>
       )}
 
@@ -199,7 +187,7 @@ export default function Inspector({ project, brand, selected, onPatch, onMark, o
               ))}
             </div>
           </Row>
-          {clip.shape !== "ellipse" && (
+          {(clip.shape === "rect" || !clip.shape) && (
             <Row label="Corner radius" value={pct(clip.radius || 0)}>
               <Range label="Corner radius" min={0} max={0.5} value={clip.radius || 0} onStart={onMark} onChange={(value) => live({ radius: value })} />
             </Row>
@@ -224,22 +212,24 @@ export default function Inspector({ project, brand, selected, onPatch, onMark, o
 
       {(clip.type === "video" || clip.type === "image") && (
         <Section title="Look">
-          <Row label="Filter">
-            <Pick value={clip.filter || "none"} onChange={(value) => commit({ filter: value })}>
-              {FILTERS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </Pick>
-          </Row>
+          {!still && (
+            <Row label="Filter">
+              <Pick value={clip.filter || "none"} onChange={(value) => commit({ filter: value })}>
+                {FILTERS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </Pick>
+            </Row>
+          )}
           <Row label="Fit">
             <Pick value={clip.fit || "cover"} onChange={(value) => commit({ fit: value })}>
               <option value="cover">Fill the frame</option>
               <option value="contain">Fit inside</option>
             </Pick>
           </Row>
-          {clip.type === "image" && (
+          {clip.type === "image" && !still && (
             <label className="flex cursor-pointer items-center justify-between text-[12px] font-medium text-[#141418]">
               Slow zoom (Ken Burns)
               <input type="checkbox" checked={Boolean(clip.kenburns)} onChange={(event) => commit({ kenburns: event.target.checked })} className="h-3.5 w-3.5 accent-[#141418]" />
@@ -258,6 +248,8 @@ export default function Inspector({ project, brand, selected, onPatch, onMark, o
           </Row>
         </Section>
       )}
+
+      {still && isVisual && <StillTools project={project} clip={clip} brand={brand} onPatch={onPatch} onMark={onMark} actions={actions} />}
 
       {isVisual && (
         <Section title="Position">
@@ -290,7 +282,7 @@ export default function Inspector({ project, brand, selected, onPatch, onMark, o
         </Section>
       )}
 
-      {clip.type !== "effect" && clip.type !== "audio" && (
+      {!still && clip.type !== "effect" && clip.type !== "audio" && (
         <Section title="Transitions">
           {[
             ["tin", "In"],
@@ -315,6 +307,7 @@ export default function Inspector({ project, brand, selected, onPatch, onMark, o
         </Section>
       )}
 
+      {!still && (
       <Section title="Timing">
         <div className="grid grid-cols-2 gap-2">
           <Field label="Start (s)">
@@ -341,6 +334,7 @@ export default function Inspector({ project, brand, selected, onPatch, onMark, o
           </Field>
         </div>
       </Section>
+      )}
     </div>
   );
 }

@@ -94,6 +94,17 @@ export const FONTS = {
   rounded: { label: "Friendly rounded", css: "'Trebuchet MS', 'Segoe UI', sans-serif" },
   mono: { label: "Typewriter", css: "'Courier New', ui-monospace, monospace" },
   script: { label: "Handwritten", css: "'Brush Script MT', 'Segoe Script', cursive" },
+  // Web fonts, loaded on demand by lib/studio/fonts.js.
+  montserrat: { label: "Montserrat", css: "'Montserrat', Inter, Arial, sans-serif", web: "Montserrat:wght@400;600;800" },
+  poppins: { label: "Poppins", css: "'Poppins', Inter, Arial, sans-serif", web: "Poppins:wght@400;600;800" },
+  oswald: { label: "Oswald (condensed)", css: "'Oswald', Impact, sans-serif", web: "Oswald:wght@400;600;700" },
+  bebas: { label: "Bebas Neue", css: "'Bebas Neue', Impact, sans-serif", web: "Bebas+Neue" },
+  playfair: { label: "Playfair Display", css: "'Playfair Display', Georgia, serif", web: "Playfair+Display:ital,wght@0,400;0,700;0,800;1,400" },
+  lora: { label: "Lora (book serif)", css: "'Lora', Georgia, serif", web: "Lora:ital,wght@0,400;0,700;1,400" },
+  pacifico: { label: "Pacifico", css: "'Pacifico', 'Brush Script MT', cursive", web: "Pacifico" },
+  dancing: { label: "Dancing Script", css: "'Dancing Script', 'Brush Script MT', cursive", web: "Dancing+Script:wght@400;700" },
+  lobster: { label: "Lobster", css: "'Lobster', 'Brush Script MT', cursive", web: "Lobster" },
+  anton: { label: "Anton (bold poster)", css: "'Anton', Impact, sans-serif", web: "Anton" },
 };
 
 // Sizes are fractions of the canvas height so text scales with the canvas.
@@ -159,6 +170,13 @@ export const TEXT_PRESETS = [
     style: { font: "script", size: 0.1, weight: 400, color: "#ffffff", align: "center", shadow: true },
   },
   {
+    id: "body",
+    label: "Body text",
+    sample: "Add a few lines of supporting copy here.",
+    h: 0.14,
+    style: { font: "sans", size: 0.03, weight: 400, color: "#ffffff", align: "left", leading: 1.4 },
+  },
+  {
     id: "mono",
     label: "Typewriter",
     sample: "> episode 01 — the beginning",
@@ -176,6 +194,22 @@ export const SHAPES = [
   { id: "scrim", label: "Dark fade", shape: "rect", w: 1, h: 0.6, y: 0.4, grad: ["rgba(0,0,0,0)", "rgba(0,0,0,0.8)"] },
   { id: "tint", label: "Colour wash", shape: "rect", w: 1, h: 1, fill: "rgba(109,74,255,0.35)" },
   { id: "frame", label: "Outline frame", shape: "rect", w: 0.86, h: 0.86, fill: "rgba(0,0,0,0)", stroke: "#ffffff", strokeW: 0.006 },
+];
+
+// Extra shapes for still designs; `square` keeps them true to their proportions.
+export const STILL_SHAPES = [
+  { id: "ring", label: "Ring", shape: "ellipse", w: 0.3, h: 0.3, fill: "rgba(0,0,0,0)", stroke: "#111111", strokeW: 0.008, square: true },
+  { id: "triangle", label: "Triangle", shape: "triangle", w: 0.28, h: 0.28, fill: "#ffd60a", square: true },
+  { id: "diamond", label: "Diamond", shape: "diamond", w: 0.26, h: 0.26, fill: "#22c55e", square: true },
+  { id: "hexagon", label: "Hexagon", shape: "hexagon", w: 0.3, h: 0.3, fill: "#38bdf8", square: true },
+  { id: "star", label: "Star", shape: "star", w: 0.3, h: 0.3, fill: "#ffb703", square: true },
+  { id: "heart", label: "Heart", shape: "heart", w: 0.28, h: 0.28, fill: "#ef476f", square: true },
+  { id: "arrow", label: "Arrow", shape: "arrow", w: 0.3, h: 0.2, fill: "#111111" },
+  { id: "bubble", label: "Speech bubble", shape: "bubble", w: 0.4, h: 0.28, fill: "#ffffff", stroke: "#111111", strokeW: 0.005 },
+  { id: "cross", label: "Plus", shape: "cross", w: 0.22, h: 0.22, fill: "#ff4d6d", square: true },
+  { id: "burst", label: "Sale burst", shape: "burst", w: 0.34, h: 0.34, fill: "#ef233c", square: true },
+  { id: "line", label: "Line", shape: "rect", w: 0.5, h: 0.004, fill: "#111111" },
+  { id: "dashed", label: "Dashed line", shape: "rect", w: 0.5, h: 0.003, fill: "rgba(0,0,0,0)", stroke: "#111111", strokeW: 0.003, dash: true },
 ];
 
 // `filter` is a CSS filter string blended in at `intensity`; `overlay` names a
@@ -216,6 +250,54 @@ export const FILTERS = [
   { id: "vivid", label: "Vivid", css: "saturate(1.7) contrast(1.08)" },
   { id: "fade", label: "Faded", css: "contrast(0.88) brightness(1.1) saturate(0.85)" },
   { id: "noir", label: "Noir", css: "grayscale(1) contrast(1.35) brightness(0.9)" },
+  { id: "sepia", label: "Sepia", css: "sepia(0.85) contrast(1.05)" },
+  { id: "dramatic", label: "Dramatic", css: "contrast(1.35) saturate(1.2) brightness(0.92)" },
+  { id: "matte", label: "Matte", css: "contrast(0.9) brightness(1.06) saturate(0.8) sepia(0.12)" },
+  { id: "pastel", label: "Pastel", css: "brightness(1.12) saturate(0.7) contrast(0.92)" },
+  { id: "sunset", label: "Sunset", css: "sepia(0.4) saturate(1.6) hue-rotate(-12deg) brightness(1.03)" },
+  { id: "ice", label: "Ice", css: "hue-rotate(185deg) saturate(0.8) brightness(1.08)" },
+  { id: "retro", label: "Retro", css: "sepia(0.5) hue-rotate(-18deg) saturate(1.4) contrast(1.1)" },
+  { id: "punchy", label: "Punchy", css: "contrast(1.25) saturate(1.45) brightness(1.04)" },
+  { id: "dusk", label: "Dusk", css: "hue-rotate(-24deg) saturate(1.2) brightness(0.9) contrast(1.15)" },
+];
+
+export const BLENDS = [
+  ["normal", "Normal"],
+  ["multiply", "Multiply"],
+  ["screen", "Screen"],
+  ["overlay", "Overlay"],
+  ["soft-light", "Soft light"],
+  ["hard-light", "Hard light"],
+  ["color-dodge", "Colour dodge"],
+  ["darken", "Darken"],
+  ["lighten", "Lighten"],
+  ["difference", "Difference"],
+];
+
+// One-click backgrounds for still designs.
+export const BACKGROUNDS = [
+  { id: "white", label: "White", bg: "#ffffff" },
+  { id: "ink", label: "Ink", bg: "#111114" },
+  { id: "cream", label: "Cream", bg: "#f6efe3" },
+  { id: "sky", label: "Sky", bg: "#dbeafe" },
+  { id: "mint", label: "Mint", bg: "#d1fae5" },
+  { id: "blush", label: "Blush", bg: "#ffe4e6" },
+  { id: "violet", label: "Violet", bg: "#6d4aff" },
+  { id: "sun", label: "Sun", bg: "#ffd60a" },
+  { id: "g-dusk", label: "Dusk", grad: { deg: 160, colors: ["#6d4aff", "#ff4d6d"] } },
+  { id: "g-ocean", label: "Ocean", grad: { deg: 180, colors: ["#38bdf8", "#1e3a8a"] } },
+  { id: "g-sunrise", label: "Sunrise", grad: { deg: 135, colors: ["#fde047", "#fb7185"] } },
+  { id: "g-forest", label: "Forest", grad: { deg: 200, colors: ["#34d399", "#064e3b"] } },
+  { id: "g-candy", label: "Candy", grad: { deg: 120, colors: ["#f9a8d4", "#a5b4fc"] } },
+  { id: "g-night", label: "Night", grad: { deg: 180, colors: ["#1e1b4b", "#020617"] } },
+  { id: "g-peach", label: "Peach", grad: { deg: 150, colors: ["#fed7aa", "#fda4af"] } },
+  { id: "g-steel", label: "Steel", grad: { deg: 180, colors: ["#e2e8f0", "#94a3b8"] } },
+];
+
+export const STICKERS = [
+  "⭐", "🔥", "💥", "✨", "❤️", "💜", "🎉", "🎁", "🏆", "👍", "👏", "🙌",
+  "📣", "📢", "💡", "🚀", "🌟", "🎯", "✅", "❌", "➡️", "⬇️", "📍", "🛒",
+  "☀️", "🌴", "🌸", "🍕", "☕", "🎵", "📸", "💼", "🏠", "✈️", "💰", "🆕",
 ];
 
 export const BRAND_DEFAULT = {

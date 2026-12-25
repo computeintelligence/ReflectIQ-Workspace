@@ -36,31 +36,62 @@ export default function FormStudio({ file, save }) {
 
   useCommandShortcut(setPalette);
   const timer = useRef(null);
+  const pendingSchema = useRef(null);
+  const saveRef = useRef(save);
+  saveRef.current = save;
   const count = file.snapshot?.components?.length || 0;
 
   useEffect(() => {
     if (!count) setOpen(true);
     return () => {
       if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      // Leaving the studio inside the debounce window must not drop the edit:
+      // write the last schema the builder handed over instead of discarding it.
+      const pending = pendingSchema.current;
+      pendingSchema.current = null;
+      if (pending) saveRef.current?.({ snapshot: pending });
     };
     // Only the form that is empty when it opens gets the gallery.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Every change in the builder lands here; the write waits for a pause in the
+  // typing so a sentence is not one request per letter.
   const saveSchema = (schema) => {
+    pendingSchema.current = schema;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => save({ snapshot: schema }), 900);
+    timer.current = setTimeout(() => {
+      const next = pendingSchema.current;
+      timer.current = null;
+      pendingSchema.current = null;
+      if (next) saveRef.current?.({ snapshot: next });
+    }, 900);
+  };
+
+  // The schema as it stands right now: what is waiting on the debounce is newer
+  // than the saved record, and a direct write must build on it.
+  const latestSchema = () => pendingSchema.current || file.snapshot || { display: "form", components: [] };
+
+  // A write the page asked for right now (a template, a new question) replaces
+  // whatever the debounce was holding, so an older schema can't land last.
+  const saveNow = async (patch) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    pendingSchema.current = null;
+    await saveRef.current?.(patch);
   };
 
   const applyTemplate = async (schema) => {
-    await save({ snapshot: schema });
+    await saveNow({ snapshot: schema });
     setSeed((current) => current + 1);
     setOpen(false);
     toast.success("Template applied");
   };
 
   const addQuestion = async (type) => {
-    const number = (file.snapshot?.components?.length || 0) + 1;
+    const current = latestSchema();
+    const number = (current.components?.length || 0) + 1;
     const component = {
       type,
       key: `question${number}`,
@@ -79,12 +110,12 @@ export default function FormStudio({ file, save }) {
         : {}),
     };
     const schema = {
+      ...current,
       display: "form",
-      ...(file.snapshot || {}),
-      components: [...(file.snapshot?.components || []), component],
+      components: [...(current.components || []), component],
     };
-    await save({ snapshot: schema });
-    setSeed((current) => current + 1);
+    await saveNow({ snapshot: schema });
+    setSeed((currentSeed) => currentSeed + 1);
     toast.success("Question added");
   };
 
@@ -92,7 +123,8 @@ export default function FormStudio({ file, save }) {
   const appendFields = async (text) => {
     const types = ["textfield", "textarea", "radio", "selectboxes", "select", "day", "number", "email", "checkbox"];
     const choiceTypes = ["radio", "selectboxes", "select"];
-    const base = file.snapshot?.components?.length || 0;
+    const current = latestSchema();
+    const base = current.components?.length || 0;
 
     const components = String(text)
       .split("\n")
@@ -123,14 +155,14 @@ export default function FormStudio({ file, save }) {
 
     if (!components.length) return;
 
-    await save({
+    await saveNow({
       snapshot: {
+        ...current,
         display: "form",
-        ...(file.snapshot || {}),
-        components: [...(file.snapshot?.components || []), ...components],
+        components: [...(current.components || []), ...components],
       },
     });
-    setSeed((current) => current + 1);
+    setSeed((currentSeed) => currentSeed + 1);
     toast.success("ReflectIQ added the fields");
   };
 
@@ -157,7 +189,7 @@ export default function FormStudio({ file, save }) {
       quote &&
       (String(component.label || "").includes(quote) ||
         (component.data?.values || []).some((value) => String(value.label || "").includes(quote)));
-    const components = file.snapshot?.components || [];
+    const components = latestSchema().components || [];
     const named = components.findIndex((component) => component.key === issue.where && holds(component));
     return named !== -1 ? named : components.findIndex(holds);
   };
@@ -168,10 +200,11 @@ export default function FormStudio({ file, save }) {
     const at = fieldFor(issue);
     if (at === -1) return;
     const swap = (text) => String(text || "").replace(quote, issue.suggestion);
-    const components = file.snapshot?.components || [];
-    await save({
+    const current = latestSchema();
+    const components = current.components || [];
+    await saveNow({
       snapshot: {
-        ...(file.snapshot || {}),
+        ...current,
         components: components.map((component, i) =>
           i === at
             ? {
@@ -190,7 +223,7 @@ export default function FormStudio({ file, save }) {
         ),
       },
     });
-    setSeed((current) => current + 1);
+    setSeed((currentSeed) => currentSeed + 1);
     proof.dismiss(issue.id);
     toast.success("Fixed");
   };

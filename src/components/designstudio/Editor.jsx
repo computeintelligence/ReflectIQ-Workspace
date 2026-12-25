@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
+import ImageLeftPanel from "@/components/designstudio/ImagePanels";
 import LeftPanel from "@/components/designstudio/LeftPanel";
 import RightPanel from "@/components/designstudio/RightPanel";
 import Stage from "@/components/designstudio/Stage";
+import StillBar from "@/components/designstudio/StillBar";
 import StudioRail from "@/components/designstudio/StudioRail";
 import Timeline from "@/components/designstudio/Timeline";
 import TopBar from "@/components/designstudio/TopBar";
@@ -11,15 +13,23 @@ import useHistory from "@/components/designstudio/useHistory";
 import { useBrand } from "@/lib/studio/brand";
 import { downloadBlob, exportFrame, exportVideo, fileSlug } from "@/lib/studio/export";
 import { TEXT_PRESETS, effectById } from "@/lib/studio/library";
+import { loadStudioFonts } from "@/lib/studio/fonts";
 import { MediaPool, probeDuration } from "@/lib/studio/media";
 import {
+  STILL_SECONDS,
   addClip,
+  addLayer,
   deleteClip,
   duplicateClip,
+  duplicateLayer,
   findClip,
+  isImageProject,
+  layersOf,
   makeClip,
   projectDuration,
+  reorderLayer,
   resizeCanvas,
+  setCanvasSize,
   splitClip,
   uid,
   updateClip,
@@ -72,8 +82,9 @@ export default function Editor({ row, initialProject }) {
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-  const [leftTab, setLeftTab] = useState("media");
-  const [rightTab, setRightTab] = useState("video");
+  const still = isImageProject(initialProject);
+  const [leftTab, setLeftTab] = useState(still ? "templates" : "media");
+  const [rightTab, setRightTab] = useState(still ? "edit" : "video");
   const [tool, setTool] = useState("select");
   const [snap, setSnap] = useState(true);
   const [panels, setPanels] = useState(() => (typeof window === "undefined" ? true : window.innerWidth >= 960));
@@ -87,15 +98,25 @@ export default function Editor({ row, initialProject }) {
   const timeRef = useRef(0);
   const exportingRef = useRef(false);
   const textRef = useRef(null);
+  const selectedRef = useRef(null);
   const recorder = useRef(null);
   projectRef.current = project;
   timeRef.current = time;
 
   const pool = useMemo(() => new MediaPool(() => setTick((value) => value + 1)), []);
   useEffect(() => () => pool.dispose(), [pool]);
+  // Web fonts arrive after the first paint, so repaint once they are ready.
+  useEffect(() => {
+    let alive = true;
+    loadStudioFonts().then(() => alive && setTick((value) => value + 1));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const duration = projectDuration(project);
   const found = findClip(project, selectedId);
+  selectedRef.current = selectedId;
   const selected = found ? { ...found.clip, locked: found.track.locked } : null;
 
   // — Playback clock.
@@ -171,9 +192,50 @@ export default function Editor({ row, initialProject }) {
     [commit]
   );
 
+  // Adds a layer to a still design, or a clip to the lane it belongs on.
+  const put = useCallback(
+    (clip, kind, options = {}) =>
+      place((p) => (isImageProject(p) ? addLayer(p, clip) : addClip(p, clip, { kind, at: timeRef.current, ...options }))),
+    [place]
+  );
+
   // — Adding things.
   const addMedia = useCallback(
     async (item) => {
+      if (isImageProject(projectRef.current)) {
+        if (item.type !== "image") {
+          toast("Still designs take pictures — use a photo here.");
+          return;
+        }
+        const size = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+          img.onerror = () => resolve({ w: 4, h: 3 });
+          img.src = item.src;
+        });
+        const canvas = projectRef.current;
+        const first = layersOf(canvas).length === 0;
+        let w = first ? 1 : 0.6;
+        let h = (w * canvas.w * (size.h / size.w)) / canvas.h;
+        if (!first && h > 0.8) {
+          h = 0.8;
+          w = (h * canvas.h * (size.w / size.h)) / canvas.w;
+        }
+        const clip = makeClip("image", {
+          src: item.src,
+          thumb: item.thumb || item.src,
+          label: item.label,
+          kenburns: false,
+          x: first ? 0 : (1 - w) / 2,
+          y: first ? (1 - h) / 2 : (1 - h) / 2,
+          w,
+          h,
+        });
+        const id = put(clip, "overlay");
+        setSelectedId(id);
+        setRightTab("edit");
+        return;
+      }
       if (item.type === "audio") {
         const length = (await probeDuration(item.src, "audio")) || 30;
         const dur = Math.min(length, Math.max(8, projectDuration(projectRef.current)));
@@ -239,11 +301,29 @@ export default function Editor({ row, initialProject }) {
         h: preset.h,
         style: { ...preset.style },
       });
-      const id = place((p) => addClip(p, clip, { kind: "text", at: timeRef.current }));
+      const id = put(clip, "text");
       select(id, { openEditor: true });
       setTimeout(() => textRef.current?.focus(), 80);
     },
-    [place, select]
+    [put, select]
+  );
+
+  const addSticker = useCallback(
+    (emoji) => {
+      const size = 0.2;
+      const clip = makeClip("text", {
+        text: emoji,
+        label: emoji,
+        x: 0.4,
+        y: 0.4,
+        w: size * (projectRef.current.h / projectRef.current.w),
+        h: size,
+        style: { font: "sans", size: size * 0.8, weight: 400, color: "#ffffff", align: "center" },
+      });
+      const id = put(clip, "text");
+      select(id, { openEditor: true });
+    },
+    [put, select]
   );
 
   const addCaption = useCallback(
@@ -261,6 +341,7 @@ export default function Editor({ row, initialProject }) {
         stroke: shape.stroke,
         strokeW: shape.strokeW,
         radius: shape.radius,
+        dash: shape.dash,
         label: shape.label,
         dur: 4,
         w: shape.w,
@@ -268,14 +349,20 @@ export default function Editor({ row, initialProject }) {
         x: (1 - shape.w) / 2,
         y: shape.y ?? (1 - h) / 2,
       });
-      const id = place((p) => addClip(p, clip, { kind: "overlay", at: timeRef.current }));
+      const id = put(clip, "overlay");
       select(id, { openEditor: true });
     },
-    [place, select]
+    [put, select]
   );
 
   const addEffect = useCallback(
     (effect) => {
+      if (isImageProject(projectRef.current)) {
+        const layer = makeClip("effect", { effect: effect.id, label: effectById(effect.id).label, start: 0, dur: STILL_SECONDS });
+        place((p) => addClip(p, layer, { kind: "effect", at: 0 }));
+        toast.success(`${effect.label} added to the design`);
+        return;
+      }
       if (selected?.type === "effect") {
         commit((p) => updateClip(p, selected.id, { effect: effect.id, label: effect.label }));
         return;
@@ -331,7 +418,7 @@ export default function Editor({ row, initialProject }) {
 
   const duplicate = useCallback(() => {
     if (!selectedId) return;
-    const id = place((p) => duplicateClip(p, selectedId));
+    const id = place((p) => (isImageProject(p) ? duplicateLayer(p, selectedId) : duplicateClip(p, selectedId)));
     if (id) setSelectedId(id);
   }, [place, selectedId]);
 
@@ -355,7 +442,38 @@ export default function Editor({ row, initialProject }) {
   }, [commit]);
 
   const setRatio = useCallback((id) => commit((p) => (p.ratio === id ? p : resizeCanvas(p, id))), [commit]);
-  const setBackground = useCallback((color, isCommit) => (isCommit ? commit : live)((p) => ({ ...p, bg: color })), [commit, live]);
+  const setBackground = useCallback((color, isCommit) => (isCommit ? commit : live)((p) => ({ ...p, bg: color, bgGrad: null })), [commit, live]);
+  const setBackgroundFill = useCallback(
+    (item) => commit((p) => (item.grad ? { ...p, bgGrad: item.grad, bg: item.grad.colors[0] } : { ...p, bg: item.bg, bgGrad: null })),
+    [commit]
+  );
+  const liveBackgroundGrad = useCallback((grad) => live((p) => ({ ...p, bgGrad: grad })), [live]);
+  const reorder = useCallback((id, where) => commit((p) => reorderLayer(p, id, where)), [commit]);
+  const toggleLayer = useCallback(
+    (id, key) => {
+      const found = findClip(projectRef.current, id);
+      if (found) commit((p) => updateTrack(p, found.track.id, { [key]: !found.track[key] }));
+    },
+    [commit]
+  );
+  const removeLayer = useCallback(
+    (id) => {
+      commit((p) => deleteClip(p, id));
+      setSelectedId((current) => (current === id ? null : current));
+    },
+    [commit]
+  );
+  const applyTemplate = useCallback(
+    (template) => {
+      const built = template.build();
+      commit((p) => ({ ...built, name: p.name, uploads: p.uploads || [] }));
+      setSelectedId(null);
+      toast.success(`${template.name} applied`, { description: "Click any text to rewrite it. Undo brings your last design back." });
+    },
+    [commit]
+  );
+  const changeSize = useCallback((id) => commit((p) => resizeCanvas(p, id)), [commit]);
+  const customSize = useCallback((w, h) => commit((p) => setCanvasSize(p, w, h)), [commit]);
   const toggleFit = useCallback(() => {
     if (selected) commit((p) => updateClip(p, selected.id, { fit: selected.fit === "contain" ? "cover" : "contain" }));
   }, [commit, selected]);
@@ -433,9 +551,11 @@ export default function Editor({ row, initialProject }) {
             return;
           }
         } else {
-          const type = kind === "jpg" ? "image/jpeg" : "image/png";
-          const blob = await exportFrame(projectRef.current, timeRef.current, pool, type);
-          downloadBlob(blob, `${name}.${kind}`);
+          await loadStudioFonts();
+          const type = kind === "jpg" ? "image/jpeg" : kind === "webp" ? "image/webp" : "image/png";
+          const scale = kind === "png2x" ? 2 : 1;
+          const blob = await exportFrame(projectRef.current, timeRef.current, pool, type, scale);
+          downloadBlob(blob, `${name}${scale > 1 ? "@2x" : ""}.${kind === "png2x" ? "png" : kind}`);
         }
         toast.success("Exported", { id });
       } catch (error) {
@@ -492,6 +612,20 @@ export default function Editor({ row, initialProject }) {
       } else if (meta && event.key.toLowerCase() === "y") {
         event.preventDefault();
         history.redo();
+      } else if (isImageProject(projectRef.current) && event.key.startsWith("Arrow") && selectedRef.current) {
+        event.preventDefault();
+        const step = event.shiftKey ? 0.02 : 0.005;
+        const found = findClip(projectRef.current, selectedRef.current);
+        if (found && !found.track.locked) {
+          const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+          const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+          commit((p) => updateClip(p, found.clip.id, { x: found.clip.x + dx, y: found.clip.y + dy }));
+        }
+      } else if (meta && event.key.toLowerCase() === "d" && isImageProject(projectRef.current)) {
+        event.preventDefault();
+        duplicate();
+      } else if (isImageProject(projectRef.current) && (event.key === "s" || event.key === " ")) {
+        // Nothing to play or split in a still.
       } else if (event.key === " ") {
         event.preventDefault();
         setPlaying((value) => !value);
@@ -508,7 +642,7 @@ export default function Editor({ row, initialProject }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [history, remove, seek, split]);
+  }, [commit, duplicate, history, remove, seek, split]);
 
   // ReflectIQ's assistant can read this design and add its words as a caption.
   useReflectIQStudio({
@@ -539,6 +673,16 @@ export default function Editor({ row, initialProject }) {
     setRatio,
     setBackground,
     applyGenerated,
+    addSticker,
+    setBackgroundFill,
+    liveBackgroundGrad,
+    reorder,
+    toggleLayer,
+    removeLayer,
+    applyTemplate,
+    select,
+    resizeCanvas: changeSize,
+    setCanvasSize: customSize,
   };
 
   return (
@@ -558,12 +702,17 @@ export default function Editor({ row, initialProject }) {
             onShare={share}
             onExport={runExport}
             busy={busy}
+            still={still}
           />
 
           <div className="flex min-h-0 flex-1 gap-2">
             {panels && (
               <div className="w-[236px] shrink-0 lg:w-[300px] xl:w-[330px]">
-                <LeftPanel project={project} selected={selected} uploading={uploading} actions={actions} tab={leftTab} onTab={setLeftTab} />
+                {still ? (
+                  <ImageLeftPanel project={project} selected={selected} uploading={uploading} actions={actions} tab={leftTab} onTab={setLeftTab} />
+                ) : (
+                  <LeftPanel project={project} selected={selected} uploading={uploading} actions={actions} tab={leftTab} onTab={setLeftTab} />
+                )}
               </div>
             )}
             <div className="min-w-0 flex-1">
@@ -583,6 +732,21 @@ export default function Editor({ row, initialProject }) {
                 onLive={live}
                 onPlay={() => setPlaying((value) => !value)}
                 onFitToggle={toggleFit}
+                still={still}
+                toolbar={
+                  still ? (
+                    <StillBar
+                      canUndo={history.canUndo}
+                      canRedo={history.canRedo}
+                      onUndo={history.undo}
+                      onRedo={history.redo}
+                      selected={selected}
+                      onDuplicate={duplicate}
+                      onDelete={remove}
+                      size={`${project.w} × ${project.h} px`}
+                    />
+                  ) : null
+                }
               />
             </div>
             {panels && (
@@ -592,6 +756,7 @@ export default function Editor({ row, initialProject }) {
             )}
           </div>
 
+          {!still && (
           <div className="shrink-0" style={{ height: "clamp(260px, 42vh, 370px)" }}>
             <Timeline
               project={project}
@@ -627,6 +792,7 @@ export default function Editor({ row, initialProject }) {
               }}
             />
           </div>
+          )}
         </div>
       </div>
     </>

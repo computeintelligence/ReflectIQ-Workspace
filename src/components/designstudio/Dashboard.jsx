@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Film, Loader2, MoreHorizontal, Music2, Pause, Play, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronDown, Film, ImageIcon, Loader2, MoreHorizontal, Music2, Pause, Play, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import CanvasThumb from "@/components/designstudio/CanvasThumb";
 import StudioRail from "@/components/designstudio/StudioRail";
@@ -8,9 +8,10 @@ import { PillButton, inputClass } from "@/components/designstudio/ui";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useBrand } from "@/lib/studio/brand";
 import { AUDIO, FONTS, PHOTOS, VIDEOS } from "@/lib/studio/library";
-import { newProject } from "@/lib/studio/project";
+import { IMAGE_SIZES, isImageProject, newProject } from "@/lib/studio/project";
 import { createDesign, listDesigns, removeDesign } from "@/lib/studio/storage";
-import { CREATE_PRESETS, TEMPLATES, TEMPLATE_CATEGORIES } from "@/lib/studio/templates";
+import { loadStudioFonts } from "@/lib/studio/fonts";
+import { CREATE_PRESETS, IMAGE_PRESETS, TEMPLATES, TEMPLATE_CATEGORIES } from "@/lib/studio/templates";
 import { cn } from "@/lib/utils";
 
 const TITLES = {
@@ -68,8 +69,8 @@ function TemplateCard({ entry, onUse, busy }) {
       <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-[#e9e9ec] transition-shadow group-hover:shadow-[0_10px_30px_rgba(16,16,20,0.14)]">
         <Framed project={project} />
         <span className="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">
-          {template.kind === "video" ? <Film className="h-3 w-3" /> : null}
-          {template.kind === "video" ? `${template.seconds}s` : "Image"} · {template.ratio}
+          {template.kind === "video" ? <Film className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
+          {template.kind === "video" ? `${template.seconds}s · ${template.ratio}` : `Image · ${project.w}×${project.h}`}
         </span>
         <span className="absolute inset-x-0 bottom-0 flex translate-y-full items-center justify-center bg-gradient-to-t from-black/60 to-transparent pb-3 pt-8 text-[12px] font-semibold text-white transition-transform group-hover:translate-y-0">
           Use this template
@@ -90,7 +91,7 @@ function ProjectCard({ item, onOpen, onDelete }) {
         </span>
         <span className="mt-2 block truncate text-[13px] font-semibold text-[#141418]">{item.project.name}</span>
         <span className="block text-[11.5px] text-[#6f6f78]">
-          {item.project.ratio} · Edited {when(item.row.updated_date)}
+          {isImageProject(item.project) ? `Image · ${item.project.w}×${item.project.h}` : `Video · ${item.project.ratio}`} · Edited {when(item.row.updated_date)}
         </span>
       </button>
       <DropdownMenu>
@@ -207,9 +208,15 @@ export default function Dashboard({ tab }) {
   const [error, setError] = useState(null);
   const [starting, setStarting] = useState(false);
   const [category, setCategory] = useState("All");
+  const [kind, setKind] = useState("all");
+  const [custom, setCustom] = useState(null);
   const [query, setQuery] = useState("");
 
   const templates = useMemo(() => TEMPLATES.map((template) => ({ template, project: template.build() })), []);
+
+  useEffect(() => {
+    loadStudioFonts();
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -234,6 +241,20 @@ export default function Dashboard({ tab }) {
     }
   };
 
+  const startImage = (preset) =>
+    start(newProject({ name: `Untitled ${preset.label.toLowerCase()}`, ratio: preset.ratio, bg: "#ffffff", mode: "image" }));
+
+  const startCustom = async () => {
+    const w = Math.round(Number(custom.w));
+    const h = Math.round(Number(custom.h));
+    if (!(w >= 100 && w <= 4000 && h >= 100 && h <= 4000)) {
+      toast.error("Use a width and height between 100 and 4000 pixels.");
+      return;
+    }
+    const project = newProject({ name: "Untitled design", ratio: "ig-post", bg: "#ffffff", mode: "image" });
+    start({ ...project, w, h, ratio: "custom" });
+  };
+
   const remove = async (item) => {
     if (!window.confirm(`Delete “${item.project.name}”? This can't be undone.`)) return;
     try {
@@ -249,6 +270,7 @@ export default function Dashboard({ tab }) {
   const shownTemplates = templates.filter(
     ({ template }) =>
       (category === "All" || template.category === category) &&
+      (kind === "all" || template.kind === kind) &&
       (!needle || `${template.name} ${template.desc} ${template.category}`.toLowerCase().includes(needle))
   );
   const shownDesigns = (designs || []).filter((item) => !needle || item.project.name.toLowerCase().includes(needle));
@@ -272,7 +294,18 @@ export default function Dashboard({ tab }) {
                 {starting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} New design
                 <ChevronDown className="h-3 w-3 opacity-70" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuContent align="end" className="w-64">
+                <p className="px-2 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#8a8a93]">Images</p>
+                {IMAGE_PRESETS.map((preset) => (
+                  <DropdownMenuItem key={preset.id} onClick={() => startImage(preset)}>
+                    <span className="flex w-full items-center justify-between">
+                      {preset.label}
+                      <span className="text-[11px] text-[#8a8a93]">{preset.hint}</span>
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuItem onClick={() => setCustom({ w: 1080, h: 1080 })}>Custom size…</DropdownMenuItem>
+                <p className="px-2 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#8a8a93]">Videos</p>
                 {CREATE_PRESETS.map((preset) => (
                   <DropdownMenuItem key={preset.id} onClick={() => start(newProject({ name: `Untitled ${preset.label.toLowerCase()}`, ratio: preset.ratio }))}>
                     <span className="flex w-full items-center justify-between">
@@ -294,7 +327,29 @@ export default function Dashboard({ tab }) {
                   <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/60">Design Studio</p>
                   <h2 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">What will you create today?</h2>
                   <p className="mt-1.5 max-w-xl text-[13.5px] text-white/70">Edit videos on a real timeline, design images and posters, or let AI build a first draft from a description.</p>
-                  <div className="mt-5 flex flex-wrap gap-2.5">
+                  <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50">Design an image</p>
+                  <div className="mt-2 flex flex-wrap gap-2.5">
+                    {IMAGE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        disabled={starting}
+                        onClick={() => startImage(preset)}
+                        className="flex items-center gap-2.5 rounded-2xl bg-white/10 px-3.5 py-2.5 text-left backdrop-blur transition-colors hover:bg-white/20 disabled:opacity-60"
+                      >
+                        <span className="rounded-[4px] border-2 border-white/80" style={{ width: preset.size.w >= preset.size.h ? 24 : (24 * preset.size.w) / preset.size.h, height: preset.size.h >= preset.size.w ? 24 : (24 * preset.size.h) / preset.size.w }} />
+                        <span>
+                          <span className="block text-[13px] font-semibold">{preset.label}</span>
+                          <span className="block text-[11px] text-white/60">{preset.hint}</span>
+                        </span>
+                      </button>
+                    ))}
+                    <button type="button" onClick={() => setCustom({ w: 1080, h: 1080 })} className="flex items-center gap-2 rounded-2xl border border-dashed border-white/40 px-3.5 py-2.5 text-[13px] font-semibold text-white/90 hover:bg-white/10">
+                      <Plus className="h-4 w-4" /> Custom size
+                    </button>
+                  </div>
+                  <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50">Edit a video</p>
+                  <div className="mt-2 flex flex-wrap gap-2.5">
                     {CREATE_PRESETS.map((preset) => (
                       <button
                         key={preset.id}
@@ -303,7 +358,7 @@ export default function Dashboard({ tab }) {
                         onClick={() => start(newProject({ name: `Untitled ${preset.label.toLowerCase()}`, ratio: preset.ratio }))}
                         className="flex items-center gap-2.5 rounded-2xl bg-white/10 px-3.5 py-2.5 text-left backdrop-blur transition-colors hover:bg-white/20 disabled:opacity-60"
                       >
-                        <span className="rounded-[4px] border-2 border-white/80" style={{ width: preset.size.w >= preset.size.h ? 24 : (24 * preset.size.w) / preset.size.h, height: preset.size.h >= preset.size.w ? 24 : (24 * preset.size.h) / preset.size.w }} />
+                        <Film className="h-4 w-4 text-white/80" aria-hidden="true" />
                         <span>
                           <span className="block text-[13px] font-semibold">{preset.label}</span>
                           <span className="block text-[11px] text-white/60">{preset.hint}</span>
@@ -357,6 +412,23 @@ export default function Dashboard({ tab }) {
 
             {tab === "templates" && (
               <>
+                <div className="mb-3 flex flex-wrap gap-1.5">
+                  {[
+                    ["all", "All types"],
+                    ["image", "Images"],
+                    ["video", "Videos"],
+                  ].map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setKind(id)}
+                      aria-pressed={kind === id}
+                      className={cn("rounded-lg border px-3 py-1 text-[12px] font-semibold", kind === id ? "border-[#141418] bg-[#141418] text-white" : "border-[#e8e8eb] bg-white text-[#4a4a52] hover:bg-[#f3f3f5]")}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <div className="mb-5 flex flex-wrap gap-1.5">
                   {TEMPLATE_CATEGORIES.map((item) => (
                     <button
@@ -433,6 +505,38 @@ export default function Dashboard({ tab }) {
           </div>
         </div>
       </main>
+      {custom && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-label="Custom size">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+            <h2 className="text-[15px] font-semibold">Custom size</h2>
+            <p className="mt-1 text-[12px] text-[#6f6f78]">Set the width and height in pixels (100–4000).</p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {[
+                ["w", "Width"],
+                ["h", "Height"],
+              ].map(([key, label]) => (
+                <label key={key} className="block text-[12px] font-medium">
+                  {label}
+                  <input type="number" min={100} max={4000} value={custom[key]} onChange={(event) => setCustom({ ...custom, [key]: event.target.value })} className={cn(inputClass, "mt-1.5 h-10")} />
+                </label>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {IMAGE_SIZES.slice(0, 8).map((size) => (
+                <button key={size.id} type="button" onClick={() => setCustom({ w: size.w, h: size.h })} className="rounded-full bg-[#f1f1f3] px-2.5 py-1 text-[11px] font-medium text-[#4a4a52] hover:bg-[#e9e9ec]">
+                  {size.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <PillButton onClick={() => setCustom(null)}>Cancel</PillButton>
+              <PillButton dark disabled={starting} onClick={startCustom}>
+                Create design
+              </PillButton>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { FILTERS, FONTS, effectById } from "@/lib/studio/library";
-import { clipEnd } from "@/lib/studio/project";
+import { clipEnd, isImageProject, layersOf } from "@/lib/studio/project";
 
 // One renderer paints the preview, the template thumbnails and the exported
 // frames, so what you see in the studio is exactly what comes out of it.
@@ -73,16 +73,35 @@ function transitionState(clip, local) {
   return state;
 }
 
-function drawCover(ctx, source, sw, sh, w, h, { fit = "cover", zoom = 1, radius = 0 } = {}) {
+function drawCover(ctx, source, sw, sh, w, h, { fit = "cover", zoom = 1, radius = 0, crop = null, flipX = false, flipY = false } = {}) {
   if (!sw || !sh) return;
   const scale = fit === "contain" ? Math.min(w / sw, h / sh) : Math.max(w / sw, h / sh);
-  const dw = sw * scale * zoom;
-  const dh = sh * scale * zoom;
+  const z = zoom * (crop?.zoom || 1);
+  const dw = sw * scale * z;
+  const dh = sh * scale * z;
+  // The crop pans inside whatever the zoom pushed past the frame.
+  const px = (crop?.px || 0) * Math.max(0, (dw - w) / 2);
+  const py = (crop?.py || 0) * Math.max(0, (dh - h) / 2);
   ctx.save();
   path(ctx, 0, 0, w, h, radius);
   ctx.clip();
-  ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  if (flipX || flipY) {
+    ctx.translate(flipX ? w : 0, flipY ? h : 0);
+    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+  }
+  ctx.drawImage(source, (w - dw) / 2 - px, (h - dh) / 2 - py, dw, dh);
   ctx.restore();
+}
+
+// A linear gradient across a w × h box at an angle in degrees (180 = top to bottom).
+export function linearGradient(ctx, w, h, deg, stops) {
+  const angle = ((deg ?? 180) * Math.PI) / 180;
+  const dx = Math.sin(angle);
+  const dy = -Math.cos(angle);
+  const half = (Math.abs(w * dx) + Math.abs(h * dy)) / 2;
+  const gradient = ctx.createLinearGradient(w / 2 - dx * half, h / 2 - dy * half, w / 2 + dx * half, h / 2 + dy * half);
+  stops.forEach((color, index) => gradient.addColorStop(stops.length === 1 ? 0 : index / (stops.length - 1), color));
+  return gradient;
 }
 
 function wrapLines(ctx, text, maxWidth) {
@@ -158,34 +177,88 @@ function drawText(ctx, clip, w, h, canvasH, local) {
   ctx.letterSpacing = "0px";
 }
 
+// Outline shapes drawn from SVG path data in a 100 × 100 box. The shelf's
+// previews use the same data, so what you pick is what you get.
+const star = () => {
+  const points = [];
+  for (let i = 0; i < 10; i += 1) {
+    const radius = i % 2 ? 20 : 49;
+    const angle = (Math.PI * i) / 5 - Math.PI / 2;
+    points.push(`${(50 + radius * Math.cos(angle)).toFixed(1)} ${(53 + radius * Math.sin(angle)).toFixed(1)}`);
+  }
+  return `M${points.join(" L")} Z`;
+};
+
+export const SHAPE_PATHS = {
+  triangle: "M50 6 L96 92 L4 92 Z",
+  diamond: "M50 4 L96 50 L50 96 L4 50 Z",
+  hexagon: "M25 8 H75 L98 50 L75 92 H25 L2 50 Z",
+  star: star(),
+  heart: "M50 90 C10 60 2 38 12 22 C22 8 42 10 50 28 C58 10 78 8 88 22 C98 38 90 60 50 90 Z",
+  arrow: "M4 38 H58 V14 L96 50 L58 86 V62 H4 Z",
+  bubble: "M10 8 H90 Q96 8 96 14 V62 Q96 68 90 68 H42 L22 92 L26 68 H10 Q4 68 4 62 V14 Q4 8 10 8 Z",
+  cross: "M36 4 H64 V36 H96 V64 H64 V96 H36 V64 H4 V36 H36 Z",
+  burst: "M50 2 L60 22 L80 10 L78 34 L98 40 L82 56 L94 76 L72 74 L68 96 L50 82 L32 96 L28 74 L6 76 L18 56 L2 40 L22 34 L20 10 L40 22 Z",
+};
+
 function drawShape(ctx, clip, w, h, canvasH) {
   const min = Math.min(w, h);
-  if (clip.shape === "ellipse") {
+  const outline = SHAPE_PATHS[clip.shape];
+  let shape2d = null;
+  if (outline) {
+    shape2d = new Path2D(outline);
+    ctx.save();
+    ctx.scale(w / 100, h / 100);
+  } else if (clip.shape === "ellipse") {
     ctx.beginPath();
     ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
   } else {
     path(ctx, 0, 0, w, h, (clip.radius || 0) * min);
   }
+  const fill = (style) => {
+    ctx.fillStyle = style;
+    if (shape2d) ctx.fill(shape2d);
+    else ctx.fill();
+  };
   if (clip.grad) {
-    const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    gradient.addColorStop(0, clip.grad[0]);
-    gradient.addColorStop(1, clip.grad[1]);
-    ctx.fillStyle = gradient;
-    ctx.fill();
+    // The path was set up in unscaled units for plain shapes; paths use 100-unit space.
+    const box = shape2d ? [100, 100] : [w, h];
+    fill(linearGradient(ctx, box[0], box[1], clip.gradDeg ?? 180, clip.grad));
   } else if (clip.fill) {
-    ctx.fillStyle = clip.fill;
-    ctx.fill();
+    fill(clip.fill);
   }
   if (clip.stroke) {
-    ctx.lineWidth = Math.max(1, (clip.strokeW || 0.004) * canvasH);
+    const scale = shape2d ? (w + h) / 200 : 1;
+    ctx.lineWidth = Math.max(1, (clip.strokeW || 0.004) * canvasH) / scale;
+    ctx.lineJoin = "round";
     ctx.strokeStyle = clip.stroke;
-    ctx.stroke();
+    if (clip.dash) ctx.setLineDash([ctx.lineWidth * 3, ctx.lineWidth * 2]);
+    if (shape2d) ctx.stroke(shape2d);
+    else ctx.stroke();
+    ctx.setLineDash([]);
   }
+  if (shape2d) ctx.restore();
 }
 
 const filterCss = (id) => FILTERS.find((item) => item.id === id)?.css || "none";
 
+// The sliders under Adjust, as one CSS filter chain.
+export function adjustCss(adjust) {
+  if (!adjust) return "";
+  const parts = [];
+  if (adjust.brightness !== undefined && adjust.brightness !== 1) parts.push(`brightness(${adjust.brightness})`);
+  if (adjust.contrast !== undefined && adjust.contrast !== 1) parts.push(`contrast(${adjust.contrast})`);
+  if (adjust.saturate !== undefined && adjust.saturate !== 1) parts.push(`saturate(${adjust.saturate})`);
+  if (adjust.hue) parts.push(`hue-rotate(${adjust.hue}deg)`);
+  if (adjust.sepia) parts.push(`sepia(${adjust.sepia})`);
+  if (adjust.gray) parts.push(`grayscale(${adjust.gray})`);
+  if (adjust.invert) parts.push(`invert(${adjust.invert})`);
+  if (adjust.blur) parts.push(`blur(${adjust.blur}px)`);
+  return parts.join(" ");
+}
+
 function drawClip(ctx, clip, time, pool, W, H, poster) {
+  const canvasH = H;
   const local = time - clip.start;
   const tr = transitionState(clip, local);
   if (tr.alpha <= 0.002) return;
@@ -211,8 +284,16 @@ function drawClip(ctx, clip, time, pool, W, H, poster) {
   if (scale !== 1) ctx.scale(scale, scale);
   ctx.translate(-w / 2, -h / 2);
 
-  const css = [filterCss(clip.filter), tr.blur ? `blur(${tr.blur}px)` : ""].filter((v) => v && v !== "none");
+  const css = [filterCss(clip.filter), adjustCss(clip.adjust), tr.blur ? `blur(${tr.blur}px)` : ""].filter((v) => v && v !== "none");
   ctx.filter = css.length ? css.join(" ") : "none";
+  if (clip.blend && clip.blend !== "normal") ctx.globalCompositeOperation = clip.blend;
+  if (clip.shadow && clip.type !== "effect") {
+    const s = clip.shadow;
+    ctx.shadowColor = s.color || "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = (s.blur ?? 0.02) * canvasH;
+    ctx.shadowOffsetX = (s.x ?? 0) * canvasH;
+    ctx.shadowOffsetY = (s.y ?? 0.01) * canvasH;
+  }
 
   if (tr.wipe < 1) {
     ctx.beginPath();
@@ -237,7 +318,17 @@ function drawClip(ctx, clip, time, pool, W, H, poster) {
         fit: clip.fit,
         zoom: clip.kenburns ? 1 + 0.14 * Math.min(1, local / Math.max(0.1, clip.dur)) : 1,
         radius: (clip.radius || 0) * Math.min(w, h),
+        crop: clip.crop,
+        flipX: clip.flipX,
+        flipY: clip.flipY,
       });
+      if (clip.border) {
+        ctx.shadowColor = "transparent";
+        ctx.lineWidth = Math.max(1, (clip.border.w || 0.006) * canvasH);
+        ctx.strokeStyle = clip.border.color || "#ffffff";
+        path(ctx, 0, 0, w, h, (clip.radius || 0) * Math.min(w, h));
+        ctx.stroke();
+      }
     }
   } else if (clip.type === "text") {
     drawText(ctx, clip, w, h, H, local);
@@ -344,19 +435,26 @@ export function drawFrame(ctx, project, time, pool, { poster = false } = {}) {
   ctx.globalAlpha = 1;
   ctx.filter = "none";
   ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = project.bg || "#000000";
+  ctx.fillStyle = project.bgGrad ? linearGradient(ctx, W, H, project.bgGrad.deg, project.bgGrad.colors) : project.bg || "#000000";
   ctx.fillRect(0, 0, W, H);
 
   const active = (clip) => time >= clip.start - 1e-6 && time < clipEnd(clip) - 1e-6;
 
-  DRAW_ORDER.forEach((kind) => {
-    project.tracks.forEach((track) => {
-      if (track.kind !== kind || track.hidden) return;
-      track.clips.forEach((clip) => {
-        if (active(clip)) drawClip(ctx, clip, time, pool, W, H, poster);
+  if (isImageProject(project)) {
+    // Still designs stack every layer by its own order, not by track kind.
+    layersOf(project).forEach(({ clip, track }) => {
+      if (!track.hidden && active(clip)) drawClip(ctx, clip, time, pool, W, H, poster);
+    });
+  } else {
+    DRAW_ORDER.forEach((kind) => {
+      project.tracks.forEach((track) => {
+        if (track.kind !== kind || track.hidden) return;
+        track.clips.forEach((clip) => {
+          if (active(clip)) drawClip(ctx, clip, time, pool, W, H, poster);
+        });
       });
     });
-  });
+  }
 
   project.tracks.forEach((track) => {
     if (track.kind !== "effect" || track.hidden) return;
@@ -369,6 +467,26 @@ export function drawFrame(ctx, project, time, pool, { poster = false } = {}) {
 
 // The visible clips under a point (0..1 canvas coordinates), topmost first.
 export function hitTest(project, time, nx, ny) {
+  const inside = (clip) => {
+    // Rotated layers are tested in their own frame.
+    const cx = clip.x + clip.w / 2;
+    const cy = clip.y + clip.h / 2;
+    const rad = (-(clip.rot || 0) * Math.PI) / 180;
+    const aspect = project.w / project.h;
+    const dx = (nx - cx) * aspect;
+    const dy = ny - cy;
+    const rx = (dx * Math.cos(rad) - dy * Math.sin(rad)) / aspect;
+    const ry = dx * Math.sin(rad) + dy * Math.cos(rad);
+    return Math.abs(rx) <= clip.w / 2 && Math.abs(ry) <= clip.h / 2;
+  };
+
+  if (isImageProject(project)) {
+    return layersOf(project)
+      .filter(({ clip, track }) => !track.hidden && !track.locked && time >= clip.start && time < clipEnd(clip) && inside(clip))
+      .map(({ clip }) => clip)
+      .reverse();
+  }
+
   const hits = [];
   [...DRAW_ORDER].forEach((kind, order) => {
     project.tracks.forEach((track) => {

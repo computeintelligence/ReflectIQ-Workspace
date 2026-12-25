@@ -21,19 +21,19 @@ export const fileSlug = (value) =>
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function canvasFor(project) {
+function canvasFor(project, scale = 1) {
   const canvas = document.createElement("canvas");
-  canvas.width = project.w;
-  canvas.height = project.h;
+  canvas.width = Math.round(project.w * scale);
+  canvas.height = Math.round(project.h * scale);
   return canvas;
 }
 
 // A still of the frame under the playhead.
-export async function exportFrame(project, time, pool, type = "image/png") {
+export async function exportFrame(project, time, pool, type = "image/png", scale = 1) {
   // Footage needs to be parked on the frame before it can be drawn.
   pool.sync(project, time, false);
   await wait(250);
-  const canvas = canvasFor(project);
+  const canvas = canvasFor(project, scale);
   const ctx = canvas.getContext("2d");
   if (type === "image/jpeg") {
     ctx.fillStyle = "#000";

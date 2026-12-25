@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { loadStudioFonts } from "@/lib/studio/fonts";
 import { MediaPool } from "@/lib/studio/media";
 import { drawFrame } from "@/lib/studio/render";
 import { projectDuration } from "@/lib/studio/project";
@@ -26,7 +27,10 @@ export default function CanvasThumb({ project, width = 360, className }) {
       drawFrame(ctx, project, time, pool, { poster: true });
     }
     paint();
+    let alive = true;
+    loadStudioFonts().then(() => alive && paint());
     return () => {
+      alive = false;
       cancelAnimationFrame(frame);
       pool.onUpdate = null;
     };

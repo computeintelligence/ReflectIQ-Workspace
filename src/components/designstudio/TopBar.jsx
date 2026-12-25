@@ -18,7 +18,7 @@ function ago(date, now) {
   return `${Math.round(hours / 24)} days ago`;
 }
 
-export default function TopBar({ name, onName, save, panels, onPanels, onShare, onExport, busy }) {
+export default function TopBar({ name, onName, save, panels, onPanels, onShare, onExport, busy, still = false }) {
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -90,15 +90,34 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
             <ChevronDown className="h-3 w-3 opacity-70" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem onClick={() => onExport("video")}>
-              <Film className="mr-2 h-4 w-4" /> Video (full timeline)
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onExport("png")}>
-              <ImageIcon className="mr-2 h-4 w-4" /> Current frame · PNG
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onExport("jpg")}>
-              <ImageIcon className="mr-2 h-4 w-4" /> Current frame · JPG
-            </DropdownMenuItem>
+            {still ? (
+              <>
+                <DropdownMenuItem onClick={() => onExport("png")}>
+                  <ImageIcon className="mr-2 h-4 w-4" /> PNG · full size
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onExport("png2x")}>
+                  <ImageIcon className="mr-2 h-4 w-4" /> PNG · 2× resolution
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onExport("jpg")}>
+                  <ImageIcon className="mr-2 h-4 w-4" /> JPG · small file
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onExport("webp")}>
+                  <ImageIcon className="mr-2 h-4 w-4" /> WebP · web
+                </DropdownMenuItem>
+              </>
+            ) : (
+              <>
+                <DropdownMenuItem onClick={() => onExport("video")}>
+                  <Film className="mr-2 h-4 w-4" /> Video (full timeline)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onExport("png")}>
+                  <ImageIcon className="mr-2 h-4 w-4" /> Current frame · PNG
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onExport("jpg")}>
+                  <ImageIcon className="mr-2 h-4 w-4" /> Current frame · JPG
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
