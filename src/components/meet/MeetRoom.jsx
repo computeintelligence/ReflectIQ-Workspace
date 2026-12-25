@@ -7,11 +7,12 @@ import { useAuth } from "@/lib/AuthContext";
 import useMeetMedia from "@/hooks/useMeetMedia";
 import useMeetRecorder from "@/hooks/useMeetRecorder";
 import useMeetRoom from "@/hooks/useMeetRoom";
+import useMeetTranscriber from "@/hooks/useMeetTranscriber";
 import { meetingDateLabel } from "@/lib/meet";
 import MeetTile from "@/components/meet/MeetTile";
 import MeetControls from "@/components/meet/MeetControls";
 import ParticipantsPanel from "@/components/meet/ParticipantsPanel";
-import ChatPanel from "@/components/meet/ChatPanel";
+import TranscriberPanel from "@/components/meet/TranscriberPanel";
 
 // The meeting room: the stage, the faces, the controls and the two panels
 // beside them, in the reference's arrangement and ReflectIQ's colours.
@@ -31,6 +32,7 @@ export default function MeetRoom({ roomId }) {
     [name, media.cameraOn, media.micOn, handRaised]
   );
   const room = useMeetRoom({ roomId, presence });
+  const transcriber = useMeetTranscriber({ roomId, stream: media.stream });
 
   const others = room.participants
     .filter((person) => person.id !== room.selfId)
@@ -50,7 +52,10 @@ export default function MeetRoom({ roomId }) {
     }
   };
 
-  const leave = () => {
+  // Leaving is also the end of the notes: the last words are transcribed and the
+  // whole meeting is saved to Storage before the room closes.
+  const leave = async () => {
+    await Promise.race([transcriber.finish(), new Promise((resolve) => setTimeout(resolve, 8000))]);
     recorder.stop();
     media.stopShare();
     media.stream?.getTracks().forEach((track) => track.stop());
@@ -219,7 +224,7 @@ export default function MeetRoom({ roomId }) {
 
         <aside className="flex w-full shrink-0 flex-col gap-3 xl:min-h-0 xl:w-[312px] 2xl:w-[336px]">
           <ParticipantsPanel people={people} />
-          <ChatPanel messages={room.messages} onSend={room.send} />
+          <TranscriberPanel transcriber={transcriber} />
         </aside>
       </div>
     </div>

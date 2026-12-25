@@ -10,6 +10,11 @@ const CHAT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 // nothing to highlight.
 const JSON_MODEL = "@cf/openai/gpt-oss-120b";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+// Speech to text for the meeting transcriber. Whisper reads 99 languages, so a
+// call in any of them is transcribed, and a language hint keeps the notes in the
+// language the meeting is being written in.
+const TRANSCRIBE_MODEL = "@cf/openai/whisper-large-v3-turbo";
+const TRANSCRIBE_MAX_BYTES = 8 * 1024 * 1024;
 
 const SIZES = {
   "1:1": { width: 1024, height: 1024 },
@@ -141,6 +146,32 @@ export async function readStoredDocument(fileUri) {
 
   const bytes = new Uint8Array(await data.arrayBuffer());
   return documentToMarkdown({ bytes, name: path.split("/").pop(), mime: data.type || "" });
+}
+
+// One slice of a meeting's audio, read back as words. The caller has already
+// established who is signed in; the audio itself is never stored.
+export async function transcribeAudio({ bytes, language }) {
+  if (!bytes?.byteLength) return { text: "", language: language || "" };
+  if (bytes.byteLength > TRANSCRIBE_MAX_BYTES) throw new Error("That piece of audio is too long to transcribe.");
+
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  }
+
+  const payload = await aiFetch(`run/${TRANSCRIBE_MODEL}`, {
+    audio: btoa(binary),
+    task: "transcribe",
+    ...(language ? { language } : {}),
+    // Silence between sentences otherwise comes back as invented words.
+    vad_filter: true,
+  });
+
+  const result = payload?.result || {};
+  return {
+    text: String(result.text || "").trim(),
+    language: String(result.transcription_info?.language || language || ""),
+  };
 }
 
 // Flux returns the PNG as base64; it is stored in the public media bucket and
