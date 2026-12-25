@@ -13,7 +13,7 @@ import TopBar from "@/components/designstudio/TopBar";
 import useHistory from "@/components/designstudio/useHistory";
 import { useBrand } from "@/lib/studio/brand";
 import { downloadBlob, exportFrame, exportVideo, fileSlug } from "@/lib/studio/export";
-import { TEXT_PRESETS, effectById } from "@/lib/studio/library";
+import { FONTS, TEXT_PRESETS, effectById } from "@/lib/studio/library";
 import { loadStudioFonts } from "@/lib/studio/fonts";
 import { MediaPool, probeDuration } from "@/lib/studio/media";
 import {
@@ -41,7 +41,7 @@ import {
   updateTrack,
 } from "@/lib/studio/project";
 import { saveDesign } from "@/lib/studio/storage";
-import { canvasToBlob, inpaint, loadImage, recognizeText, removeBackground, splitPieces } from "@/lib/studio/cutout";
+import { canvasToBlob, inpaint, loadImage, recognizeText, removeBackground, splitPieces, warmUp } from "@/lib/studio/cutout";
 import { drawCover } from "@/lib/studio/render";
 import useReflectIQStudio from "@/hooks/useReflectIQStudio";
 
@@ -127,6 +127,11 @@ export default function Editor({ row, initialProject }) {
   const found = findClip(project, selectedId);
   selectedRef.current = selectedId;
   const selected = found ? { ...found.clip, locked: found.track.locked } : null;
+  // Fetch the cut-out model and text reader ahead of time once a picture is picked.
+  const pictureSelected = selected?.type === "image";
+  useEffect(() => {
+    if (pictureSelected) warmUp();
+  }, [pictureSelected]);
 
   // — Playback clock.
   useEffect(() => {
@@ -340,13 +345,10 @@ export default function Editor({ row, initialProject }) {
       const canvasSize = projectRef.current;
       setMagic("Preparing…");
       try {
-        const blob = await removeBackground(source.src, { onStatus: setMagic });
-        setMagic("Finding the objects…");
-        const cutImg = await loadImage(URL.createObjectURL(blob));
         const origImg = await loadImage(source.src);
         const boxW = Math.max(1, source.w * canvasSize.w);
         const boxH = Math.max(1, source.h * canvasSize.h);
-        const k = Math.min(1, 1600 / Math.max(boxW, boxH));
+        const k = Math.min(1, 1200 / Math.max(boxW, boxH));
         const cw = Math.max(1, Math.round(boxW * k));
         const ch = Math.max(1, Math.round(boxH * k));
         const frame = (img) => {
@@ -361,15 +363,18 @@ export default function Editor({ row, initialProject }) {
           });
           return surface;
         };
-        const surface = frame(cutImg);
         const base = frame(origImg);
-        setMagic("Reading the text…");
-        let lines = [];
-        try {
-          lines = await recognizeText(base);
-        } catch {
-          toast("Text couldn't be read this time — the objects and background were still extracted.");
-        }
+        setMagic("Finding objects and reading text…");
+        // The cut-out and the text reader work at the same time.
+        const [blob, lines0] = await Promise.all([
+          removeBackground(source.src, { onStatus: setMagic }),
+          recognizeText(base).catch(() => {
+            toast("Text couldn't be read this time — the objects and background were still extracted.");
+            return [];
+          }),
+        ]);
+        let lines = lines0;
+        const surface = frame(await loadImage(URL.createObjectURL(blob)));
         // The cut-out model counts lettering as part of the picture; take it
         // out of the objects so it only comes back as editable text.
         const sctx = surface.getContext("2d", { willReadFrequently: true });
@@ -381,7 +386,12 @@ export default function Editor({ row, initialProject }) {
         setMagic("Cleaning the background…");
         const clean = inpaint(base, surface, lines);
         setMagic("Saving the pieces…");
-        const baseUrl = await uploadBlob(await canvasToBlob(clean), "background.png");
+        const [baseUrl, ...urls] = await Promise.all([
+          canvasToBlob(clean).then((b) => uploadBlob(b, "background.png")),
+          ...pieces.map((piece, i) => canvasToBlob(piece.canvas).then((b) => uploadBlob(b, `extracted-${i + 1}.png`))),
+        ]);
+        await loadStudioFonts();
+        const meter = document.createElement("canvas").getContext("2d");
 
         const angle = ((source.rot || 0) * Math.PI) / 180;
         const centre = { x: (source.x + source.w / 2) * canvasSize.w, y: (source.y + source.h / 2) * canvasSize.h };
@@ -398,7 +408,7 @@ export default function Editor({ row, initialProject }) {
         const clips = [];
         for (let i = 0; i < pieces.length; i += 1) {
           const piece = pieces[i];
-          const url = await uploadBlob(await canvasToBlob(piece.canvas), `extracted-${i + 1}.png`);
+          const url = urls[i];
           clips.push(
             makeClip("image", {
               src: url,
@@ -417,7 +427,11 @@ export default function Editor({ row, initialProject }) {
         }
         lines.forEach((line) => {
           const box = place(line.x, line.y, line.w, line.h);
-          const px = Math.max(6, line.h * (boxH / ch) * 0.8);
+          // Size the lettering so it spans the same width the original did.
+          const realW = line.w * (boxW / cw);
+          meter.font = `${line.bold ? 700 : 500} 100px ${FONTS.sans.css}`;
+          const fitted = (100 * realW) / Math.max(1, meter.measureText(line.text).width);
+          const px = Math.max(6, Math.min(fitted, line.h * (boxH / ch) * 1.15));
           const padN = (px * 0.4) / canvasSize.w;
           clips.push(
             makeClip("text", {
@@ -425,10 +439,10 @@ export default function Editor({ row, initialProject }) {
               label: line.text.slice(0, 28),
               x: box.x - padN,
               y: box.y - box.h * 0.15,
-              w: box.w + padN * 2,
+              w: box.w * 1.12 + padN * 2,
               h: box.h * 1.3,
               rot: source.rot || 0,
-              style: { font: "sans", size: px / canvasSize.h, weight: 600, color: line.color, align: "left" },
+              style: { font: "sans", size: px / canvasSize.h, weight: line.bold ? 700 : 500, color: line.color, align: "left" },
               start: source.start,
               dur: source.dur,
             })

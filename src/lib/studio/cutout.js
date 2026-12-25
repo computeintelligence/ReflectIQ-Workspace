@@ -88,20 +88,78 @@ function colourKey(canvas) {
   return toBlob(canvas);
 }
 
-// Returns a PNG with the background made transparent.
+// The small model is about twice as quick; it uses the graphics chip when the
+// browser has one.
+const modelConfig = () => ({
+  model: "isnet_quint8",
+  device: typeof navigator !== "undefined" && navigator.gpu ? "gpu" : "cpu",
+  output: { format: "image/png" },
+});
+
+let libPromise = null;
+function loadModel() {
+  if (!libPromise) {
+    libPromise = import(/* @vite-ignore */ IMGLY).then(async (lib) => {
+      try {
+        await lib.preload?.(modelConfig());
+      } catch {
+        /* the first real run will fetch it instead */
+      }
+      return lib;
+    });
+    libPromise.catch(() => {
+      libPromise = null;
+    });
+  }
+  return libPromise;
+}
+
+let workerPromise = null;
+function ocrWorker() {
+  if (!workerPromise) {
+    workerPromise = import(/* @vite-ignore */ "https://esm.sh/tesseract.js@5.1.1").then((lib) => (lib.createWorker || lib.default?.createWorker)("eng"));
+    workerPromise.catch(() => {
+      workerPromise = null;
+    });
+  }
+  return workerPromise;
+}
+
+// Starts downloading the cut-out model and the text reader in the background,
+// so the first remove-background or extract doesn't wait for them.
+export function warmUp() {
+  loadModel().catch(() => {});
+  ocrWorker().catch(() => {});
+}
+
+// Returns a PNG with the background made transparent. The model looks at a
+// small copy; its outline is then applied to the full-size picture, so the
+// result is fast and keeps the original's detail.
 export async function removeBackground(src, { onStatus } = {}) {
   const img = await loadImage(src);
-  const canvas = rasterise(img);
-  const input = await toBlob(canvas);
+  const full = rasterise(img, 2000);
   try {
     onStatus?.("Loading the cut-out model…");
-    const lib = await import(/* @vite-ignore */ IMGLY);
+    const lib = await loadModel();
     const remove = lib.removeBackground || lib.default;
     onStatus?.("Cutting out the subject…");
-    return await remove(input, { output: { format: "image/png" } });
+    const input = await toBlob(rasterise(img, 1024));
+    let cutBlob;
+    try {
+      cutBlob = await remove(input, modelConfig());
+    } catch (error) {
+      if (modelConfig().device !== "gpu") throw error;
+      cutBlob = await remove(input, { ...modelConfig(), device: "cpu" });
+    }
+    const cut = await loadImage(URL.createObjectURL(cutBlob));
+    const ctx = full.getContext("2d");
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(cut, 0, 0, full.width, full.height);
+    return toBlob(full);
   } catch {
     onStatus?.("Cutting out the background…");
-    return colourKey(canvas);
+    return colourKey(rasterise(img, 2000));
   }
 }
 
@@ -216,15 +274,8 @@ export const canvasToBlob = toBlob;
 // Reads the words in a picture. Returns one entry per line of text with its
 // box (in canvas pixels) and the colour it is written in.
 export async function recognizeText(canvas) {
-  const lib = await import(/* @vite-ignore */ "https://esm.sh/tesseract.js@5.1.1");
-  const createWorker = lib.createWorker || lib.default?.createWorker;
-  const worker = await createWorker("eng");
-  let data;
-  try {
-    ({ data } = await worker.recognize(canvas));
-  } finally {
-    await worker.terminate();
-  }
+  const worker = await ocrWorker();
+  const { data } = await worker.recognize(canvas);
   const lines = data.lines || (data.blocks || []).flatMap((b) => (b.paragraphs || []).flatMap((p) => p.lines || []));
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const out = [];
@@ -261,12 +312,15 @@ export async function recognizeText(canvas) {
     // The background dominates the box, so the average is close to it.
     let max = 0;
     for (let i = 0; i < px.length; i += 4) max = Math.max(max, Math.hypot(px[i] - br, px[i + 1] - bg, px[i + 2] - bb));
+    let ink = 0;
+    for (let i = 0; i < px.length; i += 4) if (Math.hypot(px[i] - br, px[i + 1] - bg, px[i + 2] - bb) > max * 0.5) ink += 1;
+    const bold = ink / (px.length / 4) > 0.26;
     let r = 0;
     let g = 0;
     let b = 0;
     let c = 0;
     for (let i = 0; i < px.length; i += 4) {
-      if (Math.hypot(px[i] - br, px[i + 1] - bg, px[i + 2] - bb) > max * 0.7) {
+      if (Math.hypot(px[i] - br, px[i + 1] - bg, px[i + 2] - bb) > max * 0.9) {
         r += px[i];
         g += px[i + 1];
         b += px[i + 2];
@@ -275,7 +329,7 @@ export async function recognizeText(canvas) {
     }
     const hex = (v) => Math.round(v).toString(16).padStart(2, "0");
     const color = c ? `#${hex(r / c)}${hex(g / c)}${hex(b / c)}` : "#111111";
-    out.push({ text, x, y, w, h, color });
+    out.push({ text, x, y, w, h, color, bold });
   }
   return out;
 }
