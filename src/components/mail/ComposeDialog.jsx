@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import WritingTools from "@/components/mail/WritingTools";
 import { cn } from "@/lib/utils";
 
 const EMPTY = { to: "", cc: "", bcc: "", subject: "", body: "" };
@@ -63,6 +64,12 @@ export default function ComposeDialog({ open, onOpenChange, onSend, sending, acc
               className="mt-1 w-full resize-y rounded-xl border border-line bg-canvas/50 p-3 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
             />
           </label>
+
+          <WritingTools
+            value={form.body}
+            onChange={(next) => setForm((current) => ({ ...current, body: next }))}
+            disabled={sending}
+          />
 
           {error && <p className="text-[12px] font-medium text-destructive">{error}</p>}
 

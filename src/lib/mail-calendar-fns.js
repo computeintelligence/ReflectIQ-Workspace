@@ -9,6 +9,7 @@ import {
   listEvents,
   listMail,
   listMailAccounts,
+  mailAttachmentUrl,
   readMail,
   replyMail,
   sendMail,
@@ -59,6 +60,22 @@ export const readMailMessage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) =>
     readMail({ userId: context.user.id, toolkit: data.toolkit, messageId: data.messageId })
   );
+
+export const mailAttachmentUrlFn = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      toolkit: Toolkit,
+      messageId: MessageId,
+      attachmentId: z.string().min(1).max(1000),
+      fileName: z.string().max(300).default(""),
+    })
+  )
+  .handler(async ({ data, context }) => {
+    const url = await mailAttachmentUrl({ userId: context.user.id, ...data });
+    if (!url) throw new Error("That attachment couldn't be opened.");
+    return { url };
+  });
 
 export const sendMailMessage = createServerFn({ method: "POST" })
   .middleware([requireUser])

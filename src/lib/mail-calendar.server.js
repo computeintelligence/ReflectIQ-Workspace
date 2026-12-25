@@ -19,6 +19,7 @@ const MAIL_ACTIONS = {
   message: [/^GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID$/, /FETCH_MESSAGE_BY_MESSAGE_ID$/, /GET_(MESSAGE|EMAIL)$/],
   send: [/^GMAIL_SEND_EMAIL$/, /SEND_(EMAIL|MAIL|MESSAGE)$/],
   reply: [/^GMAIL_REPLY_TO_THREAD$/, /REPLY_TO_(THREAD|EMAIL|MESSAGE)$/, /REPLY$/],
+  attachment: [/^GMAIL_GET_ATTACHMENT$/, /GET_ATTACHMENT$/, /DOWNLOAD_ATTACHMENT$/, /FETCH_ATTACHMENT$/],
 };
 
 const CALENDAR_ACTIONS = {
@@ -105,6 +106,49 @@ function header(message, name) {
   return match?.value || "";
 }
 
+// A message part's body arrives base64url-encoded, the way Gmail's own API
+// carries it, so it is decoded before the page sees any of it.
+function decodeBody(value) {
+  const base64 = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!base64) return "";
+  try {
+    const binary = atob(base64);
+    return new TextDecoder("utf-8").decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+  } catch {
+    return "";
+  }
+}
+
+function walkParts(part, out = []) {
+  if (!part) return out;
+  out.push(part);
+  for (const child of part.parts || []) walkParts(child, out);
+  return out;
+}
+
+function partHeader(part, name) {
+  const entry = (part?.headers || []).find((header) => String(header?.name || "").toLowerCase() === name);
+  return String(entry?.value || "");
+}
+
+// The message exactly as it was written: its own HTML, the files it carries, and
+// the pictures pasted into it, which Gmail stores as attachments the HTML points
+// at by content id.
+function messageParts(payload) {
+  const parts = walkParts(payload);
+  const html = parts.find((part) => part.mimeType === "text/html" && part.body?.data);
+  const files = parts
+    .filter((part) => part.filename && part.body?.attachmentId)
+    .map((part) => ({
+      id: String(part.body.attachmentId),
+      filename: String(part.filename),
+      mime: String(part.mimeType || ""),
+      size: Number(part.body.size) || 0,
+      cid: partHeader(part, "content-id").replace(/^</, "").replace(/>$/, ""),
+    }));
+  return { html: html ? decodeBody(html.body.data) : "", files };
+}
+
 function normalizeMessage(message) {
   const labels = message?.labelIds || [];
   return {
@@ -145,6 +189,28 @@ export async function listMail({ userId, toolkit, query = "", pageToken = "", li
   };
 }
 
+// Where one attachment's bytes can be read from. The provider hands back a
+// short-lived link, so it is resolved when it is needed and never stored.
+export async function mailAttachmentUrl({ userId, toolkit, messageId, attachmentId, fileName = "" }) {
+  const tool = await actionTool(toolkit, MAIL_ACTIONS.attachment);
+  if (!tool) return "";
+
+  const args = {};
+  if (has(tool, "message_id")) args.message_id = messageId;
+  if (has(tool, "attachment_id")) args.attachment_id = attachmentId;
+  if (fileName && has(tool, "file_name")) args.file_name = fileName;
+  if (fileName && has(tool, "filename")) args.filename = fileName;
+
+  const data = await call({
+    userId,
+    toolkit,
+    patterns: MAIL_ACTIONS.attachment,
+    args,
+    failure: "That attachment couldn't be opened.",
+  });
+  return data?.file?.s3url || data?.file?.url || data?.s3url || data?.url || "";
+}
+
 export async function readMail({ userId, toolkit, messageId }) {
   const tool = await actionTool(toolkit, MAIL_ACTIONS.message);
   if (!tool) throw new Error("That app doesn't let ReflectIQ open a message.");
@@ -161,9 +227,31 @@ export async function readMail({ userId, toolkit, messageId }) {
     args,
     failure: "That message couldn't be opened.",
   });
+
+  const { html, files } = messageParts(data?.payload);
+  // A pasted picture has to be fetched before it can be drawn, so the few an
+  // ordinary message carries are resolved together; a signature logo that fails
+  // to come back simply stays out of the message instead of breaking it.
+  const pasted = files.filter((file) => file.cid && /^image\//i.test(file.mime)).slice(0, 8);
+  const images = (
+    await Promise.all(
+      pasted.map(async (file) => {
+        const url = await mailAttachmentUrl({ userId, toolkit, messageId, attachmentId: file.id, fileName: file.filename }).catch(
+          () => ""
+        );
+        return url ? { cid: file.cid, url } : null;
+      })
+    )
+  ).filter(Boolean);
+
   return {
     ...normalizeMessage(data || {}),
     body: String(data?.messageText || data?.body || data?.preview?.body || "").trim(),
+    html: String(html || "").trim(),
+    images,
+    attachments: files
+      .filter((file) => !file.cid || !/^image\//i.test(file.mime))
+      .map(({ id, filename, mime, size }) => ({ id, filename, mime, size })),
   };
 }
 

@@ -245,6 +245,7 @@ export default function MailApp({ connected }) {
               error={detailError}
               onReply={handleReply}
               sending={sendingReply}
+              toolkit={toolkit}
               onBack={() => {
                 setSelectedId("");
                 setDetail(null);
