@@ -89,7 +89,7 @@ export default function ArtifactCard({ artifact, onDismiss }) {
           folder: "My files",
           last_opened_at: new Date().toISOString(),
         });
-        setSaved({ to: "/sign", search: { file: record.id } });
+        setSaved({ to: "/sign/$fileId", params: { fileId: record.id } });
         toast.success("Saved to Storage");
         return;
       }

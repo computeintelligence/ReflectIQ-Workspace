@@ -202,7 +202,7 @@ export default function FormStudio({ file, save, shareUrl, responseCount }) {
           </div>
         </div>
 
-        <div className="flex h-11 items-center gap-1 overflow-x-auto px-3">
+        <div className="flex h-11 items-center gap-1 overflow-x-auto px-3 [scrollbar-width:none]">
           <div role="tablist" aria-label="Form studio" className="flex h-full">
             {TABS.map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("inline-flex items-center gap-1.5 border-b-2 px-3 text-[13px] font-semibold transition-colors", tab === id ? "border-brand-violet text-brand-violet" : "border-transparent text-ink-muted hover:text-ink")}>

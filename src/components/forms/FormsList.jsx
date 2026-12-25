@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { BarChart3, Copy, ExternalLink, Link2, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
+import { FILES_BUCKET, supabase } from "@/api/supabaseClient";
 import FormTemplateThumb from "@/components/forms/FormTemplateThumb";
 import { isLayout } from "@/components/forms/form-schema";
 import { formStatus } from "@/lib/forms/form-logic";
@@ -70,7 +71,11 @@ export default function FormsList({ forms, stats, setForms }) {
   const remove = async (form) => {
     setRemoving(null);
     try {
+      // The database removes the answers with the form; their files go here.
+      const folder = `${form.user_id}/form-uploads/${form.id}`;
+      const { data: sent } = await supabase.storage.from(FILES_BUCKET).list(folder, { limit: 1000 });
       await backend.entities.DocFile.delete(form.id);
+      if (sent?.length) await supabase.storage.from(FILES_BUCKET).remove(sent.map((file) => `${folder}/${file.name}`));
       setForms((now) => now.filter((item) => item.id !== form.id));
       toast.success("Form deleted");
     } catch {
@@ -147,7 +152,7 @@ export default function FormsList({ forms, stats, setForms }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{removing?.title}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              Its link stops working{removing?.stat.count ? ` and you lose access to its ${removing.stat.count} ${removing.stat.count === 1 ? "answer" : "answers"}` : ""}. This can't be undone.
+              Its link stops working{removing?.stat.count ? ` and its ${removing.stat.count} ${removing.stat.count === 1 ? "answer is" : "answers are"} deleted` : ""}. This can't be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

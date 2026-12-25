@@ -43,7 +43,7 @@ export function docPath(file) {
   if (file.kind === "sheet") return `/sheets/${file.id}`;
   if (file.kind === "slides") return `/slides/${file.id}`;
   if (file.kind === "form") return `/forms/${file.id}`;
-  if (file.kind === "pdf") return `/sign?file=${file.id}`;
+  if (file.kind === "pdf") return `/sign/${file.id}`;
   return "/storage";
 }
 
