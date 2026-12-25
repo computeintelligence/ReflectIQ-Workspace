@@ -352,11 +352,30 @@ export default function Editor({ row, initialProject }) {
           flipY: source.flipY,
         });
         const pieces = splitPieces(surface);
+        // What is left of the picture once the objects are lifted out.
+        const base = document.createElement("canvas");
+        base.width = cw;
+        base.height = ch;
+        const bctx = base.getContext("2d");
+        const origImg = await loadImage(source.src);
+        drawCover(bctx, origImg, origImg.naturalWidth, origImg.naturalHeight, cw, ch, {
+          fit: source.fit,
+          crop: source.crop,
+          flipX: source.flipX,
+          flipY: source.flipY,
+        });
+        bctx.globalCompositeOperation = "destination-out";
+        const grow = Math.max(1, Math.round(Math.max(cw, ch) / 400));
+        for (let a = 0; a < 8; a += 1) {
+          bctx.drawImage(surface, Math.cos((a * Math.PI) / 4) * grow, Math.sin((a * Math.PI) / 4) * grow);
+        }
+        bctx.drawImage(surface, 0, 0);
         if (!pieces.length) {
           toast.error("We couldn't find anything to extract in that picture.");
           return;
         }
         setMagic("Saving the pieces…");
+        const baseUrl = await uploadBlob(await canvasToBlob(base), "remaining-background.png");
         const angle = ((source.rot || 0) * Math.PI) / 180;
         const centre = { x: (source.x + source.w / 2) * canvasSize.w, y: (source.y + source.h / 2) * canvasSize.h };
         const clips = [];
@@ -394,7 +413,7 @@ export default function Editor({ row, initialProject }) {
               ? addLayer(acc, clip)
               : addClip(acc, clip, { kind: "overlay", at: clip.start });
             return result.project || result;
-          }, p)
+          }, updateClip(p, id, { src: baseUrl, thumb: baseUrl, crop: null, flipX: false, flipY: false, fit: "contain", label: `${source.label || "Picture"} (background)` }))
         );
         setSelectedId(clips[0].id);
         toast.success(`${clips.length} ${clips.length === 1 ? "object" : "objects"} extracted — drag them anywhere`);
