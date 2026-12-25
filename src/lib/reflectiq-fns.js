@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { connectedAppContext } from "@/lib/composio-assistant.server";
 
 // ReflectIQ: one assistant shared by every studio. It reads the studio's own
 // context, answers in plain language, and — only when the studio can take it —
@@ -170,6 +171,12 @@ export const askReflectIQ = createServerFn({ method: "POST" })
     const format = INSERT_FORMAT[data.studio];
     const storage = await storageContext(context);
     const attachments = await attachmentContext(data.attachments, context);
+    // The apps this person has connected. Their tools run as that person, and a
+    // Composio failure never stops the assistant from answering.
+    const apps = await connectedAppContext({ userId: context.user.id, message: data.message }).catch(() => ({
+      apps: [],
+      digest: "",
+    }));
 
     const conversation = data.history
       .map((turn) => `${turn.role === "user" ? "User" : "You"}: ${turn.text}`)
@@ -200,6 +207,12 @@ ${styling}
 Never invent facts about the user's files that the context does not support.
 
 ${storage ? `Their Storage already holds these files. Read them and build on them rather than asking the person to repeat anything:\n${storage}\n` : ""}
+${
+  apps.apps.length
+    ? `They have connected these apps to their workspace: ${apps.apps.join(", ")}. When a question is about one of them, answer from the live data below and name the app it came from. Never invent anything from a connected app: if there is no live data for it, say the app returned nothing rather than guessing.\n`
+    : ""
+}
+${apps.digest ? `Live data read from their connected apps just now:\n${apps.digest}\n` : ""}
 Use what you find in their Storage and in any attached file first: ask a question only when something essential is still missing, and then only one short question in "reply", leaving "insert" empty.
 
 ${

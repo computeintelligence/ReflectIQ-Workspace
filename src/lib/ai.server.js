@@ -80,6 +80,21 @@ export async function invokeLLM({ prompt, response_json_schema, system }) {
   }
 }
 
+/**
+ * One turn of a tool-using conversation. The model either answers in words or
+ * asks for tools to be run; the caller executes them and calls this again with
+ * the results, which is how the assistant reaches a person's connected apps.
+ */
+export async function chatWithTools({ messages, tools }) {
+  const payload = await aiFetch("v1/chat/completions", {
+    model: CHAT_MODEL,
+    messages,
+    tools,
+    max_tokens: 2048,
+  });
+  return payload?.choices?.[0]?.message || null;
+}
+
 // A PDF or Word file carries no readable words without a parser, so an uploaded
 // document is turned into Markdown by Workers AI before any model reads it. The
 // conversion runs here, on the stored bytes: the file itself stays private.

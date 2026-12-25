@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, Loader2, Plug, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { listComposioApps, listComposioConnections, startComposioConnection } from "@/lib/composio-fns";
-import ToolRunner from "@/components/integrations/ToolRunner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -92,11 +91,9 @@ function IntegrationsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Integrations</h1>
         <p className="mt-1.5 text-sm text-ink-muted">
-          Connect the apps you already use, then let ReflectIQ read and act on them for you.
+          Connect the apps you already use. ReflectIQ can then read them for you whenever you ask.
         </p>
       </div>
-
-      <ToolRunner connections={connections} />
 
       <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

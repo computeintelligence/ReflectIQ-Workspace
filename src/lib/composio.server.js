@@ -90,6 +90,7 @@ export async function listTools(toolkitSlug) {
     name: tool.name || tool.slug,
     description: tool.description || "",
     version: tool.version || "",
+    tags: tool.tags || [],
     inputParameters: tool.input_parameters || { type: "object", properties: {} },
   }));
 }
