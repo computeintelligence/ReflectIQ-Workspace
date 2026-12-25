@@ -211,8 +211,8 @@ export async function deleteCustomToolkit({ slug }) {
   return { success: true };
 }
 
-export async function listTools(toolkitSlug) {
-  const page = await composio("/tools", { query: { toolkit_slug: toolkitSlug, limit: 100 } });
+export async function listTools(toolkitSlug, { search = "", limit = 100 } = {}) {
+  const page = await composio("/tools", { query: { toolkit_slug: toolkitSlug, search, limit } });
   return (page?.items || []).map((tool) => ({
     slug: tool.slug,
     name: tool.name || tool.slug,
@@ -221,6 +221,19 @@ export async function listTools(toolkitSlug) {
     tags: tool.tags || [],
     inputParameters: tool.input_parameters || { type: "object", properties: {} },
   }));
+}
+
+// One tool by name, with the app it belongs to and the settings it takes.
+export async function getTool(slug) {
+  const tool = await composio(`/tools/${slug}`);
+  return {
+    slug: tool.slug,
+    name: tool.name || tool.slug,
+    toolkit: tool.toolkit?.slug || "",
+    version: tool.version || "",
+    tags: tool.tags || [],
+    inputParameters: tool.input_parameters || { type: "object", properties: {} },
+  };
 }
 
 // One real call against the provider. Composio uses the user's connected account
@@ -235,5 +248,6 @@ export async function runTool({ userId, toolSlug, version, args }) {
     successful: payload?.successful !== false,
     data: payload?.data ?? null,
     logId: payload?.log_id || "",
+    error: payload?.error ? String(payload.error?.message || payload.error) : "",
   };
 }

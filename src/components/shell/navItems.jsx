@@ -16,6 +16,7 @@ import {
   Table2,
   UserRound,
   Video,
+  Workflow,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export const NAV_SECTIONS = [
       { to: "/calendar", tone: "#0d9d94", label: "Calendar", icon: CalendarDays },
       { to: "/design", tone: "#d6409f", label: "Design Studio", icon: Palette },
       { to: "/storage", tone: "#c98a0b", label: "Storage", icon: FolderOpen },
+      { to: "/automations", tone: "#0d9d94", label: "Automations", icon: Workflow },
       { to: "/integrations", tone: "#7c5cf0", label: "Integrations", icon: Plug },
       { to: "/convert", tone: "#0891b2", label: "Converter", icon: ArrowLeftRight },
       { to: "/sign", tone: "#e0475b", label: "Fill & Sign", icon: PenTool },
