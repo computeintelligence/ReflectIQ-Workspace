@@ -19,7 +19,7 @@ export default function FormTemplateThumb({ template }) {
   const look = lookOf(template.schema);
   const fields = template.schema.components.filter((field) => !isLayout(field)).slice(0, 3);
   return (
-    <span className="flex h-36 w-full items-start justify-center overflow-hidden rounded-xl px-4 pt-4" style={{ background: template.schema.settings?.backdrop ? look.backdrop : look.accent.soft }}>
+    <span className="flex h-36 w-full min-w-0 items-start justify-center overflow-hidden rounded-xl px-4 pt-4" style={{ background: template.schema.settings?.backdrop ? look.backdrop : look.accent.soft }}>
       <span className="block w-full max-w-[150px] overflow-hidden rounded-t-lg bg-white shadow-[0_6px_20px_-8px_rgba(15,23,42,0.35)] transition-transform duration-200 group-hover:-translate-y-0.5">
         <span className="block h-1.5" style={{ backgroundColor: look.accent.value }} />
         <span className="block space-y-2 p-2.5">

@@ -30,7 +30,7 @@ export default function MailHeader({
         >
           <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
         </Link>
-        <BrandLogo size={24} />
+        <BrandLogo size={24} className="hidden sm:inline-flex" />
         <span className="text-[15px] font-bold tracking-tight text-ink">Mail</span>
 
         <div className="ml-auto flex items-center gap-1.5">
@@ -73,10 +73,11 @@ export default function MailHeader({
           <button
             type="button"
             onClick={onCompose}
-            className="btn-brand inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold"
+            aria-label="Compose a new message"
+            className="btn-brand inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold sm:px-3"
           >
             <PenLine className="h-4 w-4" aria-hidden="true" />
-            Compose
+            <span className="hidden sm:inline">Compose</span>
           </button>
         </div>
       </div>

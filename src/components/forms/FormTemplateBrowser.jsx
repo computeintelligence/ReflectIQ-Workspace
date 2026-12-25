@@ -24,8 +24,8 @@ export default function FormTemplateBrowser({ onOpen, busy }) {
           ))}
         </div>
       </div>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {shown.map((template) => <li key={template.id}><FormTemplateCard template={template} onSelect={onOpen} disabled={busy} /></li>)}
+      <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 lg:grid-cols-4">
+        {shown.map((template) => <li key={template.id} className="min-w-0"><FormTemplateCard template={template} onSelect={onOpen} disabled={busy} /></li>)}
       </ul>
       {matching.length > shown.length && (
         <button type="button" onClick={() => setAll(true)} className="text-[13px] font-semibold text-brand-violet hover:underline">Show all {matching.length} templates</button>

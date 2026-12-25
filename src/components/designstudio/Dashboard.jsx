@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { ChevronDown, Film, ImageIcon, Loader2, MoreHorizontal, Music2, Pause, Play, Plus, Search, Trash2 } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, ChevronDown, Film, ImageIcon, Loader2, MoreHorizontal, Music2, Pause, Play, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import CanvasThumb from "@/components/designstudio/CanvasThumb";
-import StudioRail from "@/components/designstudio/StudioRail";
+import StudioRail, { RAIL_ITEMS } from "@/components/designstudio/StudioRail";
 import { PillButton, inputClass } from "@/components/designstudio/ui";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useBrand } from "@/lib/studio/brand";
@@ -279,18 +279,42 @@ export default function Dashboard({ tab }) {
   const grid = "grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 xl:grid-cols-4";
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#f1f1f3] text-[#141418]">
-      <StudioRail active={tab} />
-      <main className="min-w-0 flex-1 py-2 pr-2">
+    <div className="flex h-[100svh] w-full overflow-hidden bg-[#f1f1f3] text-[#141418]">
+      <StudioRail active={tab} className="hidden md:flex" />
+      <main className="min-w-0 flex-1 p-2 md:py-2 md:pl-0 md:pr-2">
         <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e8e8eb] bg-white">
-          <header className="flex shrink-0 items-center gap-3 border-b border-[#eeeef0] px-6 py-4">
+          {/* On a phone the rail becomes a strip of tabs above the page. */}
+          <nav aria-label="Design studio" className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#eeeef0] px-2 py-1.5 [scrollbar-width:none] md:hidden">
+            <Link
+              to="/home"
+              aria-label="Back to the workspace"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[#6f6f78]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            {RAIL_ITEMS.map((item) => (
+              <Link
+                key={item.id}
+                to="/design"
+                search={{ tab: item.id }}
+                aria-current={tab === item.id ? "page" : undefined}
+                className={cn(
+                  "shrink-0 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium",
+                  tab === item.id ? "bg-[#f1f1f3] text-[#141418]" : "text-[#6f6f78]"
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-[#eeeef0] px-4 py-3 sm:px-6 sm:py-4">
             <h1 className="text-[18px] font-semibold tracking-tight">{TITLES[tab]}</h1>
-            <label className="ml-auto flex w-[min(320px,34vw)] items-center gap-2 rounded-xl border border-[#e8e8eb] bg-white px-3 py-2 text-[#8a8a93] focus-within:border-[#141418]">
+            <label className="ml-auto hidden w-[min(320px,34vw)] items-center gap-2 rounded-xl border border-[#e8e8eb] bg-white px-3 py-2 text-[#8a8a93] focus-within:border-[#141418] md:flex">
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search designs and templates" aria-label="Search" className="min-w-0 flex-1 bg-transparent text-[12.5px] text-[#141418] outline-none placeholder:text-[#a0a0a8]" />
             </label>
             <DropdownMenu>
-              <DropdownMenuTrigger disabled={starting} className="flex h-9 items-center gap-1.5 rounded-xl bg-[#141418] px-4 text-[12.5px] font-semibold text-white hover:bg-[#2a2a30] disabled:opacity-60">
+              <DropdownMenuTrigger disabled={starting} className="ml-auto flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#141418] px-3 text-[12.5px] font-semibold text-white hover:bg-[#2a2a30] disabled:opacity-60 md:ml-0 md:px-4">
                 {starting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} New design
                 <ChevronDown className="h-3 w-3 opacity-70" />
               </DropdownMenuTrigger>
@@ -318,14 +342,14 @@ export default function Dashboard({ tab }) {
             </DropdownMenu>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
             {error && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-[13px] text-red-700">{error}</p>}
 
             {tab === "home" && (
               <div className="space-y-9">
-                <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#16161b] via-[#25212f] to-[#3b2a5a] p-7 text-white">
+                <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#16161b] via-[#25212f] to-[#3b2a5a] p-5 text-white sm:p-7">
                   <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/60">Design Studio</p>
-                  <h2 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight">What will you create today?</h2>
+                  <h2 className="mt-2 text-[24px] font-semibold leading-tight tracking-tight sm:text-[28px]">What will you create today?</h2>
                   <p className="mt-1.5 max-w-xl text-[13.5px] text-white/70">Edit videos on a real timeline, design images and posters, or let AI build a first draft from a description.</p>
                   <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50">Design an image</p>
                   <div className="mt-2 flex flex-wrap gap-2.5">
