@@ -110,6 +110,37 @@ const MARKS = {
       </>
     ),
   },
+  email: {
+    from: "hsl(210 88% 56%)",
+    to: "hsl(232 76% 44%)",
+    glyph: (
+      <>
+        <rect x="6.5" y="9.5" width="19" height="13" rx="2.6" fill="#fff" />
+        <path
+          d="M8.2 11.6l7.8 5.5 7.8-5.5"
+          stroke="hsl(220 78% 56%)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      </>
+    ),
+  },
+  calendar: {
+    from: "hsl(174 66% 44%)",
+    to: "hsl(188 82% 30%)",
+    glyph: (
+      <>
+        <rect x="7.5" y="8.5" width="17" height="16" rx="2.6" fill="#fff" />
+        <path d="M7.5 13h17" stroke="hsl(180 60% 58%)" strokeWidth="1.6" />
+        <path d="M12 6.6v3M20 6.6v3" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" />
+        <circle cx="12.6" cy="17.2" r="1.2" fill="hsl(180 60% 52%)" />
+        <circle cx="16.6" cy="17.2" r="1.2" fill="hsl(180 60% 68%)" />
+        <circle cx="20.6" cy="17.2" r="1.2" fill="hsl(180 60% 80%)" />
+      </>
+    ),
+  },
   sign: {
     from: "hsl(352 74% 58%)",
     to: "hsl(342 66% 44%)",

@@ -66,10 +66,19 @@ export const listComposioConnectedApps = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => listConnectedApps(context.user.id));
 
+// `returnTo` is where the provider sends the person back once they finish: the
+// page they started from, so the Email and Calendar pages get their own return.
 export const startComposioConnection = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ toolkitSlug: ToolkitSlug }))
-  .handler(async ({ data, context }) => startConnection({ userId: context.user.id, toolkitSlug: data.toolkitSlug }));
+  .validator(
+    z.object({
+      toolkitSlug: ToolkitSlug,
+      returnTo: z.string().max(60).regex(/^\/[a-zA-Z0-9/-]*$/).default("/integrations"),
+    })
+  )
+  .handler(async ({ data, context }) =>
+    startConnection({ userId: context.user.id, toolkitSlug: data.toolkitSlug, returnTo: data.returnTo })
+  );
 
 export const disconnectComposioApp = createServerFn({ method: "POST" })
   .middleware([requireUser])

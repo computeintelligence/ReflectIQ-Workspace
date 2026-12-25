@@ -158,7 +158,7 @@ async function authConfigFor(toolkitSlug) {
 // The page that the person authorizes the app on. Composio runs the provider's
 // sign-in itself, so the app never builds an OAuth flow or sees a token. The
 // callback brings them back to this app's integrations page when they are done.
-export async function startConnection({ userId, toolkitSlug }) {
+export async function startConnection({ userId, toolkitSlug, returnTo = "/integrations" }) {
   const config = await authConfigFor(toolkitSlug);
   const link = await composio("/connected_accounts/link", {
     method: "POST",
@@ -166,7 +166,7 @@ export async function startConnection({ userId, toolkitSlug }) {
       toolkit_slug: toolkitSlug,
       user_id: userId,
       auth_config_id: config.id,
-      callback_url: callbackUrl(`/integrations?connected=${encodeURIComponent(toolkitSlug)}`),
+      callback_url: callbackUrl(`${returnTo}?connected=${encodeURIComponent(toolkitSlug)}`),
     },
   });
   return { redirectUrl: link.redirect_url, connectedAccountId: link.connected_account_id };

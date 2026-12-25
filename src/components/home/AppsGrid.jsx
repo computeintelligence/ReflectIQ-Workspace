@@ -38,6 +38,8 @@ const APPS = [
     unit: "forms",
   },
   { to: "/meet", app: "meet", label: "Meet", blurb: "Calls with screen sharing" },
+  { to: "/email", app: "email", label: "Email", blurb: "Your inbox, without the tab hopping" },
+  { to: "/calendar", app: "calendar", label: "Calendar", blurb: "Your month, planned in one place" },
   {
     to: "/design",
     app: "design",
