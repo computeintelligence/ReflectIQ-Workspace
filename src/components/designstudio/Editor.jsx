@@ -780,6 +780,7 @@ export default function Editor({ row, initialProject }) {
     importFile,
     removeBg,
     extractObjects,
+    magic,
     addText,
     addCaption,
     addShape,

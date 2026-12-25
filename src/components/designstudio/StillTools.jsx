@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Eye, EyeOff, FlipHorizontal2, FlipVertical2, Lock, LockOpen, RotateCw } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Eye, EyeOff, FlipHorizontal2, FlipVertical2, Lock, LockOpen, Eraser, Loader2, RotateCw, ScanSearch } from "lucide-react";
 import { Check, Color, Pick, Row, Section } from "@/components/designstudio/inspector-parts";
 import { IconButton, PillButton, Range, inputClass } from "@/components/designstudio/ui";
 import { BACKGROUNDS, BLENDS, FILTERS } from "@/lib/studio/library";
@@ -103,6 +103,19 @@ export function StillTools({ project, clip, brand, onPatch, onMark, actions }) {
 
   return (
     <>
+      {isPicture && (
+        <Section title="Cut-out">
+          <div className="grid grid-cols-2 gap-1.5">
+            <PillButton onClick={() => actions.removeBg(clip.id)} disabled={Boolean(actions.magic)} className="h-9 gap-1.5 px-2">
+              {actions.magic ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eraser className="h-3.5 w-3.5" />} Remove bg
+            </PillButton>
+            <PillButton onClick={() => actions.extractObjects(clip.id)} disabled={Boolean(actions.magic)} className="h-9 gap-1.5 px-2">
+              <ScanSearch className="h-3.5 w-3.5" /> Extract
+            </PillButton>
+          </div>
+          {actions.magic && <p role="status" className="text-[11px] text-[#5a3de0]">{actions.magic}</p>}
+        </Section>
+      )}
       <Section title="Layer">
         <div className="flex flex-wrap items-center gap-1.5">
           <IconButton label="Bring to front" onClick={() => actions.reorder(clip.id, "front")}>
