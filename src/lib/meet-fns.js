@@ -35,7 +35,7 @@ const SaveInput = z.object({
   startedAt: z.string().max(40),
   endedAt: z.string().max(40),
   lines: z
-    .array(z.object({ at: z.string().max(40), text: z.string().max(2000) }))
+    .array(z.object({ at: z.string().max(40), text: z.string().max(2000), author: z.string().max(80).default("") }))
     .min(1)
     .max(600),
 });

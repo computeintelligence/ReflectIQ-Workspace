@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Mic, MicOff, Video, VideoOff } from "lucide-react";
-import { cn } from "@/lib/utils";
+import MeetTile from "@/components/meet/MeetTile";
 
 function initialsFor(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2);
@@ -9,13 +9,13 @@ function initialsFor(name) {
 }
 
 // Who is in the call, and whether each of them is on camera and unmuted. The
-// list is the room's real presence, so it grows when someone joins the link.
-export default function ParticipantsPanel({ people }) {
+// other people's cameras sit here, beside the stage, so the speaker stays large.
+export default function ParticipantsPanel({ people, others = [], onPin, onInvite }) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? people : people.slice(0, 5);
 
   return (
-    <section className="flex flex-col rounded-2xl border border-line bg-surface shadow-soft">
+    <section className="flex shrink-0 flex-col rounded-2xl border border-line bg-surface shadow-soft">
       <header className="flex items-center justify-between gap-2 px-3.5 pb-2 pt-3">
         <h2 className="text-[13px] font-semibold text-ink">Participant ({people.length})</h2>
         {people.length > 5 ? (
@@ -28,6 +28,33 @@ export default function ParticipantsPanel({ people }) {
           </button>
         ) : null}
       </header>
+
+      {others.length ? (
+        <div className="grid grid-cols-2 gap-2 px-2 pb-2.5">
+          {others.map((person) => (
+            <button
+              key={person.id}
+              type="button"
+              onClick={() => onPin?.(person.id)}
+              className="text-left"
+              aria-label={`Show ${person.name} on the stage`}
+            >
+              <MeetTile person={person} />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="px-3.5 pb-2.5 text-[11.5px] leading-relaxed text-ink-muted">
+          Nobody else yet.{" "}
+          <button
+            type="button"
+            onClick={onInvite}
+            className="font-semibold text-brand-violet transition-colors hover:text-brand-blue"
+          >
+            Copy the invite link
+          </button>
+        </p>
+      )}
 
       <ul className="space-y-0.5 px-1.5 pb-2">
         {visible.map((person) => (

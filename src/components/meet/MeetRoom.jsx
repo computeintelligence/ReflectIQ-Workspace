@@ -32,7 +32,13 @@ export default function MeetRoom({ roomId }) {
     [name, media.cameraOn, media.micOn, handRaised]
   );
   const room = useMeetRoom({ roomId, presence });
-  const transcriber = useMeetTranscriber({ roomId, stream: media.stream });
+  const transcriber = useMeetTranscriber({
+    roomId,
+    stream: media.stream,
+    author: name,
+    remoteLines: room.speech,
+    onLine: room.shareLine,
+  });
 
   const others = room.participants
     .filter((person) => person.id !== room.selfId)
@@ -63,7 +69,7 @@ export default function MeetRoom({ roomId }) {
   };
 
   return (
-    <div className="flex min-h-[100svh] flex-col gap-3 p-3 md:p-4 xl:h-[100svh] xl:min-h-0 xl:overflow-hidden">
+    <div className="flex min-h-[100svh] flex-col gap-3 p-3 md:h-[100svh] md:min-h-0 md:overflow-hidden md:p-4">
       <header className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 shadow-soft">
         <Link
           to="/meet"
@@ -119,9 +125,9 @@ export default function MeetRoom({ roomId }) {
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 xl:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row">
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="relative flex min-h-[260px] flex-1 flex-col">
+          <div className="relative flex min-h-[320px] flex-1 flex-col sm:min-h-[440px]">
             <MeetTile
               person={onStage}
               stream={onStage.self ? media.stream : null}
@@ -156,33 +162,6 @@ export default function MeetRoom({ roomId }) {
               <p className="absolute left-1/2 top-3 w-[80%] -translate-x-1/2 rounded-lg bg-black/60 px-2.5 py-1.5 text-center text-[10.5px] leading-snug text-white/85 backdrop-blur">
                 {media.error}
               </p>
-            ) : null}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-            {others.map((person) => (
-              <button
-                key={person.id}
-                type="button"
-                onClick={() => setPinnedId(person.id)}
-                className="text-left"
-                aria-label={`Show ${person.name} on the stage`}
-              >
-                <MeetTile person={person} />
-              </button>
-            ))}
-
-            {others.length === 0 ? (
-              <div className="flex aspect-video flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line bg-canvas/50 px-2 text-center">
-                <p className="text-[11px] font-semibold text-ink">Nobody else yet</p>
-                <button
-                  type="button"
-                  onClick={copyInvite}
-                  className="text-[10.5px] font-semibold text-brand-violet transition-colors hover:text-brand-blue"
-                >
-                  Copy the invite link
-                </button>
-              </div>
             ) : null}
           </div>
 
@@ -222,8 +201,8 @@ export default function MeetRoom({ roomId }) {
           </div>
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col gap-3 xl:min-h-0 xl:w-[312px] 2xl:w-[336px]">
-          <ParticipantsPanel people={people} />
+        <aside className="flex w-full shrink-0 flex-col gap-3 md:min-h-0 md:w-[240px] md:overflow-y-auto lg:w-[280px] xl:w-[312px] 2xl:w-[336px]">
+          <ParticipantsPanel people={people} others={others} onPin={setPinnedId} onInvite={copyInvite} />
           <TranscriberPanel transcriber={transcriber} />
         </aside>
       </div>

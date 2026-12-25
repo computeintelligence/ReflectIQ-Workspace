@@ -1,5 +1,6 @@
 import { requireServerEnv } from "@/lib/env.server";
 import { getServiceClient } from "@/lib/supabase-admin.server";
+import { languageLabel } from "@/lib/meet";
 
 // Cloudflare Workers AI is the app's AI provider. Everything here runs on the
 // server: the account id and token never reach the browser, and each call is
@@ -150,8 +151,14 @@ export async function readStoredDocument(fileUri) {
 
 // One slice of a meeting's audio, read back as words. The caller has already
 // established who is signed in; the audio itself is never stored.
+//
+// The spoken language is detected from the audio rather than assumed, so a call
+// held in several languages is understood whatever the notes language is. When
+// what was said isn't in the language the notes are kept in, it is translated
+// into it — English when English is chosen, and the same for every language.
 export async function transcribeAudio({ bytes, language }) {
-  if (!bytes?.byteLength) return { text: "", language: language || "" };
+  const target = String(language || "").toLowerCase();
+  if (!bytes?.byteLength) return { text: "", language: target, translated: false };
   if (bytes.byteLength > TRANSCRIBE_MAX_BYTES) throw new Error("That piece of audio is too long to transcribe.");
 
   let binary = "";
@@ -162,15 +169,26 @@ export async function transcribeAudio({ bytes, language }) {
   const payload = await aiFetch(`run/${TRANSCRIBE_MODEL}`, {
     audio: btoa(binary),
     task: "transcribe",
-    ...(language ? { language } : {}),
     // Silence between sentences otherwise comes back as invented words.
     vad_filter: true,
   });
 
   const result = payload?.result || {};
+  const text = String(result.text || "").trim();
+  const spoken = String(result.transcription_info?.language || "").toLowerCase();
+  const sameLanguage = !target || !spoken || spoken.split("-")[0] === target.split("-")[0];
+  if (!text || sameLanguage) return { text, language: spoken || target, translated: false };
+
+  const translated = await invokeLLM({
+    system:
+      "You translate meeting speech into the language you are asked for. Reply with the translation only: no notes, no quotation marks, no language names.",
+    prompt: `Translate this meeting transcript into ${languageLabel(target)}. Keep names, numbers and meaning exactly as they are.\n\n${text}`,
+  });
+
   return {
-    text: String(result.text || "").trim(),
-    language: String(result.transcription_info?.language || language || ""),
+    text: String(translated || text).trim(),
+    language: spoken,
+    translated: true,
   };
 }
 

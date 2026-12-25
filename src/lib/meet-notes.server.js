@@ -27,7 +27,10 @@ export function notesMarkdown(data) {
   ].join("\n");
 
   const body = data.lines
-    .map((line) => `**${stamp(line.at)}** — ${String(line.text).replace(/\s+/g, " ").trim()}`)
+    .map((line) => {
+      const who = String(line.author || "").replace(/\s+/g, " ").trim();
+      return `**${stamp(line.at)}${who ? ` · ${who}` : ""}** — ${String(line.text).replace(/\s+/g, " ").trim()}`;
+    })
     .join("\n\n");
 
   return `${head}\n${body}\n`;
