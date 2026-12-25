@@ -1,0 +1,897 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 33% 98%;
+    --foreground: 222 45% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 45% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 20% 12%;
+    --primary: 256 84% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 25% 95%;
+    --secondary-foreground: 224 50% 30%;
+    --muted: 220 22% 95%;
+    --muted-foreground: 220 12% 45%;
+    --accent: 256 90% 96%;
+    --accent-foreground: 256 62% 38%;
+    --destructive: 0 68% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 16% 90%;
+    --input: 220 16% 86%;
+    --ring: 256 84% 58%;
+    --radius: 0.875rem;
+
+    /* ReflectIQ Workspace tokens: neutral surfaces, one confident accent */
+    --brand-violet: 258 82% 57%;
+    --brand-blue: 215 92% 55%;
+    --brand-pink: 322 82% 58%;
+    --brand-ink: 222 47% 13%;
+    --brand-ink-muted: 220 12% 45%;
+    --brand-line: 240 22% 91%;
+    --brand-surface: 0 0% 100%;
+    --brand-canvas: 240 33% 98%;
+    /* deeper ends so white text and gradient text stay AA-legible */
+    --brand-gradient-end: 258 82% 52%;
+    --brand-button-end: 258 82% 55%;
+
+    --frost-bg: rgba(255, 255, 255, 0.72);
+    --frost-border: rgba(15, 23, 42, 0.06);
+
+    --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-heading: var(--font-body);
+    --font-display: "Outfit", var(--font-body);
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+    --chart-1: 224 85% 50%;
+    --chart-2: 258 82% 57%;
+    --chart-3: 199 90% 52%;
+    --chart-4: 160 55% 40%;
+    --chart-5: 30 80% 52%;
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 20% 12%;
+    --sidebar-primary: 224 85% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 224 75% 96%;
+    --sidebar-accent-foreground: 226 62% 34%;
+    --sidebar-border: 220 22% 90%;
+    --sidebar-ring: 224 85% 50%;
+  }
+
+  .dark {
+    --background: 222 24% 8%;
+    --foreground: 220 20% 96%;
+    --card: 222 20% 11%;
+    --card-foreground: 220 20% 96%;
+    --popover: 222 20% 11%;
+    --popover-foreground: 220 20% 96%;
+    --primary: 256 90% 72%;
+    --primary-foreground: 222 40% 10%;
+    --secondary: 220 14% 16%;
+    --secondary-foreground: 220 20% 94%;
+    --muted: 220 14% 16%;
+    --muted-foreground: 220 10% 68%;
+    --accent: 220 14% 18%;
+    --accent-foreground: 220 20% 94%;
+    --destructive: 0 60% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 12% 20%;
+    --input: 220 12% 22%;
+    --ring: 256 90% 72%;
+
+    --brand-ink: 220 20% 96%;
+    --brand-ink-muted: 220 10% 68%;
+    --brand-line: 220 12% 20%;
+    --brand-surface: 222 20% 11%;
+    --brand-canvas: 222 24% 8%;
+    --brand-gradient-end: 262 85% 72%;
+    --brand-button-end: 262 85% 70%;
+
+    --frost-bg: rgba(20, 24, 33, 0.6);
+    --frost-border: rgba(255, 255, 255, 0.08);
+
+    --chart-1: 224 90% 68%;
+    --chart-2: 262 85% 72%;
+    --chart-3: 199 90% 62%;
+    --chart-4: 160 55% 52%;
+    --chart-5: 30 80% 62%;
+
+    --sidebar-background: 222 22% 10%;
+    --sidebar-foreground: 220 20% 96%;
+    --sidebar-primary: 224 90% 68%;
+    --sidebar-primary-foreground: 222 40% 10%;
+    --sidebar-accent: 220 14% 16%;
+    --sidebar-accent-foreground: 220 20% 94%;
+    --sidebar-border: 220 12% 20%;
+    --sidebar-ring: 224 90% 68%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: hsl(var(--brand-violet) / 0.18);
+  }
+}
+
+@layer components {
+  .brand-gradient-text {
+    background-image: linear-gradient(100deg, hsl(var(--brand-violet)) 0%, hsl(var(--brand-button-end)) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+
+  .btn-brand {
+    background-image: linear-gradient(115deg, hsl(188 85% 40%) -30%, hsl(228 85% 58%) 30%, hsl(262 80% 56%) 100%);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 24px -12px hsl(256 84% 55% / 0.75);
+    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+  }
+
+  .btn-brand:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 16px 30px -14px hsl(256 84% 55% / 0.85);
+  }
+
+  .btn-brand:active {
+    filter: brightness(0.96);
+    transform: translateY(0);
+  }
+
+  /* The vivid banner that opens the home page and every app page. */
+  .hero-gradient {
+    color: #ffffff;
+    background-color: hsl(250 70% 50%);
+    background-image:
+      radial-gradient(60% 90% at 0% 0%, hsl(188 90% 45% / 0.95), transparent 62%),
+      radial-gradient(55% 90% at 100% 0%, hsl(322 82% 60% / 0.85), transparent 65%),
+      linear-gradient(120deg, hsl(225 82% 50%), hsl(262 76% 52%));
+    box-shadow: 0 30px 60px -36px hsl(256 80% 45% / 0.8);
+  }
+
+  /* Premium surface: white card, hairline edge, soft lift on hover. */
+  .card-premium {
+    position: relative;
+    border-radius: 1.25rem;
+    border: 1px solid hsl(var(--brand-line));
+    background: hsl(var(--brand-surface));
+    box-shadow: 0 1px 2px rgba(30, 27, 75, 0.04), 0 14px 32px -26px rgba(30, 27, 75, 0.35);
+    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  }
+
+  .card-premium:hover {
+    transform: translateY(-4px);
+    border-color: hsl(var(--brand-violet) / 0.4);
+    box-shadow: 0 1px 2px rgba(30, 27, 75, 0.05), 0 30px 50px -28px hsl(var(--brand-violet) / 0.5);
+  }
+
+  .brand-mesh {
+    background-image:
+      radial-gradient(52% 42% at 8% 2%, hsl(var(--brand-blue) / 0.18) 0%, transparent 68%),
+      radial-gradient(46% 40% at 92% 6%, hsl(var(--brand-violet) / 0.18) 0%, transparent 70%),
+      radial-gradient(64% 52% at 62% 100%, hsl(var(--brand-violet) / 0.12) 0%, transparent 72%);
+  }
+
+  .brand-hairline {
+    background-image: linear-gradient(90deg, transparent, hsl(var(--brand-violet) / 0.38), transparent);
+  }
+
+  .frosted {
+    background: var(--frost-bg);
+    border: 1px solid var(--frost-border);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+  }
+
+  /* Printed page: the designer's layout drives these variables. */
+  .manuscript-page {
+    font-family: var(--page-font, var(--font-body));
+    font-size: var(--page-size, 11pt);
+    line-height: var(--page-leading, 1.6);
+  }
+
+  .manuscript-page p,
+  .manuscript-page li,
+  .manuscript-page blockquote {
+    font-size: var(--page-size, 11pt);
+    line-height: var(--page-leading, 1.6);
+  }
+
+  .manuscript-page p {
+    margin: 0 0 var(--page-spacing, 0em);
+    text-indent: var(--page-indent, 1.4em);
+  }
+
+  .manuscript-page h1,
+  .manuscript-page h2,
+  .manuscript-page h3 {
+    font-family: var(--page-heading-font, var(--font-heading));
+    text-indent: 0;
+  }
+
+  .manuscript-page .page-front p {
+    text-indent: 0;
+  }
+
+  .manuscript-page[data-drop-cap="on"] .chapter-body > p:first-of-type::first-letter {
+    float: left;
+    font-family: var(--page-heading-font, var(--font-heading));
+    font-size: 3.1em;
+    line-height: 0.82;
+    padding-right: 0.08em;
+    font-weight: 700;
+  }
+
+  /* The rich page: real formatted text while writing a chapter. */
+  .doc-surface {
+    outline: none;
+    overflow-wrap: break-word;
+  }
+
+  .doc-surface p {
+    margin: 0 0 0.9em;
+  }
+
+  .doc-surface h1 {
+    font-size: 1.6em;
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 1.1em 0 0.5em;
+  }
+
+  .doc-surface h2 {
+    font-size: 1.32em;
+    font-weight: 600;
+    line-height: 1.3;
+    margin: 1em 0 0.45em;
+  }
+
+  .doc-surface h3 {
+    font-size: 1.12em;
+    font-weight: 600;
+    margin: 0.9em 0 0.4em;
+  }
+
+  .doc-surface ul {
+    list-style: disc;
+    margin: 0 0 0.9em;
+    padding-left: 1.5em;
+  }
+
+  .doc-surface ol {
+    list-style: decimal;
+    margin: 0 0 0.9em;
+    padding-left: 1.5em;
+  }
+
+  .doc-surface li {
+    margin: 0.25em 0;
+  }
+
+  .doc-surface blockquote {
+    border-left: 2px solid hsl(var(--brand-violet) / 0.4);
+    color: hsl(var(--brand-ink-muted));
+    font-style: italic;
+    margin: 0.9em 0;
+    padding-left: 0.9em;
+  }
+
+  .doc-surface hr {
+    border: 0;
+    border-top: 1px solid hsl(var(--brand-line));
+    margin: 1.4em 0;
+  }
+
+  .doc-surface a {
+    color: hsl(var(--brand-violet));
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .doc-surface code {
+    background: hsl(var(--muted));
+    border-radius: 4px;
+    font-size: 0.9em;
+    padding: 0.1em 0.35em;
+  }
+
+  .doc-surface pre {
+    background: hsl(var(--muted));
+    border-radius: 10px;
+    margin: 0.9em 0;
+    overflow-x: auto;
+    padding: 0.8em 1em;
+  }
+
+  .doc-surface img {
+    border-radius: 10px;
+    cursor: grab;
+    display: block;
+    height: auto;
+    margin: 0.6em 0;
+    max-width: 100%;
+  }
+
+  .doc-surface img:active {
+    cursor: grabbing;
+  }
+
+  .doc-surface table {
+    border-collapse: collapse;
+    margin: 0.9em 0;
+    width: 100%;
+  }
+
+  .doc-surface th,
+  .doc-surface td {
+    border: 1px solid hsl(var(--brand-line));
+    padding: 0.4em 0.6em;
+    text-align: left;
+  }
+
+  .doc-surface th {
+    background: hsl(var(--muted));
+    font-weight: 600;
+  }
+
+  .doc-surface td {
+    vertical-align: top;
+  }
+
+  .doc-surface table[data-style="header"] thead th {
+    background: hsl(var(--brand-violet) / 0.14);
+    border-color: hsl(var(--brand-violet) / 0.3);
+    color: hsl(var(--brand-violet));
+  }
+
+  .doc-surface table[data-style="striped"] tbody tr:nth-child(even) {
+    background: hsl(var(--muted) / 0.75);
+  }
+
+  .doc-surface table[data-style="minimal"] th,
+  .doc-surface table[data-style="minimal"] td {
+    border: 0;
+    border-bottom: 1px solid hsl(var(--brand-line));
+  }
+
+  .doc-surface table[data-style="minimal"] thead th {
+    background: transparent;
+    border-bottom: 2px solid hsl(var(--brand-ink) / 0.4);
+  }
+
+  /* The structured editor surface (ProseMirror). */
+  .doc-prose {
+    min-height: 62vh;
+    white-space: pre-wrap;
+  }
+
+  .doc-prose:focus {
+    outline: none;
+  }
+
+  .doc-prose p.is-editor-empty:first-child::before {
+    color: hsl(var(--brand-ink-muted) / 0.6);
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .doc-prose .doc-image {
+    display: inline-block;
+    max-width: 100%;
+    position: relative;
+    vertical-align: bottom;
+  }
+
+  .doc-prose .doc-image img {
+    border-radius: 10px;
+    cursor: grab;
+    display: block;
+    height: auto;
+    margin: 0;
+    max-width: 100%;
+  }
+
+  .doc-prose .doc-image[data-selected="true"] img {
+    outline: 2px solid hsl(var(--brand-violet) / 0.7);
+    outline-offset: 3px;
+  }
+
+  /* The corner handle sits on the media's own corner — half of it inside the
+     picture, half outside — so it reads as part of the asset, not a stray dot. */
+  .doc-prose .doc-image-handle {
+    background: hsl(var(--brand-violet));
+    border: 2px solid hsl(var(--card));
+    border-radius: 9999px;
+    bottom: -6px;
+    cursor: nwse-resize;
+    height: 12px;
+    position: absolute;
+    right: -6px;
+    touch-action: none;
+    width: 12px;
+    z-index: 2;
+  }
+
+  /* Proofreading highlights: a wavy underline under the exact words the bot
+     would change, tinted by the kind of problem it found. */
+  .doc-prose .proof-error {
+    background: hsl(var(--destructive) / 0.06);
+    cursor: pointer;
+    text-decoration-line: underline;
+    text-decoration-style: wavy;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: hsl(var(--destructive) / 0.8);
+    text-underline-offset: 3px;
+  }
+
+  .doc-prose .proof-error:hover {
+    background: hsl(var(--destructive) / 0.14);
+  }
+
+  .doc-prose .proof-grammar {
+    background: hsl(var(--brand-violet) / 0.07);
+    text-decoration-color: hsl(var(--brand-violet) / 0.9);
+  }
+
+  .doc-prose .proof-punctuation {
+    background: hsl(var(--brand-blue) / 0.07);
+    text-decoration-color: hsl(var(--brand-blue) / 0.9);
+  }
+
+  .doc-prose .proof-style {
+    background: hsl(35 90% 50% / 0.1);
+    text-decoration-color: hsl(35 90% 45%);
+  }
+
+  .doc-prose .proof-clarity {
+    background: hsl(var(--brand-pink) / 0.08);
+    text-decoration-color: hsl(var(--brand-pink) / 0.9);
+  }
+
+  /* The corner handle that resizes a shape, drawn like a picture's. */
+  .doc-shape-handle {
+    background: hsl(var(--brand-violet));
+    border: 2px solid hsl(var(--card));
+    border-radius: 9999px;
+    bottom: -6px;
+    cursor: nwse-resize;
+    height: 12px;
+    position: absolute;
+    right: -6px;
+    touch-action: none;
+    width: 12px;
+    z-index: 2;
+  }
+
+  .doc-prose .ProseMirror-selectednode {
+    outline: none;
+  }
+
+  .doc-prose .selectedCell::after {
+    background: hsl(var(--brand-violet) / 0.12);
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  /* Page designs. Each template paints the sheet and its headings; the words
+     and the editing behaviour stay exactly the same. */
+  .doc-page {
+    background: var(--paper, hsl(var(--card)));
+  }
+
+  /* Every design marks the sheet itself — its own paper and a rule in its accent
+     — so choosing one visibly changes the page in front of you, not only the
+     headings on it. */
+  .doc-page[data-template] {
+    position: relative;
+  }
+
+  .doc-page[data-template]:not([data-template="plain"]) {
+    border-top: 4px solid var(--accent);
+    color: hsl(240 10% 12%);
+  }
+
+  .doc-page[data-template]:not([data-template="plain"]) .doc-surface blockquote {
+    color: hsl(240 8% 32%);
+  }
+
+  .doc-page[data-template]:not([data-template="plain"]) .doc-surface th {
+    background: hsl(240 10% 94%);
+    color: hsl(240 10% 12%);
+  }
+
+  .doc-page[data-template]:not([data-template="plain"]) .doc-surface th,
+  .doc-page[data-template]:not([data-template="plain"]) .doc-surface td {
+    border-color: hsl(240 8% 82%);
+  }
+
+  /* Classic Manuscript */
+  .doc-page[data-template="classic"] {
+    --paper: hsl(42 42% 97%);
+    --accent: hsl(28 40% 36%);
+  }
+
+  .doc-page[data-template="classic"] .doc-surface h1 {
+    border-bottom: 1px solid hsl(28 40% 36% / 0.35);
+    color: var(--accent);
+    font-family: Georgia, "Times New Roman", serif;
+    letter-spacing: 0.02em;
+    padding-bottom: 0.35em;
+    text-align: center;
+  }
+
+  .doc-page[data-template="classic"] .doc-surface h2,
+  .doc-page[data-template="classic"] .doc-surface h3 {
+    color: var(--accent);
+    font-family: Georgia, "Times New Roman", serif;
+  }
+
+  .doc-page[data-template="classic"] .doc-surface > p:first-of-type::first-letter {
+    color: var(--accent);
+    float: left;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 3.1em;
+    line-height: 0.82;
+    padding-right: 0.08em;
+  }
+
+  .doc-page[data-template="classic"] .doc-surface blockquote {
+    border-left: 3px double hsl(28 40% 36% / 0.45);
+  }
+
+  /* Modern Editorial */
+  .doc-page[data-template="editorial"] {
+    --paper: hsl(252 40% 99%);
+    --accent: hsl(var(--brand-violet));
+  }
+
+  .doc-page[data-template="editorial"] .doc-surface h1 {
+    border-left: 6px solid var(--accent);
+    color: hsl(240 10% 10%);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    padding-left: 0.4em;
+  }
+
+  .doc-page[data-template="editorial"] .doc-surface h2 {
+    color: var(--accent);
+    font-size: 0.95em;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .doc-page[data-template="editorial"] .doc-surface h3 {
+    color: hsl(240 10% 16%);
+    letter-spacing: 0.04em;
+  }
+
+  .doc-page[data-template="editorial"] .doc-surface blockquote {
+    border-left: 0;
+    border-top: 1px solid hsl(240 8% 85%);
+    border-bottom: 1px solid hsl(240 8% 85%);
+    font-style: normal;
+    padding: 0.6em 0;
+  }
+
+  /* Magazine Feature */
+  .doc-page[data-template="magazine"] {
+    --paper: hsl(340 34% 98%);
+    --accent: hsl(var(--brand-gradient-end));
+  }
+
+  .doc-page[data-template="magazine"] .doc-surface h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 2.1em;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  .doc-page[data-template="magazine"] .doc-surface h2 {
+    color: var(--accent);
+    font-size: 1em;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .doc-page[data-template="magazine"] .doc-surface blockquote {
+    border-left: 0;
+    color: var(--accent);
+    font-size: 1.3em;
+    font-style: italic;
+    line-height: 1.35;
+    padding-left: 0;
+  }
+
+  /* Quiet Minimal */
+  .doc-page[data-template="minimal"] {
+    --paper: hsl(240 12% 98%);
+    --accent: hsl(240 8% 32%);
+  }
+
+  .doc-page[data-template="minimal"] .doc-surface h1 {
+    font-size: 1.05em;
+    font-weight: 500;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+  }
+
+  .doc-page[data-template="minimal"] .doc-surface h2 {
+    font-size: 0.95em;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .doc-page[data-template="minimal"] .doc-surface p {
+    margin-bottom: 1.4em;
+  }
+
+  .doc-page[data-template="minimal"] .doc-surface blockquote {
+    border-left: 1px solid hsl(240 8% 70%);
+    color: hsl(240 6% 40%);
+  }
+
+  /* Vintage Press */
+  .doc-page[data-template="vintage"] {
+    --paper: hsl(38 42% 94%);
+    --accent: hsl(20 42% 30%);
+  }
+
+  .doc-page[data-template="vintage"] .doc-surface h1 {
+    border-bottom: 3px double hsl(20 42% 30% / 0.5);
+    border-top: 3px double hsl(20 42% 30% / 0.5);
+    color: var(--accent);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.15em;
+    letter-spacing: 0.14em;
+    padding: 0.4em 0;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .doc-page[data-template="vintage"] .doc-surface h2,
+  .doc-page[data-template="vintage"] .doc-surface h3 {
+    color: var(--accent);
+    font-variant: small-caps;
+    letter-spacing: 0.1em;
+  }
+
+  .doc-page[data-template="vintage"] .doc-surface blockquote {
+    border-bottom: 1px solid hsl(20 42% 30% / 0.35);
+    border-left: 0;
+    border-top: 1px solid hsl(20 42% 30% / 0.35);
+    padding: 0.6em 0;
+    text-align: center;
+  }
+
+  /* Bold Zine */
+  .doc-page[data-template="zine"] {
+    --paper: hsl(48 100% 98%);
+    --accent: hsl(var(--brand-violet));
+  }
+
+  .doc-page[data-template="zine"] .doc-surface h1 {
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    padding: 0.05em 0.3em;
+    text-transform: uppercase;
+    width: fit-content;
+  }
+
+  .doc-page[data-template="zine"] .doc-surface h2 {
+    border-left: 5px solid var(--accent);
+    font-weight: 700;
+    padding-left: 0.4em;
+    text-transform: uppercase;
+  }
+
+  .doc-page[data-template="zine"] .doc-surface blockquote {
+    background: hsl(var(--brand-pink) / 0.16);
+    border-left: 0;
+    font-style: normal;
+    padding: 0.6em 0.8em;
+  }
+
+  .lavender-wash {
+    background-image:
+      radial-gradient(58% 56% at 10% 4%, hsl(var(--brand-blue) / 0.14) 0%, transparent 68%),
+      radial-gradient(50% 50% at 90% 10%, hsl(var(--brand-violet) / 0.16) 0%, transparent 70%),
+      radial-gradient(62% 60% at 68% 96%, hsl(var(--brand-violet) / 0.10) 0%, transparent 72%);
+  }
+
+  /* The desk the workspace panel sits on: a deep blue field behind the app. */
+  .shell-backdrop {
+    background-image: linear-gradient(165deg, hsl(222 78% 19%) 0%, hsl(222 76% 30%) 46%, hsl(220 65% 49%) 100%);
+  }
+
+  /* The home hero band, tinted like a sky rather than a flat block. */
+  .home-hero {
+    background-image: linear-gradient(160deg, hsl(213 96% 91%) 0%, hsl(214 100% 97%) 46%, hsl(0 0% 100%) 100%);
+  }
+
+  /* The assistant's own canvas: soft violet light behind the conversation. */
+  .chat-canvas {
+    background-image:
+      radial-gradient(58% 44% at 12% 0%, hsl(258 92% 93%) 0%, transparent 66%),
+      radial-gradient(52% 42% at 88% 6%, hsl(220 96% 93%) 0%, transparent 68%),
+      radial-gradient(66% 56% at 52% 100%, hsl(286 88% 95%) 0%, transparent 72%),
+      linear-gradient(180deg, hsl(252 62% 97%) 0%, hsl(240 48% 99%) 100%);
+  }
+
+  .dark .shell-backdrop {
+    background-image: linear-gradient(160deg, hsl(224 60% 16%) 0%, hsl(222 50% 20%) 50%, hsl(220 45% 24%) 100%);
+  }
+
+  .dark .home-hero {
+    background-image: linear-gradient(160deg, hsl(220 40% 18%) 0%, hsl(222 32% 14%) 60%, hsl(222 24% 11%) 100%);
+  }
+
+  .dark .chat-canvas {
+    background-image:
+      radial-gradient(58% 44% at 12% 0%, hsl(258 40% 20%) 0%, transparent 66%),
+      radial-gradient(52% 42% at 88% 6%, hsl(220 45% 20%) 0%, transparent 68%),
+      linear-gradient(180deg, hsl(240 26% 12%) 0%, hsl(240 24% 10%) 100%);
+  }
+}
+
+@layer utilities {
+  .pb-safe {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+  }
+
+  .pt-safe {
+    padding-top: calc(env(safe-area-inset-top, 0px));
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  body {
+    background: white;
+  }
+}
+/* Document editor: the paragraph marks, line numbers, hyphenation and watermark
+   the Layout and Home tabs switch on. */
+.doc-marks .ProseMirror p::after {
+  content: "¶";
+  margin-left: 2px;
+  color: #c2c2c2;
+  font-size: 0.85em;
+}
+
+.doc-lines .ProseMirror {
+  counter-reset: docline;
+}
+
+.doc-lines .ProseMirror p {
+  position: relative;
+  counter-increment: docline;
+}
+
+.doc-lines .ProseMirror p::before {
+  content: counter(docline);
+  position: absolute;
+  left: -30px;
+  color: #a8a8a8;
+  font-size: 11px;
+}
+
+.doc-hyphenate .ProseMirror {
+  hyphens: auto;
+}
+
+.doc-spacing .ProseMirror p {
+  margin-top: var(--para-before, 0px);
+  margin-bottom: var(--para-after, 0px);
+}
+
+.doc-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-32deg);
+  color: rgba(0, 0, 0, 0.07);
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The ribbon's galleries draw their own line art, so the tiles stay crisp. */
+.doc-ribbon-tile svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Design studio: looping previews on the transition cards. */
+@keyframes studio-tr-fade { 0%, 100% { opacity: 0; } 40%, 80% { opacity: 1; } }
+@keyframes studio-tr-slide { 0%, 100% { transform: translateX(100%); } 40%, 80% { transform: translateX(0); } }
+@keyframes studio-tr-slideup { 0%, 100% { transform: translateY(100%); } 40%, 80% { transform: translateY(0); } }
+@keyframes studio-tr-zoomin { 0%, 100% { transform: scale(0.3); opacity: 0; } 40%, 80% { transform: scale(1); opacity: 1; } }
+@keyframes studio-tr-zoomout { 0%, 100% { transform: scale(1.8); opacity: 0; } 40%, 80% { transform: scale(1); opacity: 1; } }
+@keyframes studio-tr-wipe { 0%, 100% { clip-path: inset(0 100% 0 0); } 40%, 80% { clip-path: inset(0 0 0 0); } }
+@keyframes studio-tr-blur { 0%, 100% { filter: blur(10px); opacity: 0.3; } 40%, 80% { filter: blur(0); opacity: 1; } }
+@keyframes studio-tr-spin { 0%, 100% { transform: rotate(-90deg) scale(0.5); opacity: 0; } 40%, 80% { transform: rotate(0) scale(1); opacity: 1; } }
+.studio-tr-fade { animation: studio-tr-fade 2.4s ease-in-out infinite; }
+.studio-tr-slide { animation: studio-tr-slide 2.4s ease-in-out infinite; }
+.studio-tr-slideup { animation: studio-tr-slideup 2.4s ease-in-out infinite; }
+.studio-tr-zoomin { animation: studio-tr-zoomin 2.4s ease-in-out infinite; }
+.studio-tr-zoomout { animation: studio-tr-zoomout 2.4s ease-in-out infinite; }
+.studio-tr-wipe { animation: studio-tr-wipe 2.4s ease-in-out infinite; }
+.studio-tr-blur { animation: studio-tr-blur 2.4s ease-in-out infinite; }
+.studio-tr-spin { animation: studio-tr-spin 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  [class*="studio-tr-"] { animation: none; }
+}
+
+/* Presentation slides: five outline levels, with bullets drawn beside the text
+   so a line keeps its marker however it is formatted. */
+.deck-text { overflow-wrap: anywhere; counter-reset: deck-n; }
+.deck-text p { position: relative; margin: 0; min-height: 1em; }
+.deck-text a { color: inherit; text-decoration: underline; }
+.deck-text[data-list="bullet"] p, .deck-text[data-list="number"] p { padding-left: 0.85em; margin-bottom: 0.12em; }
+.deck-text p[data-l="1"] { font-size: 0.84em; margin-left: 1.5em; }
+.deck-text p[data-l="2"] { font-size: 0.72em; margin-left: 3.3em; }
+.deck-text p[data-l="3"] { font-size: 0.64em; margin-left: 5.4em; }
+.deck-text p[data-l="4"] { font-size: 0.64em; margin-left: 7em; }
+.deck-text[data-list="bullet"] p::before { content: "•"; position: absolute; left: 0.12em; }
+.deck-text[data-list="number"] p { counter-increment: deck-n; padding-left: 1.4em; }
+.deck-text[data-list="number"] p::before { content: counter(deck-n) "."; position: absolute; left: 0; }
