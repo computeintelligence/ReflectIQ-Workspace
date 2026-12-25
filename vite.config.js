@@ -29,7 +29,7 @@ const SANDBOX_HOST = process.env.BASE44_SANDBOX_HOST_DOMAIN;
 // The Worker sandbox does not inherit the dev server's process.env, so the three server-side secrets the app
 // reads at runtime are handed to it as Worker vars while developing. Nothing is written to a file, and a build
 // never includes them: there the Worker's own bindings supply them.
-const SERVER_SECRETS = ["SUPABASE_SERVICE_ROLE_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_TOKEN"];
+const SERVER_SECRETS = ["SUPABASE_SERVICE_ROLE_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_TOKEN", "COMPOSIO_API_KEY"];
 const DEV_SERVER_VARS = Object.fromEntries(SERVER_SECRETS.flatMap((name) => (process.env[name] ? [[name, process.env[name]]] : [])));
 
 export default defineConfig(({ command }) => ({
