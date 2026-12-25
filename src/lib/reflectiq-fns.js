@@ -13,7 +13,7 @@ const INSERT_FORMAT = {
   docx: `Write "insert" as Markdown that can go straight into the document: "## " for headings, "- " for bullets, "**bold**", "> " for quotes. Never wrap it in a code fence and never add commentary.`,
   sheet: `Write "insert" as tab-separated rows: one row per line, columns separated by a single tab character. Put headers in the first row when the data has headers. Never use Markdown.`,
   slides: `Write "insert" as slides: each slide starts with its title on its own line, then its bullet points one per line starting with "- ". Separate slides with a line containing only "---".`,
-  form: `Write "insert" as form fields, one per line: "Label | type | option, option". type is one of textfield, textarea, radio, selectboxes, select, day, number, email, checkbox. Only the choice types need the third part.`,
+  form: `Write "insert" as form fields, one per line: "Label | type | option, option". type is one of textfield, textarea, radio, selectboxes, select, day, time, number, email, phoneNumber, url, fullname, address, yesno, ranking, rating, nps, slider, file, signature, checkbox, heading, pagebreak. Only radio, selectboxes, select and ranking need the third part.`,
   design: `Write "insert" as a single short headline under 12 words that fits the design.`,
 };
 

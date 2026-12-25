@@ -1,95 +1,34 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { FORM_TEMPLATES } from "@/components/office/FormTemplates";
+import { FORM_TEMPLATES, TEMPLATE_CATEGORIES } from "@/components/forms/form-templates";
 import FormTemplateCard from "@/components/forms/FormTemplateCard";
-import TemplateFilters from "@/components/forms/TemplateFilters";
-import { createDoc, docPath } from "@/lib/office";
+import { cn } from "@/lib/utils";
 
-const CATEGORY = {
-  contact: "leads",
-  signup: "leads",
-  feedback: "feedback",
-  rsvp: "event",
-  application: "hiring",
-  quote: "sales",
-};
+const FEATURED = 8;
 
-const TYPES = [
-  { id: "all", label: "All types" },
-  { id: "leads", label: "Contact & leads" },
-  { id: "feedback", label: "Feedback" },
-  { id: "event", label: "Events" },
-  { id: "hiring", label: "Hiring" },
-  { id: "sales", label: "Sales" },
-];
-
-const hasType = (template, types) => template.schema.components.some((field) => types.includes(field.type));
-
-const CHECKS = [
-  { id: "email", label: "Collect emails", test: (template) => hasType(template, ["email"]) },
-  { id: "number", label: "Collect a number", test: (template) => hasType(template, ["number"]) },
-  { id: "choices", label: "With choices", test: (template) => hasType(template, ["radio", "select"]) },
-];
-
-// Browse templates: pick one and its fields open in the builder, ready to edit.
-export default function FormTemplateBrowser() {
-  const navigate = useNavigate();
-  const [type, setType] = useState("all");
-  const [checks, setChecks] = useState([]);
-  const [busy, setBusy] = useState(false);
-
-  const shown = FORM_TEMPLATES.filter((template) => {
-    if (type !== "all" && CATEGORY[template.id] !== type) return false;
-    return CHECKS.every((check) => !checks.includes(check.id) || check.test(template));
-  });
-
-  const open = async (template) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const record = await createDoc("form", {
-        title: template ? template.name : "Untitled form",
-        snapshot: template ? template.schema : { display: "form", components: [] },
-      });
-      navigate({ to: docPath(record) });
-    } catch (error) {
-      toast.error(error?.message || "We couldn't create that form.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const toggle = (id) =>
-    setChecks((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
+// Pick a template and its questions open in the builder, ready to edit.
+export default function FormTemplateBrowser({ onOpen, busy }) {
+  const [category, setCategory] = useState("all");
+  const [all, setAll] = useState(false);
+  const matching = FORM_TEMPLATES.filter((template) => category === "all" || template.category === category);
+  const shown = all || category !== "all" ? matching : matching.slice(0, FEATURED);
 
   return (
     <section className="space-y-4">
-      <h2 className="text-[15px] font-bold text-ink">Browse templates</h2>
-
-      <TemplateFilters
-        types={TYPES}
-        checks={CHECKS}
-        type={type}
-        onTypeChange={setType}
-        selectedChecks={checks}
-        onToggleCheck={toggle}
-        onCreate={() => open(null)}
-        busy={busy}
-      />
-
-      {shown.length === 0 ? (
-        <p className="py-6 text-center text-[12px] text-ink-muted">
-          No template matches those filters. Clear one to see more.
-        </p>
-      ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {shown.map((template) => (
-            <li key={template.id}>
-              <FormTemplateCard template={template} onSelect={open} disabled={busy} />
-            </li>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-bold text-ink">Start from a template</h2>
+        <div role="group" aria-label="Template type" className="flex flex-wrap gap-1">
+          {TEMPLATE_CATEGORIES.map((item) => (
+            <button key={item.id} type="button" aria-pressed={category === item.id} onClick={() => setCategory(item.id)} className={cn("h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors", category === item.id ? "bg-ink text-surface" : "text-ink-muted hover:bg-surface hover:text-ink")}>
+              {item.label}
+            </button>
           ))}
-        </ul>
+        </div>
+      </div>
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {shown.map((template) => <li key={template.id}><FormTemplateCard template={template} onSelect={onOpen} disabled={busy} /></li>)}
+      </ul>
+      {matching.length > shown.length && (
+        <button type="button" onClick={() => setAll(true)} className="text-[13px] font-semibold text-brand-violet hover:underline">Show all {matching.length} templates</button>
       )}
     </section>
   );
