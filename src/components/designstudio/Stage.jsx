@@ -38,6 +38,7 @@ export default function Stage({
   onFitToggle,
   still = false,
   toolbar = null,
+  pageControls = null,
 }) {
   const canvasRef = useRef(null);
   const boxRef = useRef(null);
@@ -262,6 +263,7 @@ export default function Stage({
           <IconButton label="Full screen" onClick={fullscreen} className="h-9 w-9">
             <Maximize2 className="h-4 w-4" />
           </IconButton>
+          {pageControls}
         </div>
       </div>
     </Panel>

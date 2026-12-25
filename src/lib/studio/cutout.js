@@ -212,3 +212,216 @@ export function splitPieces(canvas, { max = 8 } = {}) {
 }
 
 export const canvasToBlob = toBlob;
+
+// Reads the words in a picture. Returns one entry per line of text with its
+// box (in canvas pixels) and the colour it is written in.
+export async function recognizeText(canvas) {
+  const lib = await import(/* @vite-ignore */ "https://esm.sh/tesseract.js@5.1.1");
+  const createWorker = lib.createWorker || lib.default?.createWorker;
+  const worker = await createWorker("eng");
+  let data;
+  try {
+    ({ data } = await worker.recognize(canvas));
+  } finally {
+    await worker.terminate();
+  }
+  const lines = data.lines || (data.blocks || []).flatMap((b) => (b.paragraphs || []).flatMap((p) => p.lines || []));
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const out = [];
+  for (const line of lines) {
+    // Keep only the words the reader is sure about, so stray marks don't count.
+    const words = (line.words || []).filter((word) => word.confidence >= 70 && /[A-Za-z0-9]/.test(word.text));
+    if (!words.length) continue;
+    const text = words.map((word) => word.text).join(" ").replace(/\s+/g, " ").trim();
+    const x0 = Math.min(...words.map((word) => word.bbox.x0));
+    const y0 = Math.min(...words.map((word) => word.bbox.y0));
+    const x1 = Math.max(...words.map((word) => word.bbox.x1));
+    const y1 = Math.max(...words.map((word) => word.bbox.y1));
+    if (text.length < 2 || y1 - y0 < 8 || y1 - y0 > canvas.height * 0.25) continue;
+    const x = Math.max(0, x0);
+    const y = Math.max(0, y0);
+    const w = Math.min(canvas.width - x, x1 - x0);
+    const h = Math.min(canvas.height - y, y1 - y0);
+    if (w < 4 || h < 4) continue;
+    const px = ctx.getImageData(x, y, w, h).data;
+    // Backdrop = the box's most common corner-ish colour; ink = what differs most.
+    let br = 0;
+    let bg = 0;
+    let bb = 0;
+    let n = 0;
+    for (let i = 0; i < px.length; i += 16) {
+      br += px[i];
+      bg += px[i + 1];
+      bb += px[i + 2];
+      n += 1;
+    }
+    br /= n;
+    bg /= n;
+    bb /= n;
+    // The background dominates the box, so the average is close to it.
+    let max = 0;
+    for (let i = 0; i < px.length; i += 4) max = Math.max(max, Math.hypot(px[i] - br, px[i + 1] - bg, px[i + 2] - bb));
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let c = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (Math.hypot(px[i] - br, px[i + 1] - bg, px[i + 2] - bb) > max * 0.7) {
+        r += px[i];
+        g += px[i + 1];
+        b += px[i + 2];
+        c += 1;
+      }
+    }
+    const hex = (v) => Math.round(v).toString(16).padStart(2, "0");
+    const color = c ? `#${hex(r / c)}${hex(g / c)}${hex(b / c)}` : "#111111";
+    out.push({ text, x, y, w, h, color });
+  }
+  return out;
+}
+
+// Paints over everything the pieces were lifted from — the objects' outlines
+// and the text boxes — with the colours around them, so nothing is left behind.
+export function inpaint(base, cutout, rects = []) {
+  const { width: w, height: h } = base;
+  const grow = Math.max(2, Math.round(Math.max(w, h) / 160));
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = w;
+  maskCanvas.height = h;
+  const mctx = maskCanvas.getContext("2d", { willReadFrequently: true });
+  for (let a = 0; a < 8; a += 1) mctx.drawImage(cutout, Math.cos((a * Math.PI) / 4) * grow, Math.sin((a * Math.PI) / 4) * grow);
+  mctx.drawImage(cutout, 0, 0);
+  mctx.globalCompositeOperation = "source-over";
+  // Soft cutout edges: anything visible at all counts as "to be covered".
+  const full = mctx.getImageData(0, 0, w, h);
+  const mask = new Uint8Array(w * h);
+  for (let i = 0; i < mask.length; i += 1) mask[i] = full.data[i * 4 + 3] > 8 ? 1 : 0;
+  const pad = Math.max(3, Math.round(Math.max(w, h) / 300));
+  rects.forEach((r) => {
+    const x0 = Math.max(0, Math.floor(r.x - pad));
+    const y0 = Math.max(0, Math.floor(r.y - pad));
+    const x1 = Math.min(w, Math.ceil(r.x + r.w + pad));
+    const y1 = Math.min(h, Math.ceil(r.y + r.h + pad));
+    for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) mask[y * w + x] = 1;
+  });
+
+  // Work out the fill on a small copy, then scale it back up.
+  const k = Math.min(1, 200 / Math.max(w, h));
+  const sw = Math.max(2, Math.round(w * k));
+  const sh = Math.max(2, Math.round(h * k));
+  const small = document.createElement("canvas");
+  small.width = sw;
+  small.height = sh;
+  const sctx = small.getContext("2d", { willReadFrequently: true });
+  sctx.drawImage(base, 0, 0, sw, sh);
+  const img = sctx.getImageData(0, 0, sw, sh);
+  const px = img.data;
+  const sm = new Uint8Array(sw * sh);
+  for (let y = 0; y < sh; y += 1) {
+    for (let x = 0; x < sw; x += 1) {
+      const x0 = Math.floor(x / k);
+      const y0 = Math.floor(y / k);
+      const x1 = Math.min(w, Math.ceil((x + 1) / k));
+      const y1 = Math.min(h, Math.ceil((y + 1) / k));
+      let hit = 0;
+      for (let yy = y0; yy < y1 && !hit; yy += 1) for (let xx = x0; xx < x1; xx += 1) if (mask[yy * w + xx]) { hit = 1; break; }
+      sm[y * sw + x] = hit;
+    }
+  }
+  const known = new Uint8Array(sw * sh);
+  let frontier = [];
+  for (let i = 0; i < known.length; i += 1) known[i] = sm[i] ? 0 : 1;
+  const edge = (i) => {
+    const x = i % sw;
+    const y = (i - x) / sw;
+    return (x > 0 && known[i - 1]) || (x < sw - 1 && known[i + 1]) || (y > 0 && known[i - sw]) || (y < sh - 1 && known[i + sw]);
+  };
+  for (let i = 0; i < known.length; i += 1) if (sm[i] && edge(i)) frontier.push(i);
+  if (frontier.length === 0 && sm.some(Boolean)) {
+    sm.fill(0); // nothing around to copy from
+  }
+  while (frontier.length) {
+    const done = [];
+    const next = [];
+    for (const i of frontier) {
+      const x = i % sw;
+      const y = (i - x) / sw;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let c = 0;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= sw || ny >= sh) continue;
+          const j = ny * sw + nx;
+          if (known[j]) {
+            r += px[j * 4];
+            g += px[j * 4 + 1];
+            b += px[j * 4 + 2];
+            c += 1;
+          }
+        }
+      }
+      if (c) done.push([i, r / c, g / c, b / c]);
+    }
+    for (const [i, r, g, b] of done) {
+      px[i * 4] = r;
+      px[i * 4 + 1] = g;
+      px[i * 4 + 2] = b;
+      known[i] = 1;
+    }
+    for (const [i] of done) {
+      const x = i % sw;
+      const y = (i - x) / sw;
+      [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(([nx, ny]) => {
+        if (nx < 0 || ny < 0 || nx >= sw || ny >= sh) return;
+        const j = ny * sw + nx;
+        if (sm[j] && !known[j]) next.push(j);
+      });
+    }
+    frontier = [...new Set(next)];
+  }
+  // Smooth the filled area so it blends.
+  for (let pass = 0; pass < 24; pass += 1) {
+    for (let i = 0; i < sm.length; i += 1) {
+      if (!sm[i]) continue;
+      const x = i % sw;
+      const y = (i - x) / sw;
+      for (let ch = 0; ch < 3; ch += 1) {
+        let s = 0;
+        let c = 0;
+        if (x > 0) { s += px[(i - 1) * 4 + ch]; c += 1; }
+        if (x < sw - 1) { s += px[(i + 1) * 4 + ch]; c += 1; }
+        if (y > 0) { s += px[(i - sw) * 4 + ch]; c += 1; }
+        if (y < sh - 1) { s += px[(i + sw) * 4 + ch]; c += 1; }
+        px[i * 4 + ch] = s / c;
+      }
+    }
+  }
+  sctx.putImageData(img, 0, 0);
+
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const octx = out.getContext("2d", { willReadFrequently: true });
+  octx.drawImage(base, 0, 0);
+  const fillCanvas = document.createElement("canvas");
+  fillCanvas.width = w;
+  fillCanvas.height = h;
+  const fctx = fillCanvas.getContext("2d", { willReadFrequently: true });
+  fctx.imageSmoothingQuality = "high";
+  fctx.drawImage(small, 0, 0, w, h);
+  const fillData = fctx.getImageData(0, 0, w, h).data;
+  const result = octx.getImageData(0, 0, w, h);
+  for (let i = 0; i < mask.length; i += 1) {
+    if (!mask[i]) continue;
+    result.data[i * 4] = fillData[i * 4];
+    result.data[i * 4 + 1] = fillData[i * 4 + 1];
+    result.data[i * 4 + 2] = fillData[i * 4 + 2];
+    result.data[i * 4 + 3] = 255;
+  }
+  octx.putImageData(result, 0, 0);
+  return out;
+}

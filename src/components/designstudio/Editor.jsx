@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import ImageLeftPanel from "@/components/designstudio/ImagePanels";
 import LeftPanel from "@/components/designstudio/LeftPanel";
+import PageControls from "@/components/designstudio/PageControls";
 import RightPanel from "@/components/designstudio/RightPanel";
 import Stage from "@/components/designstudio/Stage";
 import StillBar from "@/components/designstudio/StillBar";
@@ -19,6 +20,10 @@ import {
   STILL_SECONDS,
   addClip,
   addLayer,
+  addPage,
+  deletePage,
+  duplicatePage,
+  goToPage,
   deleteClip,
   duplicateClip,
   duplicateLayer,
@@ -36,7 +41,7 @@ import {
   updateTrack,
 } from "@/lib/studio/project";
 import { saveDesign } from "@/lib/studio/storage";
-import { canvasToBlob, loadImage, removeBackground, splitPieces } from "@/lib/studio/cutout";
+import { canvasToBlob, inpaint, loadImage, recognizeText, removeBackground, splitPieces } from "@/lib/studio/cutout";
 import { drawCover } from "@/lib/studio/render";
 import useReflectIQStudio from "@/hooks/useReflectIQStudio";
 
@@ -322,7 +327,8 @@ export default function Editor({ row, initialProject }) {
     [commit, uploadBlob]
   );
 
-  // Pulls the subject(s) out of the selected picture as separate layers.
+  // Takes the selected picture apart: a clean background, each object and each
+  // line of text as its own layer. Moving or deleting one leaves no trace.
   const extractObjects = useCallback(
     async (id) => {
       const found = findClip(projectRef.current, id);
@@ -337,66 +343,68 @@ export default function Editor({ row, initialProject }) {
         const blob = await removeBackground(source.src, { onStatus: setMagic });
         setMagic("Finding the objects…");
         const cutImg = await loadImage(URL.createObjectURL(blob));
+        const origImg = await loadImage(source.src);
         const boxW = Math.max(1, source.w * canvasSize.w);
         const boxH = Math.max(1, source.h * canvasSize.h);
         const k = Math.min(1, 1600 / Math.max(boxW, boxH));
         const cw = Math.max(1, Math.round(boxW * k));
         const ch = Math.max(1, Math.round(boxH * k));
-        const surface = document.createElement("canvas");
-        surface.width = cw;
-        surface.height = ch;
-        drawCover(surface.getContext("2d"), cutImg, cutImg.naturalWidth, cutImg.naturalHeight, cw, ch, {
-          fit: source.fit,
-          crop: source.crop,
-          flipX: source.flipX,
-          flipY: source.flipY,
-        });
+        const frame = (img) => {
+          const surface = document.createElement("canvas");
+          surface.width = cw;
+          surface.height = ch;
+          drawCover(surface.getContext("2d"), img, img.naturalWidth, img.naturalHeight, cw, ch, {
+            fit: source.fit,
+            crop: source.crop,
+            flipX: source.flipX,
+            flipY: source.flipY,
+          });
+          return surface;
+        };
+        const surface = frame(cutImg);
+        const base = frame(origImg);
+        setMagic("Reading the text…");
+        let lines = [];
+        try {
+          lines = await recognizeText(base);
+        } catch {
+          toast("Text couldn't be read this time — the objects and background were still extracted.");
+        }
+        // The cut-out model counts lettering as part of the picture; take it
+        // out of the objects so it only comes back as editable text.
+        const sctx = surface.getContext("2d", { willReadFrequently: true });
+        sctx.globalCompositeOperation = "destination-out";
+        lines.forEach((line) => sctx.fillRect(line.x - 2, line.y - 2, line.w + 4, line.h + 4));
+        sctx.globalCompositeOperation = "source-over";
         const pieces = splitPieces(surface);
-        // What is left of the picture once the objects are lifted out.
-        const base = document.createElement("canvas");
-        base.width = cw;
-        base.height = ch;
-        const bctx = base.getContext("2d");
-        const origImg = await loadImage(source.src);
-        drawCover(bctx, origImg, origImg.naturalWidth, origImg.naturalHeight, cw, ch, {
-          fit: source.fit,
-          crop: source.crop,
-          flipX: source.flipX,
-          flipY: source.flipY,
-        });
-        bctx.globalCompositeOperation = "destination-out";
-        const grow = Math.max(1, Math.round(Math.max(cw, ch) / 400));
-        for (let a = 0; a < 8; a += 1) {
-          bctx.drawImage(surface, Math.cos((a * Math.PI) / 4) * grow, Math.sin((a * Math.PI) / 4) * grow);
-        }
-        bctx.drawImage(surface, 0, 0);
-        if (!pieces.length) {
-          toast.error("We couldn't find anything to extract in that picture.");
-          return;
-        }
+
+        setMagic("Cleaning the background…");
+        const clean = inpaint(base, surface, lines);
         setMagic("Saving the pieces…");
-        const baseUrl = await uploadBlob(await canvasToBlob(base), "remaining-background.png");
+        const baseUrl = await uploadBlob(await canvasToBlob(clean), "background.png");
+
         const angle = ((source.rot || 0) * Math.PI) / 180;
         const centre = { x: (source.x + source.w / 2) * canvasSize.w, y: (source.y + source.h / 2) * canvasSize.h };
+        const place = (px, py, pw, ph) => {
+          const dx = ((px + pw / 2) / cw - 0.5) * boxW;
+          const dy = ((py + ph / 2) / ch - 0.5) * boxH;
+          const cx = centre.x + dx * Math.cos(angle) - dy * Math.sin(angle);
+          const cy = centre.y + dx * Math.sin(angle) + dy * Math.cos(angle);
+          const w = (pw / cw) * source.w;
+          const h = (ph / ch) * source.h;
+          return { x: cx / canvasSize.w - w / 2, y: cy / canvasSize.h - h / 2, w, h };
+        };
+
         const clips = [];
         for (let i = 0; i < pieces.length; i += 1) {
           const piece = pieces[i];
           const url = await uploadBlob(await canvasToBlob(piece.canvas), `extracted-${i + 1}.png`);
-          const dx = ((piece.x + piece.w / 2) / cw - 0.5) * boxW;
-          const dy = ((piece.y + piece.h / 2) / ch - 0.5) * boxH;
-          const cx = centre.x + dx * Math.cos(angle) - dy * Math.sin(angle);
-          const cy = centre.y + dx * Math.sin(angle) + dy * Math.cos(angle);
-          const w = (piece.w / cw) * source.w;
-          const h = (piece.h / ch) * source.h;
           clips.push(
             makeClip("image", {
               src: url,
               thumb: url,
-              label: `Extracted ${i + 1}`,
-              x: cx / canvasSize.w - w / 2,
-              y: cy / canvasSize.h - h / 2,
-              w,
-              h,
+              label: `Object ${i + 1}`,
+              ...place(piece.x, piece.y, piece.w, piece.h),
               rot: source.rot || 0,
               opacity: source.opacity ?? 1,
               adjust: source.adjust,
@@ -407,16 +415,36 @@ export default function Editor({ row, initialProject }) {
             })
           );
         }
+        lines.forEach((line) => {
+          const box = place(line.x, line.y, line.w, line.h);
+          const px = Math.max(6, line.h * (boxH / ch) * 0.8);
+          const padN = (px * 0.4) / canvasSize.w;
+          clips.push(
+            makeClip("text", {
+              text: line.text,
+              label: line.text.slice(0, 28),
+              x: box.x - padN,
+              y: box.y - box.h * 0.15,
+              w: box.w + padN * 2,
+              h: box.h * 1.3,
+              rot: source.rot || 0,
+              style: { font: "sans", size: px / canvasSize.h, weight: 600, color: line.color, align: "left" },
+              start: source.start,
+              dur: source.dur,
+            })
+          );
+        });
         commit((p) =>
           clips.reduce((acc, clip) => {
-            const result = isImageProject(acc)
-              ? addLayer(acc, clip)
-              : addClip(acc, clip, { kind: "overlay", at: clip.start });
+            const result = isImageProject(acc) ? addLayer(acc, clip) : addClip(acc, clip, { kind: clip.type === "text" ? "text" : "overlay", at: clip.start });
             return result.project || result;
           }, updateClip(p, id, { src: baseUrl, thumb: baseUrl, crop: null, flipX: false, flipY: false, fit: "contain", label: `${source.label || "Picture"} (background)` }))
         );
-        setSelectedId(clips[0].id);
-        toast.success(`${clips.length} ${clips.length === 1 ? "object" : "objects"} extracted — drag them anywhere`);
+        if (clips.length) setSelectedId(clips[0].id);
+        toast.success(
+          `Extracted ${pieces.length} ${pieces.length === 1 ? "object" : "objects"} and ${lines.length} text ${lines.length === 1 ? "line" : "lines"}`,
+          { description: "Drag, edit or delete any piece — the background stays clean." }
+        );
       } catch (error) {
         toast.error(error?.message || "We couldn't extract that picture.");
       } finally {
@@ -603,9 +631,23 @@ export default function Editor({ row, initialProject }) {
   const applyTemplate = useCallback(
     (template) => {
       const built = template.build();
-      commit((p) => ({ ...built, name: p.name, uploads: p.uploads || [] }));
+      commit((p) => {
+        const next = { ...built, name: p.name, uploads: p.uploads || [] };
+        if (p.pages) {
+          next.pages = p.pages.map((page, i) => (i === (p.page || 0) ? { ...page, tracks: built.tracks, bg: built.bg } : page));
+          next.page = p.page || 0;
+        }
+        return next;
+      });
       setSelectedId(null);
       toast.success(`${template.name} applied`, { description: "Click any text to rewrite it. Undo brings your last design back." });
+    },
+    [commit]
+  );
+  const changePage = useCallback(
+    (build) => {
+      commit(build);
+      setSelectedId(null);
     },
     [commit]
   );
@@ -800,6 +842,7 @@ export default function Editor({ row, initialProject }) {
     removeBg,
     extractObjects,
     magic,
+    goToPage: (i) => changePage((p) => goToPage(p, i)),
     addText,
     addCaption,
     addShape,
@@ -878,6 +921,17 @@ export default function Editor({ row, initialProject }) {
                 onPlay={() => setPlaying((value) => !value)}
                 onFitToggle={toggleFit}
                 still={still}
+                pageControls={
+                  still ? (
+                    <PageControls
+                      project={project}
+                      onGo={(i) => changePage((p) => goToPage(p, i))}
+                      onAdd={() => changePage(addPage)}
+                      onDuplicate={() => changePage(duplicatePage)}
+                      onDelete={() => changePage(deletePage)}
+                    />
+                  ) : null
+                }
                 toolbar={
                   still ? (
                     <StillBar

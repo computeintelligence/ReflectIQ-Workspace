@@ -390,3 +390,63 @@ export function parseProject(raw) {
     return null;
   }
 }
+
+// — Pages (still designs). The open page's content lives in `tracks` and `bg`;
+// `pages` keeps every page, and is brought up to date whenever pages change.
+export const pageCount = (project) => project.pages?.length || 1;
+export const activePage = (project) => project.page || 0;
+
+function syncPages(project) {
+  const next = clone(project);
+  const pages = next.pages || [{ id: uid("pg") }];
+  const index = Math.min(next.page || 0, pages.length - 1);
+  pages[index] = { ...pages[index], tracks: next.tracks, bg: next.bg };
+  next.pages = pages;
+  next.page = index;
+  return next;
+}
+
+function openPage(project, index) {
+  const page = project.pages[index];
+  return { ...project, page: index, tracks: clone(page.tracks), bg: page.bg };
+}
+
+export function pageView(project, index) {
+  if (index === activePage(project) || !project.pages?.[index]) return project;
+  return { ...project, tracks: project.pages[index].tracks, bg: project.pages[index].bg };
+}
+
+export function goToPage(project, index) {
+  const synced = syncPages(project);
+  if (index < 0 || index >= synced.pages.length) return project;
+  return openPage(synced, index);
+}
+
+export function addPage(project) {
+  const synced = syncPages(project);
+  const at = synced.page + 1;
+  synced.pages.splice(at, 0, { id: uid("pg"), tracks: newProject({ mode: "image" }).tracks, bg: project.bg });
+  return openPage(synced, at);
+}
+
+export function duplicatePage(project) {
+  const synced = syncPages(project);
+  const at = synced.page + 1;
+  const copy = clone(synced.pages[synced.page]);
+  copy.id = uid("pg");
+  copy.tracks.forEach((track) => {
+    track.id = uid("t");
+    track.clips.forEach((clip) => {
+      clip.id = uid();
+    });
+  });
+  synced.pages.splice(at, 0, copy);
+  return openPage(synced, at);
+}
+
+export function deletePage(project) {
+  const synced = syncPages(project);
+  if (synced.pages.length < 2) return project;
+  synced.pages.splice(synced.page, 1);
+  return openPage(synced, Math.max(0, synced.page - 1));
+}
