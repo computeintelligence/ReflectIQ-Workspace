@@ -1,18 +1,20 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import AssistBubble from "@/components/reflectiq/AssistBubble";
 import ChatHeader from "@/components/reflectiq/ChatHeader";
-import ChatRail from "@/components/reflectiq/ChatRail";
+import ChatHistory from "@/components/reflectiq/ChatHistory";
 import ReflectIQChat from "@/components/reflectiq/ReflectIQChat";
 import ReflectIQAssistantPanel from "@/components/reflectiq/ReflectIQAssistantPanel";
+import { useReflectIQ } from "@/components/reflectiq/reflectiq-context";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
-// ReflectIQ on its own page, away from any editor: a full conversation that can
-// also design and deliver finished files. Three columns — where you can go, the
-// conversation, and what it can read.
+// ReflectIQ on its own page, away from any editor: a full-window conversation
+// that can also design and deliver finished files, beside the recent chats and
+// what the assistant can read.
 export default function ReflectIQPage({ initialPrompt }) {
   const composerRef = useRef(null);
+  const { newChat } = useReflectIQ();
+  const [historyOpen, setHistoryOpen] = useState(false);
 
-  // The rail's plus and the floating tip both land the author in the composer;
-  // nothing here can empty a transcript the provider keeps, so neither claims to.
   const focusComposer = useCallback(() => {
     const node = composerRef.current;
     if (!node) return;
@@ -21,25 +23,33 @@ export default function ReflectIQPage({ initialPrompt }) {
     node.setSelectionRange?.(end, end);
   }, []);
 
+  const startChat = () => {
+    newChat();
+    focusComposer();
+  };
+
   return (
-    <div className="rounded-[26px] bg-[linear-gradient(165deg,hsl(214_48%_96%)_0%,hsl(219_38%_94%)_48%,hsl(226_42%_93%)_100%)] p-2 sm:p-3">
-      <div className="flex h-[calc(100svh-12.5rem)] min-h-[480px] overflow-hidden rounded-[20px] border border-line bg-surface shadow-[0_24px_60px_-42px_rgba(15,23,42,0.45)] md:h-[calc(100svh-10rem)]">
-        <ChatRail onNewMessage={focusComposer} />
+    <div className="flex h-[100dvh] overflow-hidden bg-surface">
+      <main className="flex min-w-0 flex-1 flex-col">
+        <ChatHeader onNewChat={startChat} onShowHistory={() => setHistoryOpen(true)} />
+        <ReflectIQChat
+          variant="page"
+          composerRef={composerRef}
+          initialPrompt={initialPrompt}
+          overlay={<AssistBubble onAsk={focusComposer} />}
+        />
+      </main>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <ChatHeader />
-          <ReflectIQChat
-            variant="page"
-            composerRef={composerRef}
-            initialPrompt={initialPrompt}
-            overlay={<AssistBubble onAsk={focusComposer} />}
-          />
-        </div>
+      <aside className="hidden w-[286px] shrink-0 border-l border-line bg-surface min-[960px]:flex min-[960px]:flex-col xl:w-[300px]">
+        <ReflectIQAssistantPanel />
+      </aside>
 
-        <aside className="hidden w-[286px] shrink-0 border-l border-line bg-surface min-[960px]:flex min-[960px]:flex-col xl:w-[300px]">
-          <ReflectIQAssistantPanel />
-        </aside>
-      </div>
+      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+        <SheetContent side="right" className="w-[86%] max-w-[320px] overflow-y-auto border-line bg-surface p-4">
+          <SheetTitle className="px-2 pb-4 text-[15px] font-semibold text-ink">Recent chats</SheetTitle>
+          <ChatHistory onOpened={() => setHistoryOpen(false)} />
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

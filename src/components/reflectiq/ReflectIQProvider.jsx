@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import ReflectIQPanel from "@/components/reflectiq/ReflectIQPanel";
 import { ReflectIQContext } from "@/components/reflectiq/reflectiq-context";
+import { CHATS_QUERY_KEY, getChat, saveChat } from "@/lib/assistant-chats";
 import { askReflectIQ, composeArtifact } from "@/lib/reflectiq-fns";
+
+// `messages` and `artifact` hold what was last saved for the chat; `pending` is
+// set while an answer or a file is on its way.
+const blankChat = () => ({ id: crypto.randomUUID(), messages: [], artifact: null, pending: false });
 
 // One assistant for the whole workspace. A studio registers itself while it is
 // open, so ReflectIQ knows which file it is looking at and how to add content
@@ -16,6 +22,10 @@ export function ReflectIQProvider({ children }) {
   const [error, setError] = useState("");
   const [artifact, setArtifact] = useState(null);
   const [composing, setComposing] = useState(false);
+  const [chatId, setChatId] = useState(null);
+  const chatRef = useRef(null);
+  const saves = useRef(Promise.resolve());
+  const queryClient = useQueryClient();
   const [mounted, setMounted] = useState(false);
   const ask = useServerFn(askReflectIQ);
   const composeCall = useServerFn(composeArtifact);
@@ -31,19 +41,93 @@ export function ReflectIQProvider({ children }) {
 
   const studioId = session?.studio || "general";
 
+  // Saves run one after another, so an older transcript never lands last.
+  const persist = useCallback(
+    (chat, nextMessages, nextArtifact) => {
+      chat.messages = nextMessages;
+      chat.artifact = nextArtifact;
+      const snapshot = { id: chat.id, messages: nextMessages, artifact: nextArtifact };
+      saves.current = saves.current
+        .then(() => saveChat(snapshot))
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: CHATS_QUERY_KEY });
+        })
+        .catch(() => toast.error("This chat couldn't be saved to your recent chats."));
+    },
+    [queryClient]
+  );
+
+  // Must stay above the effect that starts a new chat: when both run together,
+  // the finished transcript belongs to the chat that is being left.
+  useEffect(() => {
+    const chat = chatRef.current;
+    if (!chat || !messages.length) return;
+    if (chat.messages === messages && chat.artifact === artifact) return;
+    persist(chat, messages, artifact);
+  }, [messages, artifact, persist]);
+
+  const showChat = useCallback((chat) => {
+    chatRef.current = chat;
+    setChatId(chat.id);
+    setMessages(chat.messages);
+    setArtifact(chat.artifact);
+    setError("");
+  }, []);
+
+  const newChat = useCallback(() => showChat(blankChat()), [showChat]);
+
+  const openChat = useCallback(
+    async (id) => {
+      const leaving = chatRef.current;
+      if (leaving?.id === id) return true;
+      try {
+        await saves.current;
+        const saved = await getChat(id);
+        // The conversation moved on while this one was loading.
+        if (chatRef.current !== leaving || leaving?.pending) return false;
+        showChat({ ...saved, pending: false });
+        return true;
+      } catch {
+        toast.error("We couldn't open that chat. Try again.");
+        return false;
+      }
+    },
+    [showChat]
+  );
+
   // A new file means a fresh conversation — the old one was about something else.
   useEffect(() => {
-    setMessages([]);
-    setError("");
-    setArtifact(null);
-  }, [studioId, session?.label]);
+    newChat();
+  }, [newChat, studioId, session?.label]);
+
+  // An answer can arrive after its chat was left: it is then saved to that chat
+  // rather than shown in the one on screen.
+  const addMessages = useCallback(
+    (chat, added) => {
+      if (chatRef.current === chat) setMessages((current) => [...current, ...added]);
+      else persist(chat, [...chat.messages, ...added], chat.artifact);
+    },
+    [persist]
+  );
+
+  const addArtifact = useCallback(
+    (chat, made) => {
+      if (chatRef.current === chat) setArtifact(made);
+      else persist(chat, chat.messages, made);
+    },
+    [persist]
+  );
+
+  const showError = useCallback((chat, message) => {
+    if (chatRef.current === chat) setError(message);
+  }, []);
 
   // A finished file the assistant decided to make for the message. The reply
   // already says what it is, so only the file card is added to the conversation.
   const deliver = useCallback(
-    async (file) => {
+    async (chat, file) => {
       setComposing(true);
-      setArtifact(null);
+      if (chatRef.current === chat) setArtifact(null);
       try {
         const made = await composeCall({
           data: {
@@ -53,14 +137,14 @@ export function ReflectIQProvider({ children }) {
             context: String(session?.getContext?.() || "").slice(0, 4000),
           },
         });
-        setArtifact(made);
+        addArtifact(chat, made);
       } catch (fileError) {
-        setError(fileError?.message || "ReflectIQ couldn't make that file. Try again.");
+        showError(chat, fileError?.message || "ReflectIQ couldn't make that file. Try again.");
       } finally {
         setComposing(false);
       }
     },
-    [composeCall, session]
+    [addArtifact, composeCall, session, showError]
   );
 
   const send = useCallback(
@@ -68,6 +152,8 @@ export function ReflectIQProvider({ children }) {
       const text = String(raw || "").trim();
       if (!text || busy) return;
 
+      const chat = chatRef.current;
+      chat.pending = true;
       const files = Array.isArray(attachments) ? attachments.slice(0, 6) : [];
       const history = messages
         .slice(-8)
@@ -88,8 +174,7 @@ export function ReflectIQProvider({ children }) {
             attachments: files.map((file) => ({ file_uri: file.file_uri, name: file.name })),
           },
         });
-        setMessages((current) => [
-          ...current,
+        addMessages(chat, [
           {
             role: "assistant",
             text: result.reply || "I couldn't put that into words. Try asking again.",
@@ -97,14 +182,15 @@ export function ReflectIQProvider({ children }) {
             actions: Array.isArray(result.actions) ? result.actions : [],
           },
         ]);
-        if (result.file) await deliver(result.file);
+        if (result.file) await deliver(chat, result.file);
       } catch (sendError) {
-        setError(sendError?.message || "ReflectIQ couldn't answer. Please try again.");
+        showError(chat, sendError?.message || "ReflectIQ couldn't answer. Please try again.");
       } finally {
+        chat.pending = false;
         setBusy(false);
       }
     },
-    [ask, busy, deliver, messages, session, studioId]
+    [addMessages, ask, busy, deliver, messages, session, showError, studioId]
   );
 
   // Nothing reaches the file until this runs.
@@ -153,6 +239,8 @@ export function ReflectIQProvider({ children }) {
       }
       if (composing) return null;
 
+      const chat = chatRef.current;
+      chat.pending = true;
       setComposing(true);
       setError("");
       setArtifact(null);
@@ -166,21 +254,21 @@ export function ReflectIQProvider({ children }) {
             context: String(session?.getContext?.() || "").slice(0, 4000),
           },
         });
-        setArtifact(result);
-        setMessages((current) => [
-          ...current,
+        addArtifact(chat, result);
+        addMessages(chat, [
           { role: "user", text: prompt },
           { role: "assistant", text: result.summary || `Here is your ${kind}.` },
         ]);
         return result;
       } catch (composeError) {
-        setError(composeError?.message || "ReflectIQ couldn't make that file. Try again.");
+        showError(chat, composeError?.message || "ReflectIQ couldn't make that file. Try again.");
         return null;
       } finally {
+        chat.pending = false;
         setComposing(false);
       }
     },
-    [composeCall, composing, session]
+    [addArtifact, addMessages, composeCall, composing, session, showError]
   );
 
   const clearArtifact = useCallback(() => setArtifact(null), []);
@@ -191,6 +279,9 @@ export function ReflectIQProvider({ children }) {
       setOpen,
       session,
       messages,
+      chatId,
+      newChat,
+      openChat,
       send,
       busy,
       error,
@@ -206,6 +297,9 @@ export function ReflectIQProvider({ children }) {
       open,
       session,
       messages,
+      chatId,
+      newChat,
+      openChat,
       send,
       busy,
       error,

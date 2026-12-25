@@ -29,6 +29,7 @@ const SUGGESTIONS = {
 export default function ReflectIQChat({ variant = "panel", composerRef, overlay, initialPrompt }) {
   const {
     session,
+    chatId,
     messages,
     send,
     busy,
@@ -109,7 +110,7 @@ export default function ReflectIQChat({ variant = "panel", composerRef, overlay,
             </div>
           )}
 
-          {artifact && <ArtifactCard artifact={artifact} onDismiss={clearArtifact} />}
+          {artifact && <ArtifactCard key={chatId} artifact={artifact} onDismiss={clearArtifact} />}
 
           {error && (
             <p

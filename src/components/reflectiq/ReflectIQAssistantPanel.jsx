@@ -16,7 +16,7 @@ import { useReflectIQ } from "@/components/reflectiq/reflectiq-context";
 import { detectFileRequest } from "@/lib/reflectiq-intent";
 import { cn } from "@/lib/utils";
 
-// What ReflectIQ can read, how to share it, the work it touched last, and the
+// What ReflectIQ can read, how to share it, the previous chats, and the
 // requests worth starting with — every entry sends the same message the
 // composer would.
 const SOURCES = [
@@ -139,8 +139,8 @@ export default function ReflectIQAssistantPanel() {
           </button>
         </section>
 
-        <section aria-label="Recent">
-          <SectionLabel>Recent</SectionLabel>
+        <section aria-label="Recent chats">
+          <SectionLabel>Recent chats</SectionLabel>
           <ChatHistory />
         </section>
 
