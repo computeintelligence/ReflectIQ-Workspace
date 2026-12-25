@@ -22,6 +22,8 @@ import {
   TextCursorInput,
   Workflow,
   ALargeSmall,
+  LayoutTemplate,
+  Smile,
 } from "lucide-react";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { RibbonButton, RibbonGroup, RibbonMenu, RibbonStack } from "../RibbonParts";
@@ -29,6 +31,7 @@ import TableMenu from "../menus/TableMenu";
 import ShapeMenu from "../menus/ShapeMenu";
 import SmartArtMenu from "../menus/SmartArtMenu";
 import ChartMenu from "../menus/ChartMenu";
+import AssetsMenu from "../menus/AssetsMenu";
 
 const item = (label, onSelect) => (
   <DropdownMenuItem
@@ -91,6 +94,19 @@ export default function InsertTab({ onCommand }) {
         </RibbonMenu>
         <RibbonMenu icon={ChartColumn} label="Chart">
           <ChartMenu onPick={(kind) => onCommand("chart", kind)} />
+        </RibbonMenu>
+      </RibbonGroup>
+
+      <RibbonGroup label="Assets">
+        <RibbonMenu icon={Smile} label="Icons & Emoji" panelClassName="rounded-xl">
+          <AssetsMenu onIcon={(url, name) => onCommand("insertIcon", { url, name })} onText={(text) => onCommand("insertText", text)} />
+        </RibbonMenu>
+      </RibbonGroup>
+
+      <RibbonGroup label="Templates">
+        <RibbonMenu icon={LayoutTemplate} label="Templates">
+          {item("Document templates…", () => onCommand("docTemplates"))}
+          {item("Page designs…", () => onCommand("templates"))}
         </RibbonMenu>
       </RibbonGroup>
 

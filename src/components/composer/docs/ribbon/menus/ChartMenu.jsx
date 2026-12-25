@@ -1,32 +1,29 @@
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { CHART_GROUPS, chartSvg } from "../ribbon-art";
+import { CHART_TYPES, chartSvg } from "@/lib/chartRender";
 
-// Insert › Chart: one row per chart family, with the variants beside it.
+const THUMBS = Object.fromEntries(
+  CHART_TYPES.map((type) => [type.id, chartSvg({ type: type.id, title: "", legend: false, labels: false })])
+);
+
+// Insert › Chart: a tile per chart family, each drawn by the same renderer the
+// chart builder uses. Picking one opens the builder on that type.
 export default function ChartMenu({ onPick }) {
   return (
-    <div className="w-[430px] py-1.5">
-      {CHART_GROUPS.map((group) => (
-        <div key={group.id} className="flex items-center gap-2 px-2 py-[3px]">
-          <span className="w-[86px] shrink-0 text-[11px] text-[#333]">{group.label}</span>
-          <div className="flex flex-wrap gap-1">
-            {Array.from({ length: group.count }).map((_, index) => (
-              <DropdownMenuItem
-                key={index}
-                onSelect={() => onPick(group.id)}
-                className="flex h-[26px] w-[34px] items-center justify-center rounded-[2px] border border-transparent p-0 focus:border-[#3572B0] focus:bg-[#EAF2FA]"
-                title={`${group.label} chart`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none block h-[24px] w-[32px] overflow-hidden"
-                  dangerouslySetInnerHTML={{
-                    __html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="32" height="24">${chartSvg(group.id, index)}</svg>`,
-                  }}
-                />
-              </DropdownMenuItem>
-            ))}
-          </div>
-        </div>
+    <div className="grid w-[340px] grid-cols-4 gap-1.5 p-2">
+      {CHART_TYPES.map((type) => (
+        <DropdownMenuItem
+          key={type.id}
+          onSelect={() => onPick(type.id)}
+          className="flex h-auto flex-col items-center gap-1 rounded-lg border border-transparent p-1.5 focus:border-[#2F5FB8] focus:bg-[#EAF0FB]"
+          title={`${type.label} chart`}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none block w-full overflow-hidden rounded-md border border-[#E7E9EE] [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+            dangerouslySetInnerHTML={{ __html: THUMBS[type.id] }}
+          />
+          <span className="text-[11px] font-medium text-[#1F2430]">{type.label}</span>
+        </DropdownMenuItem>
       ))}
     </div>
   );

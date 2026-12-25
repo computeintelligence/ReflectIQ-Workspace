@@ -6,13 +6,15 @@ import FindReplace from "@/components/composer/FindReplace";
 import InsertDialog from "@/components/composer/InsertDialog";
 import DocsRibbon from "@/components/composer/docs/ribbon/DocsRibbon";
 import DocsStatusBar from "@/components/composer/docs/DocsStatusBar";
-import { chartImage, diagramImage } from "@/components/composer/docs/ribbon/ribbon-art";
+import { diagramImage } from "@/components/composer/docs/ribbon/ribbon-art";
 import CommandPalette, { useCommandShortcut } from "@/components/studio/CommandPalette";
 import PageSetup from "@/components/composer/docs/PageSetup";
 import DocsOutline from "@/components/composer/docs/DocsOutline";
 import DocsPage from "@/components/composer/docs/DocsPage";
 import OpenDialog from "@/components/composer/docs/OpenDialog";
 import PageTemplates from "@/components/composer/docs/PageTemplates";
+import ChartDialog from "@/components/composer/docs/ChartDialog";
+import DocTemplates from "@/components/composer/docs/DocTemplates";
 import TablePicker from "@/components/composer/docs/TablePicker";
 import SelectionBar from "@/components/composer/editor/SelectionBar";
 import ShapeInspector from "@/components/composer/docs/ShapeInspector";
@@ -71,6 +73,8 @@ export default function DocsEditor({
   const [openFileOpen, setOpenFileOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [docTemplatesOpen, setDocTemplatesOpen] = useState(false);
+  const [chartKind, setChartKind] = useState(null);
   const [palette, setPalette] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [shapesOpen, setShapesOpen] = useState(false);
@@ -340,7 +344,13 @@ export default function DocsEditor({
         editor()?.insertTable(4, 4, "header");
         break;
       case "chart":
-        editor()?.insertImage(chartImage(arg), `${arg} chart`);
+        setChartKind(arg || "column");
+        break;
+      case "insertIcon":
+        editor()?.insertImage(arg.url, `${arg.name} icon`);
+        break;
+      case "docTemplates":
+        setDocTemplatesOpen(true);
         break;
       case "smartart":
         editor()?.insertImage(diagramImage(arg), `${arg} diagram`);
@@ -543,6 +553,8 @@ export default function DocsEditor({
     { label: "Insert table", run: () => runCommand("table") },
     { label: "Insert a shape or line", run: () => runCommand("shapes") },
     { label: "Page templates", run: () => runCommand("templates") },
+    { label: "Document templates", run: () => runCommand("docTemplates") },
+    { label: "Insert chart", run: () => runCommand("chart", "column") },
     { label: "Chapter media", run: () => runCommand("media") },
     { label: "Toggle preview", run: () => runCommand("preview") },
     { label: "Word count", run: () => runCommand("wordcount") },
@@ -708,6 +720,19 @@ export default function DocsEditor({
           runEditor("insertShape", kind);
           setShapesOpen(false);
         }}
+      />
+
+      <ChartDialog
+        open={Boolean(chartKind)}
+        kind={chartKind}
+        onClose={() => setChartKind(null)}
+        onInsert={(url, alt) => editor()?.insertImage(url, alt)}
+      />
+
+      <DocTemplates
+        open={docTemplatesOpen}
+        onClose={() => setDocTemplatesOpen(false)}
+        onInsert={(html) => runEditor("insert", html)}
       />
 
       <PageTemplates

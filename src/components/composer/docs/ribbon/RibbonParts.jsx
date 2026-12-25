@@ -20,7 +20,7 @@ export const RIBBON = {
 };
 
 const BUTTON_BASE =
-  "flex shrink-0 touch-manipulation items-center justify-center rounded-[3px] text-[#404040] outline-none transition-colors hover:bg-[#EDEDED] focus-visible:ring-1 focus-visible:ring-[#3572B0] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
+  "flex shrink-0 touch-manipulation items-center justify-center rounded-md text-[#3B4252] outline-none transition-colors hover:bg-[#F1F3F7] focus-visible:ring-2 focus-visible:ring-[#2F5FB8]/40 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
 
 const VARIANTS = {
   large: "h-[52px] min-w-[50px] max-w-[86px] flex-col gap-1 px-1 pt-1 text-[10.5px] leading-none",
@@ -58,7 +58,7 @@ export function RibbonButton({
       className={cn(
         BUTTON_BASE,
         VARIANTS[variant],
-        active && "bg-[#E1F0FF] text-[#1F4E79] hover:bg-[#E1F0FF]",
+        active && "bg-[#EAF0FB] text-[#264E9B] hover:bg-[#EAF0FB]",
         className
       )}
     >
@@ -98,7 +98,7 @@ export function RibbonMenu({
           className={cn(
             BUTTON_BASE,
             VARIANTS[variant],
-            active && "bg-[#E1F0FF] text-[#1F4E79] hover:bg-[#E1F0FF]",
+            active && "bg-[#EAF0FB] text-[#264E9B] hover:bg-[#EAF0FB]",
             className
           )}
         >
@@ -117,7 +117,7 @@ export function RibbonMenu({
         align={align}
         sideOffset={2}
         className={cn(
-          "rounded-[4px] border border-[#D1D1D1] bg-white p-0 text-[#333] shadow-[0_8px_28px_rgba(0,0,0,0.16)]",
+          "rounded-xl border border-[#E1E4EA] bg-white p-0 text-[#1F2430] shadow-[0_16px_40px_rgba(16,24,40,0.18)]",
           panelClassName
         )}
         onCloseAutoFocus={(event) => event.preventDefault()}
@@ -131,10 +131,10 @@ export function RibbonMenu({
 // One group of commands, captioned along the bottom like the reference.
 export function RibbonGroup({ label, children, className }) {
   return (
-    <div className={cn("flex min-h-[94px] max-w-full shrink-0 flex-col border-r border-[#D8D8D8] px-1 pt-1 last:border-r-0", className)}>
+    <div className={cn("flex min-h-[94px] max-w-full shrink-0 flex-col border-r border-[#EAECF0] px-1.5 pt-1.5 last:border-r-0", className)}>
       <div className="flex min-w-0 flex-1 flex-wrap content-start items-start gap-0.5">{children}</div>
       {label ? (
-        <div className="pb-[3px] pt-1 text-center text-[10px] leading-none text-[#6B6B6B]">{label}</div>
+        <div className="pb-[3px] pt-1 text-center text-[10px] font-medium leading-none tracking-wide text-[#8A90A0]">{label}</div>
       ) : null}
     </div>
   );

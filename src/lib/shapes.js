@@ -6,7 +6,7 @@
 // Markdown plain text while letting every attribute come back on reload:
 // <!--shape:{"kind":"callout","label":"Note","fill":"#f6f4ff"}-->
 
-export const SHAPE_GROUPS = ["Lines", "Shapes", "Frames & cards"];
+export const SHAPE_GROUPS = ["Lines", "Shapes", "Polygons", "Block arrows", "Stars & bursts", "Flowchart", "Callouts", "Frames & cards"];
 
 export const SHAPE_KINDS = [
   { id: "line", label: "Straight line", group: "Lines" },
@@ -27,6 +27,45 @@ export const SHAPE_KINDS = [
   { id: "diamond", label: "Diamond", group: "Shapes" },
   { id: "star", label: "Star", group: "Shapes" },
   { id: "hexagon", label: "Hexagon", group: "Shapes" },
+  { id: "ellipse", label: "Ellipse", group: "Shapes" },
+  { id: "heart", label: "Heart", group: "Shapes" },
+  { id: "lightning", label: "Lightning bolt", group: "Shapes" },
+  { id: "cross", label: "Plus", group: "Shapes" },
+  { id: "banner", label: "Banner", group: "Shapes" },
+  { id: "ring", label: "Frame ring", group: "Shapes" },
+  { id: "right-triangle", label: "Right triangle", group: "Polygons" },
+  { id: "trapezoid", label: "Trapezoid", group: "Polygons" },
+  { id: "parallelogram", label: "Parallelogram", group: "Polygons" },
+  { id: "pentagon", label: "Pentagon", group: "Polygons" },
+  { id: "heptagon", label: "Heptagon", group: "Polygons" },
+  { id: "octagon", label: "Octagon", group: "Polygons" },
+  { id: "decagon", label: "Decagon", group: "Polygons" },
+  { id: "chevron", label: "Chevron", group: "Polygons" },
+  { id: "home-plate", label: "Pentagon arrow", group: "Polygons" },
+  { id: "block-right", label: "Arrow right", group: "Block arrows" },
+  { id: "block-left", label: "Arrow left", group: "Block arrows" },
+  { id: "block-up", label: "Arrow up", group: "Block arrows" },
+  { id: "block-down", label: "Arrow down", group: "Block arrows" },
+  { id: "block-both", label: "Arrow left-right", group: "Block arrows" },
+  { id: "notched-arrow", label: "Notched arrow", group: "Block arrows" },
+  { id: "star4", label: "4-point star", group: "Stars & bursts" },
+  { id: "star5", label: "5-point star", group: "Stars & bursts" },
+  { id: "star6", label: "6-point star", group: "Stars & bursts" },
+  { id: "star8", label: "8-point star", group: "Stars & bursts" },
+  { id: "burst12", label: "Seal / burst", group: "Stars & bursts" },
+  { id: "burst24", label: "Starburst", group: "Stars & bursts" },
+  { id: "flow-process", label: "Process", group: "Flowchart" },
+  { id: "flow-decision", label: "Decision", group: "Flowchart" },
+  { id: "flow-terminator", label: "Start / end", group: "Flowchart" },
+  { id: "flow-data", label: "Data", group: "Flowchart" },
+  { id: "flow-document", label: "Document", group: "Flowchart" },
+  { id: "flow-prep", label: "Preparation", group: "Flowchart" },
+  { id: "flow-manual", label: "Manual operation", group: "Flowchart" },
+  { id: "flow-connector", label: "Connector", group: "Flowchart" },
+  { id: "speech", label: "Speech bubble", group: "Callouts" },
+  { id: "speech-right", label: "Speech bubble (right)", group: "Callouts" },
+  { id: "tag", label: "Tag", group: "Callouts" },
+  { id: "label-arrow", label: "Label arrow", group: "Callouts" },
   { id: "wide-frame", label: "Frame", group: "Frames & cards" },
   { id: "thick-frame", label: "Heavy frame", group: "Frames & cards" },
   { id: "shadow-card", label: "Shadow card", group: "Frames & cards" },
@@ -55,6 +94,68 @@ const CLIPS = {
   hexagon: "polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)",
 };
 
+
+// Regular polygons and stars, worked out rather than typed.
+const pct = (n) => `${(n * 100).toFixed(2)}%`;
+const regular = (sides, rotate = -Math.PI / 2) =>
+  `polygon(${Array.from({ length: sides }, (_, i) => {
+    const a = rotate + (Math.PI * 2 * i) / sides;
+    return `${pct(0.5 + 0.5 * Math.cos(a))} ${pct(0.5 + 0.5 * Math.sin(a))}`;
+  }).join(", ")})`;
+const starPoly = (points, inner) =>
+  `polygon(${Array.from({ length: points * 2 }, (_, i) => {
+    const r = i % 2 === 0 ? 0.5 : 0.5 * inner;
+    const a = -Math.PI / 2 + (Math.PI * i) / points;
+    return `${pct(0.5 + r * Math.cos(a))} ${pct(0.5 + r * Math.sin(a))}`;
+  }).join(", ")})`;
+const heartPoly = () =>
+  `polygon(${Array.from({ length: 48 }, (_, i) => {
+    const t = (Math.PI * 2 * i) / 48;
+    const x = 16 * Math.sin(t) ** 3;
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    return `${pct(0.5 + x / 34)} ${pct(0.46 - y / 33)}`;
+  }).join(", ")})`;
+
+const MORE_CLIPS = {
+  ellipse: "ellipse(50% 50% at 50% 50%)",
+  heart: heartPoly(),
+  lightning: "polygon(58% 0, 14% 56%, 44% 56%, 32% 100%, 86% 40%, 55% 40%)",
+  cross: "polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%)",
+  banner: "polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%)",
+  ring: "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, 12% 16%, 12% 84%, 88% 84%, 88% 16%, 12% 16%)",
+  "right-triangle": "polygon(0 0, 100% 100%, 0 100%)",
+  trapezoid: "polygon(20% 0, 80% 0, 100% 100%, 0 100%)",
+  parallelogram: "polygon(22% 0, 100% 0, 78% 100%, 0 100%)",
+  pentagon: regular(5),
+  heptagon: regular(7),
+  octagon: regular(8, -Math.PI / 8),
+  decagon: regular(10),
+  chevron: "polygon(0 0, 70% 0, 100% 50%, 70% 100%, 0 100%, 30% 50%)",
+  "home-plate": "polygon(0 0, 74% 0, 100% 50%, 74% 100%, 0 100%)",
+  "block-right": "polygon(0 30%, 58% 30%, 58% 0, 100% 50%, 58% 100%, 58% 70%, 0 70%)",
+  "block-left": "polygon(100% 30%, 42% 30%, 42% 0, 0 50%, 42% 100%, 42% 70%, 100% 70%)",
+  "block-up": "polygon(30% 100%, 30% 42%, 0 42%, 50% 0, 100% 42%, 70% 42%, 70% 100%)",
+  "block-down": "polygon(30% 0, 70% 0, 70% 58%, 100% 58%, 50% 100%, 0 58%, 30% 58%)",
+  "block-both": "polygon(0 50%, 22% 0, 22% 30%, 78% 30%, 78% 0, 100% 50%, 78% 100%, 78% 70%, 22% 70%, 22% 100%)",
+  "notched-arrow": "polygon(0 30%, 52% 30%, 52% 0, 100% 50%, 52% 100%, 52% 70%, 0 70%, 12% 50%)",
+  star4: starPoly(4, 0.38),
+  star5: starPoly(5, 0.4),
+  star6: starPoly(6, 0.55),
+  star8: starPoly(8, 0.6),
+  burst12: starPoly(12, 0.82),
+  burst24: starPoly(24, 0.86),
+  "flow-decision": "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)",
+  "flow-data": "polygon(18% 0, 100% 0, 82% 100%, 0 100%)",
+  "flow-document": "polygon(0 0, 100% 0, 100% 86%, 83% 92%, 66% 96%, 50% 92%, 33% 86%, 16% 84%, 0 90%)",
+  "flow-prep": "polygon(16% 0, 84% 0, 100% 50%, 84% 100%, 16% 100%, 0 50%)",
+  "flow-manual": "polygon(0 0, 100% 0, 84% 100%, 16% 100%)",
+  "flow-connector": "ellipse(50% 50% at 50% 50%)",
+  speech: "polygon(0 0, 100% 0, 100% 74%, 38% 74%, 20% 100%, 22% 74%, 0 74%)",
+  "speech-right": "polygon(0 0, 100% 0, 100% 74%, 80% 74%, 78% 100%, 62% 74%, 0 74%)",
+  tag: "polygon(0 0, 82% 0, 100% 50%, 82% 100%, 0 100%)",
+  "label-arrow": "polygon(16% 0, 100% 0, 100% 100%, 16% 100%, 0 50%)",
+};
+
 // What each kind starts as, so a pill looks like a pill the moment it lands.
 const KIND_DEFAULTS = {
   divider: { stroke: "#d9d5e6", strokeWidth: 1, height: 0 },
@@ -76,6 +177,29 @@ const KIND_DEFAULTS = {
   "shadow-card": { radius: 18, fill: "#ffffff", stroke: "#e6e2f5", height: 96, shadow: true },
 };
 
+const SOLID = { fill: "#6d4aff", strokeWidth: 0, height: 80 };
+const SOLID_KINDS = {
+  ellipse: { height: 96 }, heart: { fill: "#ec4899", height: 96 }, lightning: { fill: "#f59e0b", height: 96 }, cross: {},
+  banner: { fill: "#0ea5e9", height: 64, text: "#ffffff" }, ring: { height: 120, fill: "#6d4aff" },
+  "right-triangle": {}, trapezoid: {}, parallelogram: {}, pentagon: { height: 96 }, heptagon: { height: 96 },
+  octagon: { height: 96 }, decagon: { height: 96 }, chevron: { height: 64 }, "home-plate": { height: 64 },
+  "block-right": { height: 80, fill: "#0ea5e9" }, "block-left": { height: 80, fill: "#0ea5e9" }, "block-up": { height: 110, fill: "#0ea5e9" },
+  "block-down": { height: 110, fill: "#0ea5e9" }, "block-both": { height: 80, fill: "#0ea5e9" }, "notched-arrow": { height: 80, fill: "#0ea5e9" },
+  star4: { height: 96, fill: "#f59e0b" }, star5: { height: 96, fill: "#f59e0b" }, star6: { height: 96, fill: "#f59e0b" }, star8: { height: 96, fill: "#f59e0b" },
+  burst12: { height: 110, fill: "#ef4444", text: "#ffffff" }, burst24: { height: 110, fill: "#ef4444", text: "#ffffff" },
+  "flow-decision": { height: 96, fill: "#10b981", text: "#ffffff" }, "flow-data": { height: 72, fill: "#e0e7ff", text: "#1a1a1f" },
+  "flow-document": { height: 80, fill: "#e0e7ff", text: "#1a1a1f" }, "flow-prep": { height: 72, fill: "#e0e7ff", text: "#1a1a1f" },
+  "flow-manual": { height: 72, fill: "#e0e7ff", text: "#1a1a1f" }, "flow-connector": { height: 64, fill: "#e0e7ff", text: "#1a1a1f" },
+  speech: { height: 96, fill: "#6d4aff", text: "#ffffff" }, "speech-right": { height: 96, fill: "#6d4aff", text: "#ffffff" },
+  tag: { height: 56, fill: "#10b981", text: "#ffffff" }, "label-arrow": { height: 56, fill: "#6d4aff", text: "#ffffff" },
+};
+Object.keys(SOLID_KINDS).forEach((id) => {
+  CLIPS[id] = MORE_CLIPS[id];
+  KIND_DEFAULTS[id] = { ...SOLID, ...SOLID_KINDS[id], clip: MORE_CLIPS[id] };
+});
+KIND_DEFAULTS["flow-process"] = { radius: 6, fill: "#e0e7ff", stroke: "#6d4aff", height: 64 };
+KIND_DEFAULTS["flow-terminator"] = { radius: 999, fill: "#e0e7ff", stroke: "#6d4aff", height: 56 };
+
 const LINE_KINDS = [
   "line",
   "dashed-line",
@@ -87,7 +211,20 @@ const LINE_KINDS = [
   "divider",
 ];
 
-export const SHAPE_FILLS = ["transparent", "#f6f4ff", "#fdf2f8", "#ecfeff", "#fff7ed", "#f1f5f9"];
+export const SHAPE_FILLS = [
+  "transparent",
+  "#f6f4ff",
+  "#6d4aff",
+  "#0ea5e9",
+  "#10b981",
+  "#f59e0b",
+  "#ef4444",
+  "#1a1a1f",
+  "linear-gradient(135deg,#6d4aff,#ec4899)",
+  "linear-gradient(135deg,#0ea5e9,#10b981)",
+  "linear-gradient(135deg,#f59e0b,#ef4444)",
+  "linear-gradient(135deg,#1e293b,#6d4aff)",
+];
 export const SHAPE_STROKES = ["#6d4aff", "#1a1a1f", "#0f766e", "#b91c1c", "#d9d5e6"];
 
 const esc = (value) =>
@@ -131,7 +268,7 @@ export function shapeHtml(attrs = {}) {
   const shadow = a.shadow ? "box-shadow:0 12px 26px -16px rgba(15,23,42,0.5);" : "";
   return `<div style="display:flex;align-items:center;${widthStyle}justify-content:${justify};min-height:${
     Number(a.height) || 72
-  }px;padding:12px 18px;background:${esc(a.fill)};border:${width}px ${style} ${esc(
+  }px;padding:${a.compact ? "0" : "12px 18px"};box-sizing:border-box;background:${esc(a.fill)};border:${width}px ${style} ${esc(
     a.stroke
   )};border-radius:${radius}px;${clip}${shadow}text-align:${textAlign};color:${esc(
     a.text
