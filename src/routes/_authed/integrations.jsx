@@ -91,7 +91,8 @@ function IntegrationsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Integrations</h1>
         <p className="mt-1.5 text-sm text-ink-muted">
-          Connect the apps you already use. ReflectIQ can then read them for you whenever you ask.
+          Connect the apps you already use. ReflectIQ can then read them and act in them for you — send an email,
+          reply to a thread, add a calendar event — whenever you ask.
         </p>
       </div>
 

@@ -160,9 +160,37 @@ const SCHEMA = {
         required: ["command", "value"],
       },
     },
+    file_kind: {
+      type: "string",
+      enum: ["none", "document", "deck", "sheet", "poster", "flyer", "image"],
+      description: "The finished file to design and hand them, or none.",
+    },
+    file_brief: {
+      type: "string",
+      description: "The design brief the file is made from. Empty when file_kind is none.",
+    },
   },
-  required: ["reply", "insert", "actions"],
+  required: ["reply", "insert", "actions", "file_kind", "file_brief"],
 };
+
+// The finished file the assistant decided to deliver: what to make, and the
+// brief the designer works from.
+const FILE_KINDS = {
+  document: { kind: "document", flavor: "image" },
+  deck: { kind: "deck", flavor: "image" },
+  sheet: { kind: "sheet", flavor: "image" },
+  poster: { kind: "image", flavor: "poster" },
+  flyer: { kind: "image", flavor: "flyer" },
+  image: { kind: "image", flavor: "image" },
+};
+
+function requestedFile(result, message) {
+  const wanted = FILE_KINDS[String(result?.file_kind || "")];
+  if (!wanted) return null;
+  const brief = String(result?.file_brief || "").trim() || String(message || "").trim();
+  if (!brief) return null;
+  return { ...wanted, brief: brief.slice(0, 1200) };
+}
 
 export const askReflectIQ = createServerFn({ method: "POST" })
   .middleware([requireUser])
@@ -173,10 +201,11 @@ export const askReflectIQ = createServerFn({ method: "POST" })
     const attachments = await attachmentContext(data.attachments, context);
     // The apps this person has connected. Their tools run as that person, and a
     // Composio failure never stops the assistant from answering.
-    const apps = await connectedAppContext({ userId: context.user.id, message: data.message }).catch(() => ({
-      apps: [],
-      digest: "",
-    }));
+    const apps = await connectedAppContext({
+      userId: context.user.id,
+      message: data.message,
+      history: data.history,
+    }).catch(() => ({ apps: [], digest: "" }));
 
     const conversation = data.history
       .map((turn) => `${turn.role === "user" ? "User" : "You"}: ${turn.text}`)
@@ -196,24 +225,32 @@ Answer in the user's own terms, without mentioning that you are an AI model.
 
 "reply" is what you say to the user: concise, specific and ready to act on (at most 180 words). Write it as Markdown — **bold** for the few words that carry the point, "- " for lists, and a blank line between paragraphs.
 
+How to answer:
+- Do the thing they asked. If they want content, write the finished content. If they want a file, hand them the file. If they want something done in a connected app, it has already been done below — say what you did.
+- Never ask a question you can answer with a sensible professional default. Choose the audience, length, structure and tone yourself and mention the choice in half a line.
+- Ask only when the task genuinely cannot be done without a fact only they know — a real client name, a real date, an account to charge. Then ask one short question and put nothing else in "reply".
+- Never ask for confirmation, and never offer to do something instead of doing it ("I can write that if you like"). Deliver it.
+
 ${
   format
-    ? `"insert" is the content they can add to the open file with one click. ${format} Leave "insert" as an empty string when the answer is a question, advice or an explanation rather than content.`
+    ? `"insert" is the content they can add to the open file with one click. ${format} Whenever they ask for text to go into the file, write the whole of it — never a description of it and never a question about it. Leave "insert" empty only when the message is a question, advice, or a request to style what is already there.`
     : `"insert" must always be an empty string.`
 }
 
 ${styling}
+
+"file_kind" hands them a finished, designed file, and it is how you answer any request for a whole document, deck, spreadsheet or piece of artwork. "document" is a PDF or Word document, "deck" is slides, "sheet" is a spreadsheet, and "poster", "flyer" and "image" are artwork. When they ask for a report, proposal, plan, brief, letter, memo, contract, invoice, resume, ebook, presentation, spreadsheet, poster or graphic — even in passing, and whatever the wording — set "file_kind" and write "file_brief": the subject, the audience, the sections or slides it must contain, the tone, and the exact wording of any headline that must appear on it. A richer brief gives a better file, so describe the design you want (palette, typography mood, what sits where). Use "none" with an empty "file_brief" for questions, advice and small edits to the open file.
 
 Never invent facts about the user's files that the context does not support.
 
 ${storage ? `Their Storage already holds these files. Read them and build on them rather than asking the person to repeat anything:\n${storage}\n` : ""}
 ${
   apps.apps.length
-    ? `They have connected these apps to their workspace: ${apps.apps.join(", ")}. When a question is about one of them, answer from the live data below and name the app it came from. Never invent anything from a connected app: if there is no live data for it, say the app returned nothing rather than guessing.\n`
+    ? `They have connected these apps to their workspace: ${apps.apps.join(", ")}. You can read from them and act in them for this person. When they ask for something in one of these apps, it has already been carried out below — report what was done in one line, in their terms, and never claim an action that the live results below do not show. Never invent anything from a connected app: if there is no live data for it, say the app returned nothing rather than guessing.\n`
     : ""
 }
-${apps.digest ? `Live data read from their connected apps just now:\n${apps.digest}\n` : ""}
-Use what you find in their Storage and in any attached file first: ask a question only when something essential is still missing, and then only one short question in "reply", leaving "insert" empty.
+${apps.digest ? `What their connected apps returned a moment ago:\n${apps.digest}\n` : ""}
+Use what you find in their Storage and in any attached file first, and build on it instead of asking about it.
 
 ${
   attachments.length
@@ -232,7 +269,7 @@ User: ${data.message}`;
       response_json_schema: SCHEMA,
     });
 
-    if (typeof result === "string") return { reply: result.trim(), insert: "", actions: [] };
+    if (typeof result === "string") return { reply: result.trim(), insert: "", actions: [], file: null };
 
     const actions = data.canFormat && Array.isArray(result?.actions)
       ? result.actions
@@ -245,6 +282,7 @@ User: ${data.message}`;
       reply: String(result?.reply || "").trim(),
       insert: format ? String(result?.insert || "").trim() : "",
       actions,
+      file: requestedFile(result, data.message),
     };
   });
 
@@ -268,6 +306,12 @@ const ARTIFACT_SCHEMA = {
     title: { type: "string", description: "A specific, professional file name — never generic." },
     summary: { type: "string", description: "One sentence, at most 120 characters, describing what the file is." },
     accent: { type: "string", description: "One hex colour that suits the subject, e.g. #1F4E79." },
+    look: {
+      type: "string",
+      enum: ["modern", "editorial", "classic"],
+      description:
+        "The typographic look of the file: modern (clean sans headings), editorial (serif headings over sans body) or classic (serif throughout). Pick what suits the subject.",
+    },
     markdown: { type: "string", description: "The document body in Markdown. Empty for a spreadsheet or an image." },
     image_prompt: {
       type: "string",
@@ -302,21 +346,31 @@ const ARTIFACT_SCHEMA = {
       required: ["headers", "rows"],
     },
   },
-  required: ["title", "summary", "accent", "markdown", "image_prompt", "aspect", "slides", "sheet"],
+  required: ["title", "summary", "accent", "look", "markdown", "image_prompt", "aspect", "slides", "sheet"],
 };
 
 const BRIEF = {
-  document: `You are a senior document designer and writer producing a finished, client-ready document. It must read like work from a top consultancy: a clear title, a strong opening, well-ordered sections, and a close that says what happens next.
-Write "markdown" as the whole body: "# " for the title, "## " for main sections, "### " for sub-sections, "- " for bullets, "> " for a pull quote, "---" for a rule between parts. Use between 700 and 1100 words of substantive, specific content. Never write placeholders, "lorem ipsum", "[insert]", or notes about being an AI.`,
+  document: `You are a senior document designer and writer producing a finished, client-ready document. It must read like work from a top consultancy: a clear title, an executive summary that earns attention, well-ordered numbered sections, and a close that says what happens next.
+Write "markdown" as the whole body: "# " for the title, "## " for main sections, "### " for sub-sections, "- " for bullets, "> " for a pull quote, "---" for a rule between parts. Open with a "## Executive summary" of two or three sentences, then the sections, then "## Next steps". Use between 700 and 1100 words of substantive, specific content — real detail, real numbers and real names where the brief gives them. Never write placeholders, "lorem ipsum", "[insert]", or notes about being an AI.
+Design: choose an "accent" and a "look" that suit the subject and the audience. Where the person named a design — colours, a typeface mood, a layout, a reference style — follow it exactly.`,
   deck: `You are a presentation designer making a premium, investor-grade deck. Slides carry one idea each and are readable at a glance.
 Write "slides" with 8 to 14 slides. Slide 1 has layout "title", a short deck title, and bullets holding a subtitle line plus the audience or date. Use layout "section" for the divider slides and "bullets" for the rest. Every slide title is at most 7 words; each bullet is at most 14 words; 3 to 5 bullets per slide. Leave "markdown", "sheet" and "image_prompt" empty.`,
   sheet: `You are an operations analyst building a working spreadsheet that someone could use today.
 Fill "sheet" with a "name" for the tab, 5 to 8 "headers", and 8 to 24 "rows" of realistic values — real numbers as plain digits without currency symbols or thousands separators, dates as YYYY-MM-DD, and consistent units. Add a totals or summary row where it makes sense. Leave "markdown", "slides" and "image_prompt" empty.`,
   image: `You are an award-winning graphic designer making a design that looks like it came from a premium studio: confident hierarchy, generous space, a deliberate typeface mood and a palette chosen for the subject.
-Write "image_prompt" as one rich paragraph describing the finished artwork: the subject and composition, exactly where the headline sits and the exact words of every line of text on it, the typographic mood, the colour palette by name and hex, lighting, texture and style. Choose "aspect": "3:4" for a poster, "4:5" for a flyer, "1:1" for a square social graphic. Leave "markdown", "slides" and "sheet" empty.`,
+Write "image_prompt" as one rich paragraph describing the finished artwork: the subject and composition, exactly where the headline sits and the exact words of every line of text on it, the typographic mood, the colour palette by name and hex, lighting, texture and style. Keep the lettering short and large — a headline of a few words and at most one short supporting line — because the renderer draws short, bold words cleanly and long copy badly. Name the exact font style you want (a heavy condensed sans, a high-contrast serif) and say that the lettering must be spelled exactly as written and set on a clean, uncluttered area. Choose "aspect": "3:4" for a poster, "4:5" for a flyer, "1:1" for a square social graphic. Leave "markdown", "slides" and "sheet" empty.`,
 };
 
 const ASPECTS = ["3:4", "4:5", "1:1", "2:3", "16:9", "9:16"];
+
+// Whether the designer's answer actually holds the file it was asked for.
+function hasArtifactContent(kind, value) {
+  if (!value || typeof value !== "object") return false;
+  if (kind === "image") return String(value.image_prompt || "").trim().length > 20;
+  if (kind === "deck") return Array.isArray(value.slides) && value.slides.length > 0;
+  if (kind === "sheet") return Boolean(value.sheet && Array.isArray(value.sheet.rows) && value.sheet.rows.length);
+  return String(value.markdown || "").trim().length > 60;
+}
 
 const FLAVOR = {
   poster: "event poster",
@@ -330,28 +384,44 @@ export const composeArtifact = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const storage = await storageContext(context);
 
-    const result = await (await context.getBackend()).asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `${BRIEF[data.kind]}
+    const prompt = `${BRIEF[data.kind]}
+
+Never leave a bracketed placeholder anywhere — not in the title, the summary or the body. Where the person has not named their client or audience, write a plain descriptive name instead ("FinTech Client", "the hiring team").
 
 The file is about: ${data.prompt}
 ${data.kind === "image" ? `The piece is a ${FLAVOR[data.flavor]}.` : ""}
 
-Choose an "accent" colour that suits the subject and reads as premium, never a default blue unless it fits.
+Choose an "accent" colour and a "look" that suit the subject and read as premium — never a default blue unless it fits. Where the person named a design, follow it exactly.
 
 ${storage ? `Their Storage already holds these files. Use them for naming, tone and continuity, and never invent their contents beyond the excerpts given:\n${storage}\n` : ""}
 ${
   data.context
     ? `Here is what is open in the workspace right now, for continuity. Use it only where it is relevant:\n${data.context}`
     : ""
-}`,
+}`;
+
+    const result = await (await context.getBackend()).asServiceRole.integrations.Core.InvokeLLM({
+      prompt,
       response_json_schema: ARTIFACT_SCHEMA,
     });
 
-    const value = typeof result === "string" ? {} : result || {};
+    // The model occasionally answers a structured request with nothing usable.
+    // A second try is cheap next to handing the person an empty file.
+    const usable = (candidate) => hasArtifactContent(data.kind, candidate);
+    let value = typeof result === "string" ? {} : result || {};
+    if (!usable(value)) {
+      const retry = await (await context.getBackend()).asServiceRole.integrations.Core.InvokeLLM({
+        prompt,
+        response_json_schema: ARTIFACT_SCHEMA,
+      });
+      if (retry && typeof retry === "object" && usable(retry)) value = retry;
+    }
+    if (!usable(value)) throw new Error("ReflectIQ couldn't finish that file. Try again.");
 
     const title = String(value.title || "Untitled").slice(0, 140);
     const summary = String(value.summary || "").slice(0, 300);
     const accent = /^#[0-9a-fA-F]{6}$/.test(String(value.accent || "")) ? String(value.accent) : "#3B5BD9";
+    const look = ["modern", "editorial", "classic"].includes(String(value.look)) ? String(value.look) : "modern";
     const aspect = ASPECTS.includes(String(value.aspect)) ? String(value.aspect) : "3:4";
 
     if (data.kind === "image") {
@@ -372,6 +442,7 @@ Render every line of lettering cleanly, spelled correctly and in the right hiera
         title,
         summary,
         accent,
+        look,
         aspect,
         image_url,
         markdown: "",
@@ -403,5 +474,14 @@ Render every line of lettering cleanly, spelled correctly and in the right hiera
         }
       : { name: "Sheet1", headers: [], rows: [] };
 
-    return { kind: data.kind, title, summary, accent, markdown: String(value.markdown || "").slice(0, 24000), slides, sheet };
+    return {
+      kind: data.kind,
+      title,
+      summary,
+      accent,
+      look,
+      markdown: String(value.markdown || "").slice(0, 24000),
+      slides,
+      sheet,
+    };
   });

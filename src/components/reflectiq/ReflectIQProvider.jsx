@@ -38,6 +38,31 @@ export function ReflectIQProvider({ children }) {
     setArtifact(null);
   }, [studioId, session?.label]);
 
+  // A finished file the assistant decided to make for the message. The reply
+  // already says what it is, so only the file card is added to the conversation.
+  const deliver = useCallback(
+    async (file) => {
+      setComposing(true);
+      setArtifact(null);
+      try {
+        const made = await composeCall({
+          data: {
+            kind: file.kind,
+            flavor: file.flavor || "image",
+            prompt: String(file.brief || "").slice(0, 1200),
+            context: String(session?.getContext?.() || "").slice(0, 4000),
+          },
+        });
+        setArtifact(made);
+      } catch (fileError) {
+        setError(fileError?.message || "ReflectIQ couldn't make that file. Try again.");
+      } finally {
+        setComposing(false);
+      }
+    },
+    [composeCall, session]
+  );
+
   const send = useCallback(
     async (raw, attachments = []) => {
       const text = String(raw || "").trim();
@@ -72,13 +97,14 @@ export function ReflectIQProvider({ children }) {
             actions: Array.isArray(result.actions) ? result.actions : [],
           },
         ]);
+        if (result.file) await deliver(result.file);
       } catch (sendError) {
         setError(sendError?.message || "ReflectIQ couldn't answer. Please try again.");
       } finally {
         setBusy(false);
       }
     },
-    [ask, busy, messages, session, studioId]
+    [ask, busy, deliver, messages, session, studioId]
   );
 
   // Nothing reaches the file until this runs.

@@ -102,6 +102,11 @@ export async function documentPdf(artifact) {
   const margin = 58;
   const width = pageW - margin * 2;
   const accent = hexToRgb(accentOf(artifact));
+  // The typographic look the designer chose: modern is all sans, editorial sets
+  // serif headings over a sans body, classic is serif throughout.
+  const look = ["modern", "editorial", "classic"].includes(artifact?.look) ? artifact.look : "modern";
+  const heading = look === "modern" ? "helvetica" : "times";
+  const body = look === "classic" ? "times" : "helvetica";
 
   // Cover: an accent band, the title, the one-line summary.
   pdf.setFillColor(...accent);
@@ -109,14 +114,14 @@ export async function documentPdf(artifact) {
   pdf.rect(margin, 132, 56, 4, "F");
 
   pdf.setTextColor(...INK);
-  pdf.setFont("helvetica", "bold");
+  pdf.setFont(heading, "bold");
   pdf.setFontSize(30);
   const titleLines = pdf.splitTextToSize(artifact.title || "Untitled", width);
   pdf.text(titleLines, margin, 108);
 
   let cursor = 108 + titleLines.length * 34;
   if (artifact.summary) {
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(body, "normal");
     pdf.setFontSize(12);
     pdf.setTextColor(...MUTED);
     const summaryLines = pdf.splitTextToSize(artifact.summary, width - 30);
@@ -187,7 +192,7 @@ export async function documentPdf(artifact) {
     if (block.type === "h1" || block.type === "h2" || block.type === "h3") {
       const size = block.type === "h1" ? 19 : block.type === "h2" ? 15 : 12.5;
       const space = block.type === "h1" ? 26 : 20;
-      pdf.setFont("helvetica", "bold");
+      pdf.setFont(heading, "bold");
       pdf.setFontSize(size);
       pdf.setTextColor(...(block.type === "h3" ? accent : INK));
       const lines = pdf.splitTextToSize(block.text, width);
@@ -199,7 +204,7 @@ export async function documentPdf(artifact) {
     }
 
     if (block.type === "li") {
-      pdf.setFont("helvetica", "normal");
+      pdf.setFont(body, "normal");
       pdf.setFontSize(11.5);
       pdf.setTextColor(...INK);
       const lines = pdf.splitTextToSize(block.text, width - 22);
@@ -212,7 +217,7 @@ export async function documentPdf(artifact) {
     }
 
     if (block.type === "quote") {
-      pdf.setFont("helvetica", "italic");
+      pdf.setFont(body, "italic");
       pdf.setFontSize(11.5);
       pdf.setTextColor(...MUTED);
       const lines = pdf.splitTextToSize(block.text, width - 26);
@@ -225,7 +230,7 @@ export async function documentPdf(artifact) {
       continue;
     }
 
-    pdf.setFont("helvetica", "normal");
+    pdf.setFont(body, "normal");
     pdf.setFontSize(11.5);
     pdf.setTextColor(...INK);
     const lines = pdf.splitTextToSize(block.text, width);
@@ -253,32 +258,39 @@ const esc = (value) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-function paragraph(text, { size = 22, bold = false, italic = false, color = "111827", indent = 0, before = 0, after = 120, line = 288 } = {}) {
-  const run = `<w:rPr>${bold ? "<w:b/>" : ""}${italic ? "<w:i/>" : ""}<w:sz w:val="${size}"/><w:color w:val="${color}"/></w:rPr>`;
+function paragraph(text, { size = 22, bold = false, italic = false, color = "111827", indent = 0, before = 0, after = 120, line = 288, font = "" } = {}) {
+  const face = font ? `<w:rFonts w:ascii="${font}" w:hAnsi="${font}"/>` : "";
+  const run = `<w:rPr>${face}${bold ? "<w:b/>" : ""}${italic ? "<w:i/>" : ""}<w:sz w:val="${size}"/><w:color w:val="${color}"/></w:rPr>`;
   const props = `<w:pPr><w:spacing w:before="${before}" w:after="${after}" w:line="${line}" w:lineRule="auto"/>${
     indent ? `<w:ind w:left="${indent}"/>` : ""
-  }<w:rPr>${bold ? "<w:b/>" : ""}${italic ? "<w:i/>" : ""}<w:sz w:val="${size}"/><w:color w:val="${color}"/></w:rPr></w:pPr>`;
+  }<w:rPr>${face}${bold ? "<w:b/>" : ""}${italic ? "<w:i/>" : ""}<w:sz w:val="${size}"/><w:color w:val="${color}"/></w:rPr></w:pPr>`;
   return `<w:p>${props}<w:r>${run}<w:t xml:space="preserve">${esc(text)}</w:t></w:r></w:p>`;
 }
 
 export function documentDocx(artifact) {
   const accent = accentOf(artifact).replace("#", "").toUpperCase();
+  const look = ["modern", "editorial", "classic"].includes(artifact?.look) ? artifact.look : "modern";
+  const heading = look === "modern" ? "Calibri" : "Georgia";
+  const bodyFont = look === "classic" ? "Georgia" : "Calibri";
   const body = [];
 
-  body.push(paragraph(artifact.title || "Untitled", { size: 44, bold: true, after: 140 }));
-  if (artifact.summary) body.push(paragraph(artifact.summary, { size: 24, color: "4B5563", after: 280 }));
+  body.push(paragraph(artifact.title || "Untitled", { size: 44, bold: true, after: 140, font: heading }));
+  if (artifact.summary)
+    body.push(paragraph(artifact.summary, { size: 24, color: "4B5563", after: 280, font: bodyFont }));
 
   for (const block of blocksOf(artifact.markdown)) {
-    if (block.type === "h1") body.push(paragraph(block.text, { size: 32, bold: true, before: 260, after: 110 }));
-    else if (block.type === "h2") body.push(paragraph(block.text, { size: 27, bold: true, before: 220, after: 90 }));
-    else if (block.type === "h3") body.push(paragraph(block.text, { size: 23, bold: true, color: accent, before: 180, after: 70 }));
-    else if (block.type === "li") body.push(paragraph(`•  ${block.text}`, { size: 22, indent: 340, after: 60 }));
-    else if (block.type === "quote") body.push(paragraph(block.text, { size: 22, italic: true, color: "4B5563", indent: 340, after: 140 }));
+    if (block.type === "h1") body.push(paragraph(block.text, { size: 32, bold: true, before: 260, after: 110, font: heading }));
+    else if (block.type === "h2") body.push(paragraph(block.text, { size: 27, bold: true, before: 220, after: 90, font: heading }));
+    else if (block.type === "h3")
+      body.push(paragraph(block.text, { size: 23, bold: true, color: accent, before: 180, after: 70, font: heading }));
+    else if (block.type === "li") body.push(paragraph(`•  ${block.text}`, { size: 22, indent: 340, after: 60, font: bodyFont }));
+    else if (block.type === "quote")
+      body.push(paragraph(block.text, { size: 22, italic: true, color: "4B5563", indent: 340, after: 140, font: bodyFont }));
     else if (block.type === "rule")
       body.push(
         `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="${accent}"/></w:pBdr><w:spacing w:before="160" w:after="160"/></w:pPr></w:p>`
       );
-    else body.push(paragraph(block.text, { size: 22, after: 130 }));
+    else body.push(paragraph(block.text, { size: 22, after: 130, font: bodyFont }));
   }
 
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body.join(

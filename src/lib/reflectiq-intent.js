@@ -18,7 +18,8 @@ const KINDS = [
   },
 ];
 
-const ACTION = /\b(create|make|generate|design|build|draft|write|prepare|produce|give me|put together)\b/i;
+const ACTION =
+  /\b(create|make|generate|design|build|draft|write|prepare|produce|give me|put together|need|want|i'?d like|help me)\b/i;
 
 export function detectFileRequest(text) {
   const value = String(text || "");
