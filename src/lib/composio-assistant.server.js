@@ -1,5 +1,6 @@
 import { chatWithTools } from "@/lib/ai.server";
 import { listConnections, listTools, runTool } from "@/lib/composio.server";
+import { integrationAccessMap } from "@/lib/integration-access.server";
 
 // The assistant's access to the apps a person has connected. It reads that
 // person's own connections, offers the tools that match what they asked for,
@@ -20,7 +21,9 @@ Act on what they asked for. When they ask you to send an email, reply to one, cr
 
 Fill the arguments from what they wrote. Where a small detail is missing — a greeting, a subject line, a time zone — choose a sensible one instead of asking. Read before you write when the write needs an id from their account: search or list first, then call the action tool with the real ids.
 
-If a call fails, read the error, correct the arguments and call it again once. Never invent data from an app: only report what the tools actually returned.`;
+If a call fails, read the error, correct the arguments and call it again once. Never invent data from an app: only report what the tools actually returned.
+
+When you have no tool that can do what was asked in an app, that app is read-only or paused for this person: say you can't change anything there yet, and that they can allow it on the Integrations page.`;
 
 // What the assistant may not do on its own: anything that deletes, trashes or
 // otherwise destroys the person's data. Everything else — reads, and the
@@ -38,11 +41,15 @@ const STOP_WORDS = new Set([
   "one", "two", "give", "sending", "sent", "emails", "tell",
 ]);
 
-function usableTool(tool) {
+// `access` is the level the person set for this app on the Integrations page:
+// "write" offers everything allowed, "read" only the tools that look things up.
+function usableTool(tool, access = "write") {
   if (!tool?.slug) return false;
   if (tool.tags?.some((tag) => BLOCKED_TAGS.has(tag))) return false;
   if (tool.tags?.includes(DEPRECATED_TAG)) return false;
-  return !BLOCKED_PREFIX.test(tool.slug);
+  if (BLOCKED_PREFIX.test(tool.slug)) return false;
+  if (access === "read") return (tool.tags || []).includes("readOnlyHint");
+  return true;
 }
 
 // Words from the person's message, used to put the tools that can actually
@@ -120,7 +127,11 @@ function conversation(history) {
 }
 
 export async function connectedAppContext({ userId, message, history = [] }) {
-  const connections = (await listConnections(userId)).filter((account) => account.status === "ACTIVE");
+  const [accounts, access] = await Promise.all([listConnections(userId), integrationAccessMap(userId)]);
+  // A paused app is left out entirely; a read-only one keeps only its read tools.
+  const connections = accounts.filter(
+    (account) => account.status === "ACTIVE" && access.get(account.toolkit) !== "paused"
+  );
   if (!connections.length) return { apps: [], digest: "" };
 
   const toolkits = [
@@ -136,7 +147,9 @@ export async function connectedAppContext({ userId, message, history = [] }) {
     await Promise.all(
       chosen.map(async ([slug]) => {
         const tools = await listTools(slug).catch(() => []);
-        return tools.filter(usableTool).map((tool) => ({ ...tool, toolkit: slug }));
+        return tools
+          .filter((tool) => usableTool(tool, access.get(slug) || "write"))
+          .map((tool) => ({ ...tool, toolkit: slug }));
       })
     )
   ).flat();
