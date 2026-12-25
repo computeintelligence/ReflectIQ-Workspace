@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import netlify from "@netlify/vite-plugin-tanstack-start";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
@@ -26,6 +27,11 @@ const BROWSER_PREBUNDLE = [
 // proxy's Host header answers every request with "Blocked request. This host ... is not allowed." A build is unaffected.
 const SANDBOX_HOST = process.env.BASE44_SANDBOX_HOST_DOMAIN;
 
+// Netlify sets NETLIFY=true for the builds it runs. Only one builder may own the SSR
+// environment, so a Netlify build uses the Netlify plugin and every other build
+// (local dev and the Cloudflare build the Base44 publish reads) keeps Cloudflare.
+const ON_NETLIFY = Boolean(process.env.NETLIFY);
+
 // The Worker sandbox does not inherit the dev server's process.env, so the three server-side secrets the app
 // reads at runtime are handed to it as Worker vars while developing. Nothing is written to a file, and a build
 // never includes them: there the Worker's own bindings supply them.
@@ -44,13 +50,16 @@ export default defineConfig(({ command }) => ({
     },
   },
   plugins: [
-    // No inspector: a restarted dev server would race the old one for port 9229 and crash.
-    cloudflare({
-      viteEnvironment: { name: "ssr" },
-      inspectorPort: false,
-      ...(command === "serve" && Object.keys(DEV_SERVER_VARS).length ? { config: { vars: DEV_SERVER_VARS } } : {}),
-    }),
+    ...(ON_NETLIFY ? [] : [
+      // No inspector: a restarted dev server would race the old one for port 9229 and crash.
+      cloudflare({
+        viteEnvironment: { name: "ssr" },
+        inspectorPort: false,
+        ...(command === "serve" && Object.keys(DEV_SERVER_VARS).length ? { config: { vars: DEV_SERVER_VARS } } : {}),
+      }),
+    ]),
     tanstackStart({ srcDirectory: "src" }),
     react(),
+    ...(ON_NETLIFY ? [netlify()] : []),
   ],
 }));

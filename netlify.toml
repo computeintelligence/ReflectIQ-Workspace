@@ -1,0 +1,9 @@
+# Netlify deploy settings for ReflectIQ Workspace (TanStack Start).
+# The build runs vite build; the Netlify Vite plugin in vite.config.js adds the
+# SSR function, and the static client build is published from dist/client.
+[build]
+  command = "npm run build"
+  publish = "dist/client"
+
+[build.environment]
+  NODE_VERSION = "22"
