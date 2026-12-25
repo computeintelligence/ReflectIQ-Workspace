@@ -12,8 +12,9 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 
-// The studio editors take over the window: their own menu bars replace this shell.
-const EDITOR_PATH = /^\/(sheets|slides|forms)\/[^/]+\/?$/;
+// The studio editors and the meeting room take over the window: their own bars
+// replace this shell, so the whole screen belongs to what is being worked on.
+const FULL_WINDOW_PATH = /^\/(sheets|slides|forms|meet)\/[^/]+\/?$/;
 
 export default function AppShell({ children }) {
   const { user } = useAuth();
@@ -21,7 +22,7 @@ export default function AppShell({ children }) {
   const router = useRouter();
   const [navOpen, setNavOpen] = useState(false);
 
-  if (EDITOR_PATH.test(pathname)) {
+  if (FULL_WINDOW_PATH.test(pathname)) {
     return <div className="min-h-[100svh] bg-canvas print:bg-white">{children}</div>;
   }
 

@@ -9,7 +9,13 @@ import { transcriptTitle } from "@/lib/meet";
 // net, and again when the meeting ends.
 
 const SAMPLE_RATE = 16000;
-const CHUNK_SECONDS = 8;
+// A slice is closed at the first pause after two seconds of speech, so the notes
+// follow the call closely and a word is never cut in half; six seconds without a
+// pause sends what has been said anyway.
+const MIN_CHUNK = SAMPLE_RATE * 2;
+const MAX_CHUNK = SAMPLE_RATE * 6;
+const SILENCE_RMS = 0.012;
+const SILENCE_BUFFERS = 2;
 const AUTOSAVE_MS = 120000;
 
 export default function useMeetTranscriber({ roomId, stream }) {
@@ -91,6 +97,7 @@ export default function useMeetTranscriber({ roomId, stream }) {
 
     let pieces = [];
     let length = 0;
+    let quietBuffers = 0;
     let chain = Promise.resolve();
 
     const send = (chunk) => {
@@ -113,9 +120,8 @@ export default function useMeetTranscriber({ roomId, stream }) {
       });
     };
 
-    const flush = (all) => {
-      const minimum = SAMPLE_RATE * (all ? 1 : CHUNK_SECONDS);
-      if (!length || length < minimum) return;
+    const flush = () => {
+      if (!length) return;
       const chunk = new Float32Array(length);
       let offset = 0;
       for (const piece of pieces) {
@@ -124,19 +130,26 @@ export default function useMeetTranscriber({ roomId, stream }) {
       }
       pieces = [];
       length = 0;
+      quietBuffers = 0;
       send(chunk);
     };
 
     flushRef.current = async () => {
-      flush(true);
+      flush();
       await chain.catch(() => {});
     };
 
     processor.onaudioprocess = (event) => {
       const input = event.inputBuffer.getChannelData(0);
-      pieces.push(new Float32Array(input));
-      length += input.length;
-      flush(false);
+      const piece = new Float32Array(input);
+      pieces.push(piece);
+      length += piece.length;
+
+      let energy = 0;
+      for (let index = 0; index < piece.length; index += 1) energy += piece[index] * piece[index];
+      quietBuffers = Math.sqrt(energy / piece.length) < SILENCE_RMS ? quietBuffers + 1 : 0;
+
+      if (length >= MAX_CHUNK || (length >= MIN_CHUNK && quietBuffers >= SILENCE_BUFFERS)) flush();
     };
 
     context.resume?.().catch(() => {});
