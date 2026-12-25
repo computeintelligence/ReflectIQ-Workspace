@@ -38,11 +38,11 @@ export default function ReflectIQButton({ variant = "bar", className }) {
       aria-label="Ask ReflectIQ"
       aria-expanded={session ? open : undefined}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-xs font-semibold text-ink transition-colors hover:border-primary/40 hover:text-primary sm:px-3",
+        "inline-flex h-9 shrink-0 items-center gap-1.5 btn-brand rounded-xl px-2.5 text-xs font-semibold sm:px-3.5",
         className
       )}
     >
-      <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+      <Sparkles className="h-4 w-4" aria-hidden="true" />
       <span className="hidden sm:inline">ReflectIQ</span>
     </button>
   );

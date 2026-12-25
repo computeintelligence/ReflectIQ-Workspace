@@ -13,7 +13,7 @@ function FileCard({ file }) {
   return (
     <Link
       to={docPath(file)}
-      className="group flex h-full flex-col rounded-xl border border-line bg-surface p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-violet/30 hover:shadow-lift"
+      className="card-premium group flex h-full flex-col p-4"
     >
       <FileLogo kind={file.kind} size={36} />
       <span className="mt-3 line-clamp-2 text-[13px] font-semibold leading-snug text-ink transition-colors group-hover:text-brand-violet">
@@ -42,10 +42,10 @@ export default function RecentFiles({
   const empty = files !== null && files.length === 0;
 
   return (
-    <section aria-labelledby="recent-files-heading" className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
+    <section aria-labelledby="recent-files-heading" className="rounded-3xl border border-line bg-surface p-5 shadow-soft">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h2 id="recent-files-heading" className="text-[15px] font-bold text-ink">
+          <h2 id="recent-files-heading" className="font-display text-lg font-bold text-ink">
             {searching ? "Search results" : "Recent files"}
           </h2>
           <p className="mt-0.5 text-[12px] text-ink-muted">

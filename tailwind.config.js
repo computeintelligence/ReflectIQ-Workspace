@@ -84,8 +84,8 @@ export default {
   			mono: ['var(--font-mono)']
   		},
   		boxShadow: {
-  			soft: '0 1px 2px rgba(15,23,42,0.04), 0 1px 3px rgba(15,23,42,0.06)',
-  			lift: '0 16px 40px -24px rgba(15,23,42,0.28)'
+  			soft: '0 1px 2px rgba(30,27,75,0.04), 0 12px 28px -24px rgba(30,27,75,0.35)',
+  			lift: '0 24px 48px -28px rgba(91,54,214,0.45)'
   		},
   		keyframes: {
   			'accordion-down': {

@@ -7,6 +7,7 @@ import { createDoc, docPath } from "@/lib/office";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import EmptyState from "@/components/EmptyState";
+import PageHero, { HERO_BUTTON } from "@/components/PageHero";
 import FileLogo from "@/components/apps/FileLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,21 @@ import {
 
 // The list page every workspace app shares: create a file, open one, rename it,
 // delete it. Storage reads the same records, so anything made here shows up there.
-export default function DocGrid({ kind, title, subtitle, createLabel, icon: Icon, seed }) {
+// A section heading, for pages that already open with their own banner.
+function SectionHeader({ title, subtitle, children }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 className="font-display text-xl font-bold text-ink">{title}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export default function DocGrid({ kind, title, subtitle, createLabel, icon: Icon, seed, compact = false }) {
+  const Header = compact ? SectionHeader : PageHero;
   const navigate = useNavigate();
   const [files, setFiles] = useState(null);
   const [error, setError] = useState(null);
@@ -89,20 +104,12 @@ export default function DocGrid({ kind, title, subtitle, createLabel, icon: Icon
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
-          <p className="mt-1.5 text-sm text-ink-muted">{subtitle}</p>
-        </div>
-        <Button
-          onClick={create}
-          disabled={creating}
-          className="btn-brand h-12 rounded-xl px-5 text-sm font-semibold"
-        >
+      <Header icon={Icon} title={title} subtitle={subtitle}>
+        <Button onClick={create} disabled={creating} className={compact ? "btn-brand h-11 px-4" : HERO_BUTTON}>
           <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
           {creating ? "Creating…" : createLabel}
         </Button>
-      </div>
+      </Header>
 
       {error && <ErrorState title="We couldn't load these files" message={error} />}
       {!error && files === null && <LoadingState rows={3} label="Loading your files" />}
@@ -121,11 +128,11 @@ export default function DocGrid({ kind, title, subtitle, createLabel, icon: Icon
       )}
 
       {!error && files?.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {files.map((file) => (
             <li
               key={file.id}
-              className="group rounded-2xl border border-line bg-surface p-4 shadow-soft transition-shadow hover:shadow-lg"
+              className="card-premium group p-4"
             >
               <div className="flex items-start gap-3">
                 <FileLogo kind={file.kind || kind} size={40} />

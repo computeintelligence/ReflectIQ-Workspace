@@ -12,7 +12,7 @@ export default function ShellTopbar({ title, onRefresh }) {
   return (
     <header className="flex h-[60px] shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:px-4 xl:px-6">
       <div className="flex min-w-0 items-center gap-2">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-canvas text-ink-muted">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-violet/10 text-brand-violet">
           <LayoutGrid className="h-4 w-4" aria-hidden="true" />
         </span>
         <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-muted/60" aria-hidden="true" />

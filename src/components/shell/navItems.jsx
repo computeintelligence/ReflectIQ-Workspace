@@ -25,27 +25,27 @@ export const NAV_SECTIONS = [
   {
     label: "Workspace",
     items: [
-      { to: "/home", label: "Home", icon: Home },
-      { to: "/composer", label: "Documents", icon: FileText },
-      { to: "/sheets", label: "Spreadsheets", icon: Table2 },
-      { to: "/slides", label: "Presentations", icon: Presentation },
-      { to: "/forms", label: "Forms", icon: ClipboardList },
-      { to: "/meet", label: "Meet", icon: Video },
-      { to: "/email", label: "Email", icon: Mail },
-      { to: "/calendar", label: "Calendar", icon: CalendarDays },
-      { to: "/design", label: "Design Studio", icon: Palette },
-      { to: "/storage", label: "Storage", icon: FolderOpen },
-      { to: "/integrations", label: "Integrations", icon: Plug },
-      { to: "/convert", label: "Converter", icon: ArrowLeftRight },
-      { to: "/sign", label: "Fill & Sign", icon: PenTool },
+      { to: "/home", tone: "#6d4aff", label: "Home", icon: Home },
+      { to: "/composer", tone: "#2f6bea", label: "Documents", icon: FileText },
+      { to: "/sheets", tone: "#16995f", label: "Spreadsheets", icon: Table2 },
+      { to: "/slides", tone: "#e8622c", label: "Presentations", icon: Presentation },
+      { to: "/forms", tone: "#8b4fe0", label: "Forms", icon: ClipboardList },
+      { to: "/meet", tone: "#5b5bea", label: "Meet", icon: Video },
+      { to: "/email", tone: "#2383e2", label: "Email", icon: Mail },
+      { to: "/calendar", tone: "#0d9d94", label: "Calendar", icon: CalendarDays },
+      { to: "/design", tone: "#d6409f", label: "Design Studio", icon: Palette },
+      { to: "/storage", tone: "#c98a0b", label: "Storage", icon: FolderOpen },
+      { to: "/integrations", tone: "#7c5cf0", label: "Integrations", icon: Plug },
+      { to: "/convert", tone: "#0891b2", label: "Converter", icon: ArrowLeftRight },
+      { to: "/sign", tone: "#e0475b", label: "Fill & Sign", icon: PenTool },
     ],
   },
   {
     label: "More",
     items: [
-      { to: "/notifications", label: "Notifications", icon: Bell },
-      { to: "/profile", label: "Profile", icon: UserRound },
-      { to: "/settings", label: "Settings", icon: Settings },
+      { to: "/notifications", tone: "#e8622c", label: "Notifications", icon: Bell },
+      { to: "/profile", tone: "#2f6bea", label: "Profile", icon: UserRound },
+      { to: "/settings", tone: "#64748b", label: "Settings", icon: Settings },
     ],
   },
 ];
@@ -77,7 +77,7 @@ export default function NavList({ pathname, onNavigate }) {
         <div key={section.label}>
           <p className="px-2.5 pb-1.5 text-[11px] font-medium text-ink-muted/90">{section.label}</p>
           <ul className="space-y-0.5">
-            {section.items.map(({ to, label, icon: Icon }) => {
+            {section.items.map(({ to, label, icon: Icon, tone }) => {
               const active = isActivePath(pathname, to);
               return (
                 <li key={to}>
@@ -86,16 +86,22 @@ export default function NavList({ pathname, onNavigate }) {
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors",
+                      "group flex h-10 items-center gap-2.5 rounded-xl px-2 text-[13px] transition-all",
                       active
-                        ? "bg-canvas font-semibold text-ink"
-                        : "font-medium text-ink-muted hover:bg-canvas/70 hover:text-ink"
+                        ? "bg-gradient-to-r from-brand-violet/15 to-brand-blue/5 font-bold text-ink"
+                        : "font-medium text-ink-muted hover:bg-muted/70 hover:text-ink"
                     )}
                   >
-                    <Icon
-                      className={cn("h-4 w-4 shrink-0", active ? "text-ink" : "text-ink-muted/80")}
-                      aria-hidden="true"
-                    />
+                    <span
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-transform group-hover:scale-110"
+                      style={
+                        active
+                          ? { background: tone, color: "#fff", boxShadow: `0 8px 16px -8px ${tone}` }
+                          : { background: `${tone}17`, color: tone }
+                      }
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
                     <span className="truncate">{label}</span>
                   </Link>
                 </li>

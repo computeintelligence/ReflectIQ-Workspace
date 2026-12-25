@@ -103,10 +103,10 @@ export default function ActivityChart({ documents = EMPTY, files = EMPTY }) {
   const ticks = Array.from({ length: 5 }, (_, index) => index * step);
 
   return (
-    <section aria-labelledby="activity-chart-heading" className="rounded-2xl border border-line bg-surface p-5 shadow-soft">
+    <section aria-labelledby="activity-chart-heading" className="rounded-3xl border border-line bg-surface p-5 shadow-soft">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="activity-chart-heading" className="text-[15px] font-bold text-ink">
+          <h2 id="activity-chart-heading" className="font-display text-lg font-bold text-ink">
             Workspace activity
           </h2>
           <p className="mt-0.5 text-[12px] text-ink-muted">

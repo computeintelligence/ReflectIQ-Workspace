@@ -33,7 +33,7 @@ export default function ShellSidebar({ pathname }) {
   const share = files > 0 ? Math.round((documents / files) * 100) : 0;
 
   return (
-    <aside className="hidden w-[212px] shrink-0 flex-col border-r border-line bg-surface md:flex xl:w-[236px]">
+    <aside className="hidden w-[212px] shrink-0 flex-col border-r border-line bg-surface/90 md:flex xl:w-[236px]">
       <div className="flex h-[60px] shrink-0 items-center gap-2 px-4">
         <BrandLogo size={26} />
         <span className="rounded-md bg-brand-violet/10 px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand-violet">
@@ -64,7 +64,7 @@ export default function ShellSidebar({ pathname }) {
       <div className="shrink-0 p-2.5">
         <Link
           to="/storage"
-          className="block rounded-xl border border-line p-3 transition-colors hover:border-brand-violet/30 hover:bg-canvas/60"
+          className="block rounded-2xl border border-brand-violet/15 bg-gradient-to-br from-brand-blue/10 via-brand-violet/10 to-brand-pink/10 p-3 transition-shadow hover:shadow-lift"
         >
           <span className="flex items-center gap-2 text-[12px] font-semibold text-ink">
             <HardDrive className="h-4 w-4 text-ink-muted" aria-hidden="true" />
@@ -75,7 +75,7 @@ export default function ShellSidebar({ pathname }) {
             <span>{documents.toLocaleString("en-US")} documents</span>
           </span>
           <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-canvas" aria-hidden="true">
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+            <span className="block h-full rounded-full bg-gradient-to-r from-brand-blue via-brand-violet to-brand-pink" style={{ width: `${share}%` }} />
           </span>
         </Link>
       </div>

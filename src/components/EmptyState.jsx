@@ -1,9 +1,9 @@
 export default function EmptyState({ icon: Icon, title, description, children }) {
   return (
-    <div className="rounded-[24px] border border-line bg-gradient-to-b from-brand-violet/[0.07] via-surface to-surface p-7 text-center shadow-soft sm:p-10">
+    <div className="rounded-3xl border border-dashed border-brand-violet/30 bg-gradient-to-b from-brand-violet/[0.08] via-surface to-surface p-7 text-center shadow-soft sm:p-10">
       {Icon && (
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-violet/10">
-          <Icon className="h-6 w-6 text-brand-violet" aria-hidden="true" />
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl btn-brand">
+          <Icon className="h-6 w-6" aria-hidden="true" />
         </span>
       )}
       <h3 className="mt-4 text-base font-semibold text-ink sm:text-lg">{title}</h3>

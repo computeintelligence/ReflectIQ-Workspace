@@ -12,10 +12,10 @@ export default function ActivityList({ items, error, onRetry }) {
     <div className="space-y-4">
       <section
         aria-labelledby="recent-activity-heading"
-        className="rounded-2xl border border-line bg-surface p-5 shadow-soft"
+        className="rounded-3xl border border-line bg-surface p-5 shadow-soft"
       >
         <div className="flex items-baseline justify-between gap-2">
-          <h2 id="recent-activity-heading" className="text-[15px] font-bold text-ink">
+          <h2 id="recent-activity-heading" className="font-display text-lg font-bold text-ink">
             Recent activity
           </h2>
           <Link

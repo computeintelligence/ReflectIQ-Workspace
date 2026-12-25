@@ -16,7 +16,7 @@ export default function StudioFrame({ title, subtitle, actions, children, flush 
     <div className={flush ? "flex h-[100svh] flex-col overflow-hidden bg-canvas" : "min-h-[100svh] bg-canvas"}>
       <header
         className={cn(
-          "pt-safe z-30 border-b border-line bg-surface/95 backdrop-blur print:hidden",
+          "pt-safe z-30 border-b border-line bg-surface/85 shadow-[0_8px_24px_-22px_rgba(30,27,75,0.5)] backdrop-blur-xl print:hidden",
           flush ? "shrink-0" : "sticky top-0"
         )}
       >

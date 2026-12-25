@@ -67,26 +67,24 @@ export default function AiHero({ user }) {
   return (
     <section
       aria-labelledby="ai-hero-heading"
-      className="relative overflow-hidden rounded-[26px] border border-line bg-[linear-gradient(180deg,hsl(208_66%_95%)_0%,hsl(218_46%_98%)_46%,hsl(0_0%_100%)_100%)] px-5 py-8 text-center shadow-soft sm:px-8 sm:py-10"
+      className="hero-gradient relative overflow-hidden rounded-[28px] px-5 py-8 text-center sm:px-8 sm:py-12"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-28 left-1/2 h-64 w-[38rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(99,102,241,0.18),transparent)]"
-      />
+      <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-16 h-52 w-52 rounded-full border-[30px] border-white/10" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-8 h-56 w-56 rotate-12 rounded-[48px] bg-white/10" />
 
       <div className="relative mx-auto max-w-2xl">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-violet/20 bg-surface/80 px-3 py-1 text-[11px] font-semibold text-brand-violet">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold backdrop-blur">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           ReflectIQ AI
         </span>
 
         <h1
           id="ai-hero-heading"
-          className="mt-4 font-display text-[26px] font-semibold leading-tight tracking-tight text-ink sm:text-[32px]"
+          className="mt-4 font-display text-[30px] font-bold leading-tight tracking-tight sm:text-[42px]"
         >
           Start with AI
         </h1>
-        <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-ink-muted">
+        <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-white/85">
           {greeting()}, {firstName(user)}. Describe what you need and ReflectIQ writes it, designs it and
           saves it to your workspace.
         </p>
@@ -96,7 +94,7 @@ export default function AiHero({ user }) {
             event.preventDefault();
             ask(prompt);
           }}
-          className="mx-auto mt-5 flex max-w-xl items-center gap-2 rounded-full border border-line bg-surface py-1.5 pl-5 pr-1.5 shadow-[0_18px_44px_-34px_rgba(15,23,42,0.6)]"
+          className="mx-auto mt-5 flex max-w-xl items-center gap-2 rounded-full bg-surface py-2 pl-5 pr-2 shadow-[0_24px_50px_-20px_rgba(10,6,50,0.55)] focus-within:ring-4 focus-within:ring-white/35"
         >
           <input
             aria-label="How can I help you"
@@ -121,9 +119,9 @@ export default function AiHero({ user }) {
                 type="button"
                 onClick={() => setPrompt(suggestion)}
                 className={cn(
-                  "rounded-full border border-line bg-surface/85 px-3 py-1.5 text-[12px] text-ink-muted transition-colors",
-                  "hover:border-brand-violet/30 hover:text-ink",
-                  prompt === suggestion && "border-brand-violet/40 text-ink"
+                  "rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[12px] text-white backdrop-blur transition-colors",
+                  "hover:bg-white/25",
+                  prompt === suggestion && "bg-white/30"
                 )}
               >
                 {suggestion}
@@ -132,7 +130,7 @@ export default function AiHero({ user }) {
           ))}
         </ul>
 
-        <div className="no-scrollbar mt-4 flex items-center justify-center gap-5 overflow-x-auto">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
           {CATEGORIES.map((item) => (
             <button
               key={item.id}
@@ -140,16 +138,13 @@ export default function AiHero({ user }) {
               onClick={() => setCategory(item.id)}
               aria-pressed={category === item.id}
               className={cn(
-                "relative shrink-0 pb-2 text-[12px] transition-colors",
+                "shrink-0 rounded-full px-3.5 py-1.5 text-[12px] transition-colors",
                 category === item.id
-                  ? "font-semibold text-ink"
-                  : "font-medium text-ink-muted hover:text-ink"
+                  ? "bg-white font-bold text-[#4327b8]"
+                  : "font-medium text-white/85 hover:bg-white/15"
               )}
             >
               {item.label}
-              {category === item.id && (
-                <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary" aria-hidden="true" />
-              )}
             </button>
           ))}
         </div>

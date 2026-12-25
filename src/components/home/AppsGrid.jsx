@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
+import { NAV_ITEMS } from "@/components/shell/navItems";
 import AppLogo from "@/components/apps/AppLogo";
 
 // Every app in the workspace, each under its own logo. `countKey` picks the real
@@ -64,7 +65,7 @@ export default function AppsGrid({ counts }) {
   return (
     <section aria-labelledby="apps-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-        <h2 id="apps-heading" className="text-[15px] font-bold text-ink">
+        <h2 id="apps-heading" className="font-display text-lg font-bold text-ink">
           Your workspace
         </h2>
         <p className="text-[12px] text-ink-muted">Every ReflectIQ app, one click away</p>
@@ -72,15 +73,19 @@ export default function AppsGrid({ counts }) {
 
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {APPS.map((item) => {
+          const tone = NAV_ITEMS.find((nav) => nav.to === item.to)?.tone;
           const count = item.countKey ? counts?.[item.countKey] : null;
           return (
             <li key={item.to}>
               <Link
                 to={item.to}
-                className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-brand-violet/30 hover:shadow-[0_20px_40px_-30px_rgba(15,23,42,0.45)]"
+                className="card-premium group flex h-full flex-col overflow-hidden p-4"
+                style={{ backgroundImage: `linear-gradient(160deg, ${tone}14, transparent 55%)` }}
               >
                 <span className="flex items-start justify-between gap-2">
-                  <AppLogo app={item.app} size={38} />
+                  <span className="transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                    <AppLogo app={item.app} size={44} />
+                  </span>
                   <ArrowUpRight
                     className="h-4 w-4 shrink-0 text-ink-muted/60 transition-colors group-hover:text-brand-violet"
                     aria-hidden="true"

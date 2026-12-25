@@ -8,6 +8,7 @@ import { createDocument as createDocumentRecord } from "@/lib/documents";
 import { DOC_TEMPLATES } from "@/lib/doc-templates";
 import { htmlToMd } from "@/lib/rich-text";
 import DocCardPreview, { plainText } from "@/components/composer/DocCardPreview";
+import PageHero, { HERO_BUTTON } from "@/components/PageHero";
 import StudioFrame from "@/components/studio/StudioFrame";
 import FileLogo from "@/components/apps/FileLogo";
 import LoadingState from "@/components/LoadingState";
@@ -93,20 +94,12 @@ function ComposerHome() {
   return (
     <StudioFrame title="DOCX" subtitle="Pick a document to open its editor">
       <div className="mx-auto w-full max-w-6xl space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Documents</h1>
-            <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-ink-muted">
-              Autosave, version history, page layout, AI proofreading and inline images — one editor per
-              document.
-            </p>
-          </div>
-          <Button
-            type="button"
-            onClick={createDocument}
-            disabled={creating}
-            className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold"
-          >
+        <PageHero
+          icon={FileText}
+          title="Documents"
+          subtitle="Autosave, version history, page layout, AI proofreading and inline images — one editor per document."
+        >
+          <Button type="button" onClick={createDocument} disabled={creating} className={HERO_BUTTON}>
             {creating ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
@@ -114,19 +107,19 @@ function ComposerHome() {
             )}
             New document
           </Button>
-        </div>
+        </PageHero>
 
         <section aria-label="Templates" className="space-y-3">
           <div>
             <h2 className="text-base font-bold text-ink">Start from a template</h2>
             <p className="text-xs text-ink-muted">Polished, ready-to-edit layouts. Click one to open it in the editor.</p>
           </div>
-          <div className="flex gap-4 overflow-x-auto pb-2">
+          <div className="flex gap-4 overflow-x-auto pb-3 pt-1">
             <button
               type="button"
               onClick={createDocument}
               disabled={creating}
-              className="w-44 shrink-0 overflow-hidden rounded-[16px] border border-line bg-surface text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-brand-violet/40"
+              className="card-premium w-44 shrink-0 overflow-hidden text-left"
             >
               <DocCardPreview title="" text="" accent="#9CA3AF" />
               <div className="p-3">
@@ -140,7 +133,7 @@ function ComposerHome() {
                 type="button"
                 onClick={() => createFromTemplate(template)}
                 disabled={creating}
-                className="w-44 shrink-0 overflow-hidden rounded-[16px] border border-line bg-surface text-left shadow-soft transition-all hover:-translate-y-0.5 hover:border-brand-violet/40"
+                className="card-premium w-44 shrink-0 overflow-hidden text-left"
               >
                 <DocCardPreview title={template.name} text={template.markdown} accent={template.accent} />
                 <div className="p-3">
@@ -184,7 +177,7 @@ function ComposerHome() {
                     <Link
                       to="/composer/$bookId"
                       params={{ bookId: document.id }}
-                      className="block h-full overflow-hidden rounded-[16px] border border-line bg-surface shadow-soft transition-all hover:-translate-y-0.5 hover:border-brand-violet/40"
+                      className="card-premium block h-full overflow-hidden"
                     >
                       <DocCardPreview title={document.title} text={previews[document.id]} />
                       <div className="flex items-start gap-2.5 p-3">

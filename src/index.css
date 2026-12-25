@@ -4,36 +4,36 @@
 
 @layer base {
   :root {
-    --background: 220 33% 97%;
+    --background: 240 33% 98%;
     --foreground: 222 45% 13%;
     --card: 0 0% 100%;
     --card-foreground: 222 45% 13%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 20% 12%;
-    --primary: 221 83% 53%;
+    --primary: 256 84% 58%;
     --primary-foreground: 0 0% 100%;
     --secondary: 220 25% 95%;
     --secondary-foreground: 224 50% 30%;
     --muted: 220 22% 95%;
     --muted-foreground: 220 12% 45%;
-    --accent: 224 75% 96%;
-    --accent-foreground: 226 62% 34%;
+    --accent: 256 90% 96%;
+    --accent-foreground: 256 62% 38%;
     --destructive: 0 68% 48%;
     --destructive-foreground: 0 0% 100%;
     --border: 220 16% 90%;
     --input: 220 16% 86%;
-    --ring: 224 85% 50%;
-    --radius: 0.75rem;
+    --ring: 256 84% 58%;
+    --radius: 0.875rem;
 
     /* ReflectIQ Workspace tokens: neutral surfaces, one confident accent */
     --brand-violet: 258 82% 57%;
-    --brand-blue: 224 85% 50%;
-    --brand-pink: 272 78% 58%;
+    --brand-blue: 215 92% 55%;
+    --brand-pink: 322 82% 58%;
     --brand-ink: 222 47% 13%;
     --brand-ink-muted: 220 12% 45%;
-    --brand-line: 220 22% 90%;
+    --brand-line: 240 22% 91%;
     --brand-surface: 0 0% 100%;
-    --brand-canvas: 220 33% 97%;
+    --brand-canvas: 240 33% 98%;
     /* deeper ends so white text and gradient text stay AA-legible */
     --brand-gradient-end: 258 82% 52%;
     --brand-button-end: 258 82% 55%;
@@ -69,7 +69,7 @@
     --card-foreground: 220 20% 96%;
     --popover: 222 20% 11%;
     --popover-foreground: 220 20% 96%;
-    --primary: 224 90% 68%;
+    --primary: 256 90% 72%;
     --primary-foreground: 222 40% 10%;
     --secondary: 220 14% 16%;
     --secondary-foreground: 220 20% 94%;
@@ -81,7 +81,7 @@
     --destructive-foreground: 0 0% 100%;
     --border: 220 12% 20%;
     --input: 220 12% 22%;
-    --ring: 224 90% 68%;
+    --ring: 256 90% 72%;
 
     --brand-ink: 220 20% 96%;
     --brand-ink-muted: 220 10% 68%;
@@ -146,34 +146,48 @@
   }
 
   .btn-brand {
-    background-image: none;
-    background-color: hsl(var(--primary));
+    background-image: linear-gradient(115deg, hsl(188 85% 40%) -30%, hsl(228 85% 58%) 30%, hsl(262 80% 56%) 100%);
     color: #ffffff;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14), 0 10px 22px -18px hsl(var(--primary) / 0.9);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 24px -12px hsl(256 84% 55% / 0.75);
+    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
   }
 
   .btn-brand:hover {
-    filter: brightness(1.07);
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 16px 30px -14px hsl(256 84% 55% / 0.85);
   }
 
   .btn-brand:active {
-    filter: brightness(0.95);
+    filter: brightness(0.96);
+    transform: translateY(0);
+  }
+
+  /* The vivid banner that opens the home page and every app page. */
+  .hero-gradient {
+    color: #ffffff;
+    background-color: hsl(250 70% 50%);
+    background-image:
+      radial-gradient(60% 90% at 0% 0%, hsl(188 90% 45% / 0.95), transparent 62%),
+      radial-gradient(55% 90% at 100% 0%, hsl(322 82% 60% / 0.85), transparent 65%),
+      linear-gradient(120deg, hsl(225 82% 50%), hsl(262 76% 52%));
+    box-shadow: 0 30px 60px -36px hsl(256 80% 45% / 0.8);
   }
 
   /* Premium surface: white card, hairline edge, soft lift on hover. */
   .card-premium {
     position: relative;
-    border-radius: 1rem;
+    border-radius: 1.25rem;
     border: 1px solid hsl(var(--brand-line));
     background: hsl(var(--brand-surface));
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -30px rgba(15, 23, 42, 0.35);
+    box-shadow: 0 1px 2px rgba(30, 27, 75, 0.04), 0 14px 32px -26px rgba(30, 27, 75, 0.35);
     transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
   }
 
   .card-premium:hover {
-    transform: translateY(-3px);
-    border-color: hsl(var(--brand-violet) / 0.32);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 30px 60px -34px hsl(var(--brand-violet) / 0.55);
+    transform: translateY(-4px);
+    border-color: hsl(var(--brand-violet) / 0.4);
+    box-shadow: 0 1px 2px rgba(30, 27, 75, 0.05), 0 30px 50px -28px hsl(var(--brand-violet) / 0.5);
   }
 
   .brand-mesh {
