@@ -50,7 +50,7 @@ function TextBtn({ children, onClick, label }) {
 
 function Group({ label, children }) {
   return (
-    <div className="flex shrink-0 flex-col gap-0.5 border-r border-line px-1.5">
+    <div className="flex max-w-full shrink-0 flex-col gap-0.5 border-r border-line px-1.5">
       <div className="flex items-center gap-0.5">{children}</div>
       <span className="text-center text-[9px] font-medium uppercase tracking-wider text-ink-muted">{label}</span>
     </div>
@@ -62,7 +62,7 @@ export default function SheetRibbon({ onCommand, style = {}, format }) {
   const setStyle = (key, value) => onCommand("style", { key, value });
 
   return (
-    <div className="flex items-stretch overflow-x-auto border-b border-line bg-surface px-1 py-1 no-scrollbar">
+    <div className="flex flex-wrap content-start items-stretch border-b border-line bg-surface px-1 py-1">
       <Group label="Clipboard">
         <Btn label="Copy" onClick={() => onCommand("copy")}>
           <Copy className="h-3.5 w-3.5" aria-hidden="true" />

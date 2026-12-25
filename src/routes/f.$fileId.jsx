@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertCircle, Loader2 } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
-import FormRunner from "@/components/office/FormRunner";
+import FormRenderer from "@/components/forms/FormRenderer";
 import { getPublicForm, submitFormResponse } from "@/lib/office-fns";
 
 export const Route = createFileRoute("/f/$fileId")({
@@ -51,12 +51,10 @@ function PublicFormPage() {
 
         {form && (
           <>
-            <div className="rounded-2xl border border-line bg-surface p-6 shadow-soft">
-              <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{form.title}</h1>
-              {form.description && <p className="mt-1.5 text-sm text-ink-muted">{form.description}</p>}
-            </div>
-            <FormRunner
+            <FormRenderer
               schema={form.schema}
+              title={form.title}
+              description={form.description}
               onSubmit={(answers) => submit({ data: { fileId, data: answers } })}
             />
             <p className="text-center text-[11px] text-ink-muted">Built with ReflectIQ Forms</p>

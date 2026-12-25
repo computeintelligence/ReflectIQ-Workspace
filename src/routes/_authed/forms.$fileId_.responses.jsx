@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Inbox } from "lucide-react";
-import { backend } from "@/api/backend";
+import { listFormResponses } from "@/lib/office-fns";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import EmptyState from "@/components/EmptyState";
@@ -13,31 +14,50 @@ export const Route = createFileRoute("/_authed/forms/$fileId_/responses")({
   component: ResponsesPage,
 });
 
-function cell(value) {
+// A stored answer is often the choice's value rather than the words the person
+// read, so each answer is shown with the label the form offered.
+function labelOf(column, value) {
+  const option = (column?.options || []).find((item) => String(item.value) === String(value));
+  return option ? option.label : value;
+}
+
+function cell(value, column) {
   if (value === null || value === undefined || value === "") return "—";
-  if (Array.isArray(value)) return value.join(", ");
+  if (Array.isArray(value)) return value.map((item) => labelOf(column, item)).join(", ");
   if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
+  return String(labelOf(column, value));
 }
 
 function ResponsesPage() {
   const { fileId } = Route.useParams();
+  const loadResponses = useServerFn(listFormResponses);
   const [rows, setRows] = useState(null);
+  const [fields, setFields] = useState([]);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let alive = true;
-    backend.entities.FormResponse.filter({ form_id: fileId }, { sort: "-created_date", limit: 200 })
-      .then((page) => alive && setRows(page.items || []))
+    loadResponses({ data: { fileId } })
+      .then((result) => {
+        if (!alive) return;
+        setRows(result?.responses || []);
+        setFields(result?.fields || []);
+      })
       .catch((loadError) => alive && setError(loadError?.message || "We couldn't load the responses."));
     return () => {
       alive = false;
     };
-  }, [fileId]);
+  }, [fileId, loadResponses]);
 
-  const columns = Array.from(
-    new Set((rows || []).flatMap((row) => Object.keys(row.data || {})))
-  ).slice(0, 12);
+  // The questions the form asks, in its own order, then anything answered under
+  // a key the form no longer has.
+  const answered = new Set((rows || []).flatMap((row) => Object.keys(row.data || {})));
+  const columns = [
+    ...fields.filter((field) => answered.has(field.key)),
+    ...[...answered]
+      .filter((key) => !fields.some((field) => field.key === key))
+      .map((key) => ({ key, label: key })),
+  ].slice(0, 12);
 
   return (
     <div className="space-y-4">
@@ -82,8 +102,8 @@ function ResponsesPage() {
               <tr className="border-b border-line bg-muted/60">
                 <th className="whitespace-nowrap px-3 py-2 text-xs font-semibold text-ink">Submitted</th>
                 {columns.map((column) => (
-                  <th key={column} className="whitespace-nowrap px-3 py-2 text-xs font-semibold text-ink">
-                    {column}
+                  <th key={column.key} className="whitespace-nowrap px-3 py-2 text-xs font-semibold text-ink">
+                    {column.label}
                   </th>
                 ))}
               </tr>
@@ -100,8 +120,8 @@ function ResponsesPage() {
                     })}
                   </td>
                   {columns.map((column) => (
-                    <td key={column} className="max-w-[16rem] truncate px-3 py-2 text-ink">
-                      {cell((row.data || {})[column])}
+                    <td key={column.key} className="max-w-[16rem] truncate px-3 py-2 text-ink">
+                      {cell((row.data || {})[column.key], column)}
                     </td>
                   ))}
                 </tr>

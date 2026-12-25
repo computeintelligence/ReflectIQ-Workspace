@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LayoutTemplate, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import FormBuilder from "@/components/office/FormBuilder";
+import FormBuilder from "@/components/forms/FormBuilder";
 import FormTemplates from "@/components/office/FormTemplates";
 import CommandPalette, { useCommandShortcut } from "@/components/studio/CommandPalette";
 import EditorMenuBar from "@/components/studio/EditorMenuBar";
@@ -278,7 +278,13 @@ export default function FormStudio({ file, save }) {
       </div>
 
       <div key={seed} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-        <FormBuilder schema={file.snapshot} onChange={saveSchema} />
+        <FormBuilder
+          schema={file.snapshot}
+          onChange={saveSchema}
+          title={file.title}
+          description={file.description}
+          onMeta={save}
+        />
       </div>
 
       <FormTemplates open={open} onOpenChange={setOpen} onPick={applyTemplate} />
@@ -291,8 +297,8 @@ export default function FormStudio({ file, save }) {
       />
 
       <p className="text-xs text-ink-muted">
-        Drag fields onto the form, then share the link. Answers are saved in this app — no outside form service
-        is involved.
+        Add a question, set which ones are required, then share the link. Answers are saved in this app — no
+        outside form service is involved.
       </p>
     </div>
   );

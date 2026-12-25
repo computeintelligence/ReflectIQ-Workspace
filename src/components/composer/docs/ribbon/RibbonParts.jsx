@@ -23,10 +23,16 @@ const BUTTON_BASE =
   "flex shrink-0 touch-manipulation items-center justify-center rounded-[3px] text-[#404040] outline-none transition-colors hover:bg-[#EDEDED] focus-visible:ring-1 focus-visible:ring-[#3572B0] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
 
 const VARIANTS = {
-  large: "h-[52px] min-w-[50px] flex-col gap-1 px-1.5 pt-1 text-[10.5px] leading-none",
+  large: "h-[52px] min-w-[50px] max-w-[86px] flex-col gap-1 px-1 pt-1 text-[10.5px] leading-none",
   small: "h-6 gap-1 px-1.5 text-[11px] leading-none",
   icon: "h-6 w-6",
 };
+
+// A command's name sits under its icon and never spills past the button: a long
+// one wraps onto a second line inside the button instead of running over the
+// command beside it, which is what made the ribbon collide at narrow widths.
+const LABEL = "flex min-w-0 items-center justify-center gap-0.5 text-center";
+const LABEL_TEXT = "min-w-0 break-words leading-[1.15]";
 
 export function RibbonButton({
   icon: Icon,
@@ -59,8 +65,8 @@ export function RibbonButton({
       {Icon ? <Icon className={variant === "large" ? "h-[20px] w-[20px]" : "h-[14px] w-[14px]"} aria-hidden="true" /> : null}
       {children}
       {label && variant !== "icon" ? (
-        <span className={cn("flex items-center gap-0.5 whitespace-nowrap", variant === "large" && "max-w-[62px] justify-center text-center")}>
-          <span className={cn(variant === "large" && "leading-[1.15]")}>{label}</span>
+        <span className={cn(LABEL, variant === "small" && "whitespace-nowrap")}>
+          <span className={cn(variant === "large" && LABEL_TEXT)}>{label}</span>
           {caret ? <ChevronDown className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" /> : null}
         </span>
       ) : null}
@@ -100,8 +106,8 @@ export function RibbonMenu({
             <Icon className={variant === "large" ? "h-[20px] w-[20px]" : "h-[14px] w-[14px]"} aria-hidden="true" />
           ) : null}
           {label && variant !== "icon" ? (
-            <span className={cn("flex items-center gap-0.5 whitespace-nowrap", variant === "large" && "max-w-[62px] justify-center text-center")}>
-              <span className={cn(variant === "large" && "leading-[1.15]")}>{label}</span>
+            <span className={cn(LABEL, variant === "small" && "whitespace-nowrap")}>
+              <span className={cn(variant === "large" && LABEL_TEXT)}>{label}</span>
               {caret ? <ChevronDown className="h-2.5 w-2.5 shrink-0 opacity-70" aria-hidden="true" /> : null}
             </span>
           ) : null}
@@ -125,8 +131,8 @@ export function RibbonMenu({
 // One group of commands, captioned along the bottom like the reference.
 export function RibbonGroup({ label, children, className }) {
   return (
-    <div className={cn("flex shrink-0 flex-col border-r border-[#D8D8D8] px-1 pt-1 last:border-r-0", className)}>
-      <div className="flex flex-1 items-start gap-0.5">{children}</div>
+    <div className={cn("flex min-h-[94px] max-w-full shrink-0 flex-col border-r border-[#D8D8D8] px-1 pt-1 last:border-r-0", className)}>
+      <div className="flex min-w-0 flex-1 flex-wrap content-start items-start gap-0.5">{children}</div>
       {label ? (
         <div className="pb-[3px] pt-1 text-center text-[10px] leading-none text-[#6B6B6B]">{label}</div>
       ) : null}
