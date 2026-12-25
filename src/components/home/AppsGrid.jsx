@@ -37,6 +37,7 @@ const APPS = [
     countKey: "forms",
     unit: "forms",
   },
+  { to: "/meet", app: "meet", label: "Meet", blurb: "Calls with screen sharing" },
   {
     to: "/design",
     app: "design",

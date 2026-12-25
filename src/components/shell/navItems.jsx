@@ -12,6 +12,7 @@ import {
   Settings,
   Table2,
   UserRound,
+  Video,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,7 @@ export const NAV_SECTIONS = [
       { to: "/sheets", label: "Spreadsheets", icon: Table2 },
       { to: "/slides", label: "Presentations", icon: Presentation },
       { to: "/forms", label: "Forms", icon: ClipboardList },
+      { to: "/meet", label: "Meet", icon: Video },
       { to: "/design", label: "Design Studio", icon: Palette },
       { to: "/storage", label: "Storage", icon: FolderOpen },
       { to: "/convert", label: "Converter", icon: ArrowLeftRight },

@@ -99,6 +99,17 @@ const MARKS = {
       />
     ),
   },
+  meet: {
+    from: "hsl(258 82% 64%)",
+    to: "hsl(224 85% 50%)",
+    glyph: (
+      <>
+        <rect x="6.5" y="9.5" width="14.5" height="13" rx="3.4" fill="#fff" />
+        <path d="M22 14.6l4.2-2.4v7.6L22 17.4z" fill="#fff" />
+        <circle cx="13.8" cy="16" r="2.2" fill="hsl(240 70% 58%)" />
+      </>
+    ),
+  },
   sign: {
     from: "hsl(352 74% 58%)",
     to: "hsl(342 66% 44%)",
