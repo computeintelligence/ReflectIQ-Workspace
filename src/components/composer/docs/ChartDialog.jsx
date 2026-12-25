@@ -8,12 +8,13 @@ const cell = "h-8 w-full rounded-md border border-line bg-surface px-2 text-[12p
 
 // Insert › Chart: pick a type, type in your own numbers, watch the chart draw
 // itself, then place it in the page.
-export default function ChartDialog({ open, kind, onClose, onInsert }) {
+export default function ChartDialog({ open, kind, initial, onClose, onInsert }) {
   const [chart, setChart] = useState(DEFAULT_CHART);
 
   useEffect(() => {
-    if (open) setChart((current) => ({ ...current, type: CHART_TYPES.some((t) => t.id === kind) ? kind : current.type }));
-  }, [open, kind]);
+    if (open && initial) setChart(initial);
+    else if (open) setChart((current) => ({ ...current, type: CHART_TYPES.some((t) => t.id === kind) ? kind : current.type }));
+  }, [open, kind, initial]);
 
   const svg = useMemo(() => chartSvg(chart), [chart]);
   const set = (patch) => setChart((current) => ({ ...current, ...patch }));
@@ -174,7 +175,7 @@ export default function ChartDialog({ open, kind, onClose, onInsert }) {
               <button
                 type="button"
                 onClick={() => {
-                  onInsert(svgUrl(svg), `${chart.title || chart.type} chart`);
+                  onInsert(svgUrl(svg), `${chart.title || chart.type} chart`, chart);
                   onClose();
                 }}
                 className="rounded-lg bg-[#2F5FB8] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#264E9B]"

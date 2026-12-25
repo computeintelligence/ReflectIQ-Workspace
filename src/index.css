@@ -723,29 +723,6 @@
     padding: 0.6em 0.8em;
   }
 
-  /* The reveal canvas: each section fills the 16:9 surface the engine scales,
-     and the app's own slide styles win over the engine's centred defaults. */
-  .reveal .slides > section {
-    height: 100%;
-    text-align: left;
-  }
-
-  .reveal .slides > section > .slide-surface {
-    height: 100%;
-    width: 100%;
-  }
-
-  .reveal .slides section {
-    line-height: 1.4;
-  }
-
-  /* The engine shrinks images to 95%; a slide's picture is laid out by the slide
-     itself, edge to edge where the layout says so. */
-  .reveal .slide-surface img {
-    max-width: none;
-    max-height: none;
-  }
-
   .lavender-wash {
     background-image:
       radial-gradient(58% 56% at 10% 4%, hsl(var(--brand-blue) / 0.14) 0%, transparent 68%),
@@ -904,3 +881,17 @@
 @media (prefers-reduced-motion: reduce) {
   [class*="studio-tr-"] { animation: none; }
 }
+
+/* Presentation slides: five outline levels, with bullets drawn beside the text
+   so a line keeps its marker however it is formatted. */
+.deck-text { overflow-wrap: anywhere; counter-reset: deck-n; }
+.deck-text p { position: relative; margin: 0; min-height: 1em; }
+.deck-text a { color: inherit; text-decoration: underline; }
+.deck-text[data-list="bullet"] p, .deck-text[data-list="number"] p { padding-left: 0.85em; margin-bottom: 0.12em; }
+.deck-text p[data-l="1"] { font-size: 0.84em; margin-left: 1.5em; }
+.deck-text p[data-l="2"] { font-size: 0.72em; margin-left: 3.3em; }
+.deck-text p[data-l="3"] { font-size: 0.64em; margin-left: 5.4em; }
+.deck-text p[data-l="4"] { font-size: 0.64em; margin-left: 7em; }
+.deck-text[data-list="bullet"] p::before { content: "•"; position: absolute; left: 0.12em; }
+.deck-text[data-list="number"] p { counter-increment: deck-n; padding-left: 1.4em; }
+.deck-text[data-list="number"] p::before { content: counter(deck-n) "."; position: absolute; left: 0; }
