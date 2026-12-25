@@ -34,7 +34,7 @@ export default function CalendarHeader({
         >
           <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
         </Link>
-        <BrandLogo size={24} />
+        <BrandLogo size={24} className="hidden sm:inline-flex" />
         <span className="text-[15px] font-bold tracking-tight text-ink">Calendar</span>
 
         <div className="ml-auto flex items-center gap-1.5">

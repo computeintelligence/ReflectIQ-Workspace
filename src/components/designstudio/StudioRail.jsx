@@ -15,10 +15,10 @@ export const RAIL_ITEMS = [
 
 // The studio's own navigation: a narrow icon rail that replaces the workspace
 // menu while the design studio is open.
-export default function StudioRail({ active = "home" }) {
+export default function StudioRail({ active = "home", className }) {
   const { user } = useAuth();
   return (
-    <nav aria-label="Design studio" className="flex w-[76px] shrink-0 flex-col items-center gap-1 bg-white py-3">
+    <nav aria-label="Design studio" className={cn("flex w-[76px] shrink-0 flex-col items-center gap-1 bg-white py-3", className)}>
       <Link
         to="/home"
         title="Back to the app"

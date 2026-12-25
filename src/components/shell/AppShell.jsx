@@ -100,17 +100,17 @@ export default function AppShell({ children }) {
             {MOBILE_NAV_ITEMS.map(({ to, label, icon: Icon }) => {
               const active = isActivePath(pathname, to);
               return (
-                <li key={to}>
+                <li key={to} className="min-w-0">
                   <Link
                     to={to}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 pt-1.5 text-[10px] font-medium transition-colors",
+                      "flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 px-1 pt-1.5 text-[10px] font-medium transition-colors",
                       active ? "text-primary" : "text-ink-muted"
                     )}
                   >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                    {label}
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span className="max-w-full truncate">{label}</span>
                   </Link>
                 </li>
               );

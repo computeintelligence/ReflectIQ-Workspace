@@ -64,7 +64,7 @@ export default function DocsRibbon({
   return (
     <div className="shrink-0 select-none">
       <div className="flex h-10 items-center gap-2 border-b border-[#E7E9EE] bg-white px-2.5">
-        <div className="flex min-w-0 max-w-[190px] shrink-0 items-center gap-2">
+        <div className="hidden min-w-0 max-w-[190px] shrink-0 items-center gap-2 sm:flex">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-[#4F7BD9] to-[#2F5FB8] text-[11px] font-bold text-white shadow-sm">
             W
           </span>
@@ -73,7 +73,7 @@ export default function DocsRibbon({
           </span>
         </div>
 
-        <span className="h-5 w-px shrink-0 bg-[#E7E9EE]" aria-hidden="true" />
+        <span className="hidden h-5 w-px shrink-0 bg-[#E7E9EE] sm:block" aria-hidden="true" />
 
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar">
           {TABS.map((name) => (
@@ -102,7 +102,7 @@ export default function DocsRibbon({
             onClick={() => onCommand("open")}
             aria-label="Open a file"
             title="Open a file"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-[#4B5262] transition-colors hover:bg-[#F1F3F7]"
+            className="hidden h-7 w-7 items-center justify-center rounded-md text-[#4B5262] transition-colors hover:bg-[#F1F3F7] sm:flex"
           >
             <Folder className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -110,7 +110,7 @@ export default function DocsRibbon({
             type="button"
             aria-label="Star this document"
             title="Star this document"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-[#4B5262] transition-colors hover:bg-[#F1F3F7]"
+            className="hidden h-7 w-7 items-center justify-center rounded-md text-[#4B5262] transition-colors hover:bg-[#F1F3F7] sm:flex"
           >
             <Star className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -119,14 +119,14 @@ export default function DocsRibbon({
             onClick={() => onCommand("palette")}
             aria-label="Search document commands"
             title="Search document commands"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-[#4B5262] transition-colors hover:bg-[#F1F3F7]"
+            className="hidden h-7 w-7 items-center justify-center rounded-md text-[#4B5262] transition-colors hover:bg-[#F1F3F7] sm:flex"
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => onCommand("share")}
-            className="ml-1 flex h-7 items-center rounded-md bg-[#2F5FB8] px-3 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-[#264E9B]"
+            className="ml-1 flex h-7 shrink-0 items-center rounded-md bg-[#2F5FB8] px-3 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-[#264E9B]"
           >
             Share
           </button>
