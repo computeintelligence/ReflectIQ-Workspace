@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Image as ImageIcon, Layers, LayoutTemplate, Lock, LockOpen, Shapes, SlidersHorizontal, Trash2, Type } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Image as ImageIcon, Layers, LayoutTemplate, Lock, LockOpen, Shapes, SlidersHorizontal, Trash2, Type, Upload } from "lucide-react";
 import CanvasThumb from "@/components/designstudio/CanvasThumb";
 import { EffectsPanel, Heading, TextPanel } from "@/components/designstudio/LeftPanel";
 import MediaPanel from "@/components/designstudio/MediaPanel";
+import UploadsPanel from "@/components/designstudio/UploadsPanel";
 import { Panel, TabStrip } from "@/components/designstudio/ui";
 import { SHAPES, STICKERS, STILL_SHAPES } from "@/lib/studio/library";
 import { layersOf } from "@/lib/studio/project";
@@ -15,6 +16,7 @@ const TABS = [
   { id: "elements", label: "Elements", icon: Shapes },
   { id: "text", label: "Text", icon: Type },
   { id: "photos", label: "Photos", icon: ImageIcon },
+  { id: "uploads", label: "Uploads", icon: Upload },
   { id: "filters", label: "Effects", icon: SlidersHorizontal },
   { id: "layers", label: "Layers", icon: Layers },
 ];
@@ -185,6 +187,7 @@ export default function ImageLeftPanel({ project, selected, uploading, actions, 
       {tab === "elements" && <ElementsPanel onShape={actions.addShape} onSticker={actions.addSticker} />}
       {tab === "text" && <TextPanel onText={actions.addText} noShapes />}
       {tab === "photos" && <MediaPanel only="image" uploads={(project.uploads || []).filter((item) => item.type === "image")} uploading={uploading} onAdd={actions.addMedia} onImport={actions.importFile} />}
+      {tab === "uploads" && <UploadsPanel uploads={project.uploads || []} uploading={uploading} onAdd={actions.addMedia} onImport={actions.importFile} />}
       {tab === "filters" && <EffectsPanel onEffect={actions.addEffect} selected={selected} note="Effects colour the whole design. Select a photo to use its own filters and adjustments." />}
       {tab === "layers" && <LayersPanel project={project} selectedId={selected?.id} onSelect={actions.select} actions={actions} />}
     </Panel>

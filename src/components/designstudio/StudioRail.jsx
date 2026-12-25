@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CircleHelp, FolderOpen, House, LayoutTemplate, Music2, Settings, Shapes, Sparkles } from "lucide-react";
+import { ArrowLeft, CircleHelp, FolderOpen, House, LayoutTemplate, Music2, Settings, Shapes, Sparkles } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
@@ -13,25 +13,6 @@ export const RAIL_ITEMS = [
   { id: "audio", label: "Audio", icon: Music2 },
 ];
 
-function Burst() {
-  return (
-    <svg viewBox="0 0 32 32" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-      {Array.from({ length: 8 }, (_, i) => {
-        const angle = (i * Math.PI) / 4;
-        return (
-          <line
-            key={i}
-            x1={16 + Math.cos(angle) * 5}
-            y1={16 + Math.sin(angle) * 5}
-            x2={16 + Math.cos(angle) * 12}
-            y2={16 + Math.sin(angle) * 12}
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
 // The studio's own navigation: a narrow icon rail that replaces the workspace
 // menu while the design studio is open.
 export default function StudioRail({ active = "home" }) {
@@ -40,11 +21,12 @@ export default function StudioRail({ active = "home" }) {
     <nav aria-label="Design studio" className="flex w-[76px] shrink-0 flex-col items-center gap-1 bg-white py-3">
       <Link
         to="/home"
-        title="Back to the workspace"
-        aria-label="Back to the workspace"
-        className="mb-4 mt-1 flex h-9 w-9 items-center justify-center rounded-[11px] bg-[#141418] text-white"
+        title="Back to the app"
+        aria-label="Back to the app"
+        className="mb-3 mt-1 flex w-[58px] flex-col items-center gap-1 rounded-xl py-2 text-[10.5px] font-medium text-[#141418] transition-colors hover:bg-[#f1f1f3]"
       >
-        <Burst />
+        <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
+        Back
       </Link>
 
       {RAIL_ITEMS.map((item) => {

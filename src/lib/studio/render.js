@@ -73,7 +73,7 @@ function transitionState(clip, local) {
   return state;
 }
 
-function drawCover(ctx, source, sw, sh, w, h, { fit = "cover", zoom = 1, radius = 0, crop = null, flipX = false, flipY = false } = {}) {
+export function drawCover(ctx, source, sw, sh, w, h, { fit = "cover", zoom = 1, radius = 0, crop = null, flipX = false, flipY = false } = {}) {
   if (!sw || !sh) return;
   const scale = fit === "contain" ? Math.min(w / sw, h / sh) : Math.max(w / sw, h / sh);
   const z = zoom * (crop?.zoom || 1);

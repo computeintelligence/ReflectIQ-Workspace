@@ -26,7 +26,7 @@ function useDuration(item) {
   return seconds;
 }
 
-function Tile({ item, onAdd }) {
+export function Tile({ item, onAdd }) {
   const seconds = useDuration(item);
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef(null);
@@ -101,7 +101,8 @@ export default function MediaPanel({ uploads, uploading, onAdd, onImport, defaul
   const needle = query.trim().toLowerCase();
   const items = [...uploads, ...VIDEOS, ...PHOTOS, ...AUDIO].filter(
     (item) =>
-      (only ? item.type === only : filter === "all" || item.type === filter) &&
+      (item.type !== "file" &&
+      (only ? item.type === only : filter === "all" || item.type === filter)) &&
       (!needle || `${item.label} ${item.tags || ""} ${item.mood || ""}`.toLowerCase().includes(needle))
   );
 
@@ -160,7 +161,7 @@ export default function MediaPanel({ uploads, uploading, onAdd, onImport, defaul
               {uploading ? "Uploading…" : "Import"}
             </button>
             <p className="mt-1.5 truncate text-[11.5px] font-medium text-transparent">.</p>
-            <input ref={fileRef} type="file" multiple accept={only === "image" ? "image/*" : "image/*,video/*,audio/*"} className="hidden" onChange={pick} />
+            <input ref={fileRef} type="file" multiple accept={only === "image" ? "image/*" : only === "audio" ? "audio/*" : "image/*,video/*,audio/*"} className="hidden" onChange={pick} />
           </div>
           {items.map((item) => (
             <Tile key={item.id} item={item} onAdd={onAdd} />

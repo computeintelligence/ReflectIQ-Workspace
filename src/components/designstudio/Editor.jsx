@@ -36,6 +36,8 @@ import {
   updateTrack,
 } from "@/lib/studio/project";
 import { saveDesign } from "@/lib/studio/storage";
+import { canvasToBlob, loadImage, removeBackground, splitPieces } from "@/lib/studio/cutout";
+import { drawCover } from "@/lib/studio/render";
 import useReflectIQStudio from "@/hooks/useReflectIQStudio";
 
 const STEP = 1 / 30;
@@ -84,7 +86,9 @@ export default function Editor({ row, initialProject }) {
   const [selectedId, setSelectedId] = useState(null);
   const still = isImageProject(initialProject);
   const [leftTab, setLeftTab] = useState(still ? "templates" : "media");
-  const [rightTab, setRightTab] = useState(still ? "edit" : "video");
+  const [rightTab, setRightTab] = useState("assistant");
+  const [aiOpen, setAiOpen] = useState(false);
+  const [magic, setMagic] = useState(null);
   const [tool, setTool] = useState("select");
   const [snap, setSnap] = useState(true);
   const [panels, setPanels] = useState(() => (typeof window === "undefined" ? true : window.innerWidth >= 960));
@@ -173,7 +177,7 @@ export default function Editor({ row, initialProject }) {
   // — Selection and seeking.
   const select = useCallback((id, options = {}) => {
     setSelectedId(id);
-    if (id && options.openEditor) setRightTab("edit");
+    if (id && options.openEditor) setAiOpen(false);
   }, []);
 
   const seek = useCallback((value) => {
@@ -233,7 +237,7 @@ export default function Editor({ row, initialProject }) {
         });
         const id = put(clip, "overlay");
         setSelectedId(id);
-        setRightTab("edit");
+        setAiOpen(false);
         return;
       }
       if (item.type === "audio") {
@@ -260,11 +264,7 @@ export default function Editor({ row, initialProject }) {
 
   const importFile = useCallback(
     async (file) => {
-      const type = file.type.startsWith("video") ? "video" : file.type.startsWith("audio") ? "audio" : file.type.startsWith("image") ? "image" : null;
-      if (!type) {
-        toast.error("Import a picture, a video or an audio file.");
-        return;
-      }
+      const type = file.type.startsWith("video") ? "video" : file.type.startsWith("audio") ? "audio" : file.type.startsWith("image") ? "image" : "file";
       if (file.size > 200 * 1024 * 1024) {
         toast.error("That file is over 200 MB. Try a smaller one.");
         return;
@@ -272,14 +272,18 @@ export default function Editor({ row, initialProject }) {
       setUploading(true);
       try {
         const { file_url } = await backend.integrations.Core.UploadPublicFile({ file });
-        const item = { id: uid("up"), type, label: file.name, src: file_url, thumb: type === "image" ? file_url : undefined };
+        const item = { id: uid("up"), type, label: file.name, src: file_url, size: file.size, thumb: type === "image" ? file_url : undefined };
         if (type === "video") {
           item.dur = await probeDuration(file_url, "video");
           item.thumb = await videoPoster(file);
         }
         commit((p) => ({ ...p, uploads: [item, ...(p.uploads || [])] }));
-        await addMedia(item);
-        toast.success(`${file.name} imported`);
+        if (type === "file") {
+          toast.success(`${file.name} uploaded`);
+        } else {
+          await addMedia(item);
+          toast.success(`${file.name} imported`);
+        }
       } catch (error) {
         toast.error(error?.message || "We couldn't upload that file.");
       } finally {
@@ -287,6 +291,120 @@ export default function Editor({ row, initialProject }) {
       }
     },
     [addMedia, commit]
+  );
+
+  const uploadBlob = useCallback(async (blob, name) => {
+    const { file_url } = await backend.integrations.Core.UploadPublicFile({ file: new File([blob], name, { type: "image/png" }) });
+    return file_url;
+  }, []);
+
+  // Takes the background off the selected picture.
+  const removeBg = useCallback(
+    async (id) => {
+      const found = findClip(projectRef.current, id);
+      if (!found || found.clip.type !== "image") {
+        toast("Select a picture first");
+        return;
+      }
+      setMagic("Preparing…");
+      try {
+        const blob = await removeBackground(found.clip.src, { onStatus: setMagic });
+        setMagic("Saving the result…");
+        const url = await uploadBlob(blob, `${(found.clip.label || "picture").replace(/\.[^.]+$/, "")}-no-bg.png`);
+        commit((p) => updateClip(p, id, { src: url, thumb: url, label: `${found.clip.label || "Picture"} (no background)` }));
+        toast.success("Background removed");
+      } catch (error) {
+        toast.error(error?.message || "We couldn't remove the background.");
+      } finally {
+        setMagic(null);
+      }
+    },
+    [commit, uploadBlob]
+  );
+
+  // Pulls the subject(s) out of the selected picture as separate layers.
+  const extractObjects = useCallback(
+    async (id) => {
+      const found = findClip(projectRef.current, id);
+      if (!found || found.clip.type !== "image") {
+        toast("Select a picture first");
+        return;
+      }
+      const source = found.clip;
+      const canvasSize = projectRef.current;
+      setMagic("Preparing…");
+      try {
+        const blob = await removeBackground(source.src, { onStatus: setMagic });
+        setMagic("Finding the objects…");
+        const cutImg = await loadImage(URL.createObjectURL(blob));
+        const boxW = Math.max(1, source.w * canvasSize.w);
+        const boxH = Math.max(1, source.h * canvasSize.h);
+        const k = Math.min(1, 1600 / Math.max(boxW, boxH));
+        const cw = Math.max(1, Math.round(boxW * k));
+        const ch = Math.max(1, Math.round(boxH * k));
+        const surface = document.createElement("canvas");
+        surface.width = cw;
+        surface.height = ch;
+        drawCover(surface.getContext("2d"), cutImg, cutImg.naturalWidth, cutImg.naturalHeight, cw, ch, {
+          fit: source.fit,
+          crop: source.crop,
+          flipX: source.flipX,
+          flipY: source.flipY,
+        });
+        const pieces = splitPieces(surface);
+        if (!pieces.length) {
+          toast.error("We couldn't find anything to extract in that picture.");
+          return;
+        }
+        setMagic("Saving the pieces…");
+        const angle = ((source.rot || 0) * Math.PI) / 180;
+        const centre = { x: (source.x + source.w / 2) * canvasSize.w, y: (source.y + source.h / 2) * canvasSize.h };
+        const clips = [];
+        for (let i = 0; i < pieces.length; i += 1) {
+          const piece = pieces[i];
+          const url = await uploadBlob(await canvasToBlob(piece.canvas), `extracted-${i + 1}.png`);
+          const dx = ((piece.x + piece.w / 2) / cw - 0.5) * boxW;
+          const dy = ((piece.y + piece.h / 2) / ch - 0.5) * boxH;
+          const cx = centre.x + dx * Math.cos(angle) - dy * Math.sin(angle);
+          const cy = centre.y + dx * Math.sin(angle) + dy * Math.cos(angle);
+          const w = (piece.w / cw) * source.w;
+          const h = (piece.h / ch) * source.h;
+          clips.push(
+            makeClip("image", {
+              src: url,
+              thumb: url,
+              label: `Extracted ${i + 1}`,
+              x: cx / canvasSize.w - w / 2,
+              y: cy / canvasSize.h - h / 2,
+              w,
+              h,
+              rot: source.rot || 0,
+              opacity: source.opacity ?? 1,
+              adjust: source.adjust,
+              fit: "contain",
+              kenburns: false,
+              start: source.start,
+              dur: source.dur,
+            })
+          );
+        }
+        commit((p) =>
+          clips.reduce((acc, clip) => {
+            const result = isImageProject(acc)
+              ? addLayer(acc, clip)
+              : addClip(acc, clip, { kind: "overlay", at: clip.start });
+            return result.project || result;
+          }, p)
+        );
+        setSelectedId(clips[0].id);
+        toast.success(`${clips.length} ${clips.length === 1 ? "object" : "objects"} extracted — drag them anywhere`);
+      } catch (error) {
+        toast.error(error?.message || "We couldn't extract that picture.");
+      } finally {
+        setMagic(null);
+      }
+    },
+    [commit, uploadBlob]
   );
 
   const addText = useCallback(
@@ -660,6 +778,8 @@ export default function Editor({ row, initialProject }) {
   const actions = {
     addMedia,
     importFile,
+    removeBg,
+    extractObjects,
     addText,
     addCaption,
     addShape,
@@ -703,6 +823,11 @@ export default function Editor({ row, initialProject }) {
             onExport={runExport}
             busy={busy}
             still={still}
+            aiOpen={aiOpen}
+            onAi={() => {
+              setPanels(true);
+              setAiOpen((value) => !value);
+            }}
           />
 
           <div className="flex min-h-0 flex-1 gap-2">
@@ -725,7 +850,7 @@ export default function Editor({ row, initialProject }) {
                 selected={selected}
                 onSelect={select}
                 onEditText={() => {
-                  setRightTab("edit");
+                  setAiOpen(false);
                   setTimeout(() => textRef.current?.focus(), 80);
                 }}
                 onMark={mark}
@@ -751,7 +876,7 @@ export default function Editor({ row, initialProject }) {
             </div>
             {panels && (
               <div className="w-[232px] shrink-0 lg:w-[270px] xl:w-[290px]">
-                <RightPanel tab={rightTab} onTab={setRightTab} project={project} brand={brand} selected={selected} actions={actions} textRef={textRef} />
+                <RightPanel aiOpen={aiOpen} onCloseAi={() => setAiOpen(false)} magic={magic} selectedId={selectedId} tab={rightTab} onTab={setRightTab} project={project} brand={brand} selected={selected} actions={actions} textRef={textRef} />
               </div>
             )}
           </div>

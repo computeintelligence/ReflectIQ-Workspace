@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronDown, Cloud, CloudOff, Film, ImageIcon, Loader2, PanelsTopLeft, Pencil, Share2, Upload } from "lucide-react";
+import { ArrowLeft, ChevronDown, Cloud, CloudOff, Film, ImageIcon, Loader2, PanelsTopLeft, Pencil, Share2, Sparkles, Upload } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import { IconButton } from "@/components/designstudio/ui";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -18,7 +18,7 @@ function ago(date, now) {
   return `${Math.round(hours / 24)} days ago`;
 }
 
-export default function TopBar({ name, onName, save, panels, onPanels, onShare, onExport, busy, still = false }) {
+export default function TopBar({ name, onName, save, panels, onPanels, onShare, onExport, busy, still = false, aiOpen = false, onAi }) {
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -69,6 +69,18 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
         <IconButton label={panels ? "Hide the side panels" : "Show the side panels"} active={!panels} onClick={onPanels}>
           <PanelsTopLeft className="h-4 w-4" />
         </IconButton>
+
+        <button
+          type="button"
+          onClick={onAi}
+          aria-pressed={aiOpen}
+          className={cn(
+            "flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-[12.5px] font-semibold transition-colors",
+            aiOpen ? "border-[#6d4aff] bg-[#6d4aff] text-white" : "border-[#d9d0ff] bg-[#f4f1ff] text-[#5a3de0] hover:bg-[#ebe6ff]"
+          )}
+        >
+          <Sparkles className="h-3.5 w-3.5" /> ReflectIQ
+        </button>
 
         <button
           type="button"
