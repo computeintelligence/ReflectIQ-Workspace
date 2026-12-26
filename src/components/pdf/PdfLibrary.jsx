@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { FilePlus2, FileUp, Loader2 } from "lucide-react";
+import { FilePlus2, FileUp, Loader2, PenLine } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import ErrorState from "@/components/ErrorState";
@@ -10,7 +10,9 @@ import Section from "@/components/files/Section";
 import useFileList from "@/components/files/useFileList";
 import LoadingState from "@/components/LoadingState";
 import PageHero, { HERO_BUTTON } from "@/components/PageHero";
+import SignatureDialog from "@/components/pdf/SignatureDialog";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/AuthContext";
 import { formatBytes } from "@/lib/office";
 import { addPdf } from "@/lib/pdf/files";
 import { cn } from "@/lib/utils";
@@ -26,6 +28,8 @@ export default function PdfLibrary() {
   const [over, setOver] = useState(false);
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
+  const [signatures, setSignatures] = useState(false);
+  const { user } = useAuth();
 
   useEffect(() => {
     let alive = true;
@@ -86,6 +90,7 @@ export default function PdfLibrary() {
     <div className="space-y-9">
       <PageHero lead="Edit, fill and" title="sign PDFs" subtitle="Change the words and pictures in any PDF, fill its fields, sign it, and rearrange its pages.">
         <Button onClick={blank} disabled={Boolean(busy)} className={HERO_BUTTON}><FilePlus2 className="h-4 w-4" aria-hidden="true" />New blank PDF</Button>
+        <Button variant="outline" onClick={() => setSignatures(true)} className="h-11 rounded-full px-5 text-[13.5px] font-medium"><PenLine className="h-4 w-4" aria-hidden="true" />My signatures</Button>
       </PageHero>
 
       <label
@@ -114,6 +119,7 @@ export default function PdfLibrary() {
           )}
         </Section>
       )}
+      <SignatureDialog manage open={signatures} onOpenChange={setSignatures} userId={user?.id} name={user?.full_name} />
     </div>
   );
 }

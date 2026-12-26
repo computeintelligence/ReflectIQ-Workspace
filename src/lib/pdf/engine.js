@@ -832,6 +832,32 @@ export class PdfFile {
     });
   }
 
+  // Page numbers, headers, footers and watermarks: the same words on every page,
+  // placed by where they should sit. `{page}` and `{pages}` are filled in.
+  stampPages({ text, place = "bottom-center", size = 11, color = "#111827", opacity = 1, diagonal = false, bold = false, family = "sans", skipFirst = false }) {
+    return this.change(async () => {
+      const [down, across] = place.split("-");
+      const margin = 28;
+      const total = this.count;
+      let stamped = 0;
+      for (let index = skipFirst ? 1 : 0; index < total; index += 1) {
+        const { width, height, page: frame, view } = this.page(index);
+        const words = text.replaceAll("{page}", String(index + 1)).replaceAll("{pages}", String(total));
+        const angle = diagonal ? Math.atan2(height, width) : 0;
+        const [c, s] = [Math.cos(angle), Math.sin(angle)];
+        const object = await this.#newText(index, words, { family, bold, size, color, matrix: multiply([c, -s, -s, -c, 0, 0], frame) });
+        this.#paint(object, color, opacity);
+        const box = this.#bounds(object, view);
+        const x = across === "left" ? margin : across === "right" ? width - margin - box.w : (width - box.w) / 2;
+        const y = down === "top" ? margin : down === "bottom" ? height - margin - box.h : (height - box.h) / 2;
+        this.#shift(index, [object], [1, 0, 0, 1, x - box.x, y - box.y]);
+        this.#commit(index);
+        stamped += 1;
+      }
+      return stamped;
+    });
+  }
+
   addShape(index, shape) {
     return this.change(() => {
       const object = this.#shape(index, shape);
@@ -840,7 +866,7 @@ export class PdfFile {
     });
   }
 
-  #shape(index, { type, box, points, fill, stroke, width = 2, opacity = 1, multiply: mix }) {
+  #shape(index, { type, box, points, fill, stroke, width = 2, opacity = 1, multiply: mix, dash }) {
     const { lib } = this;
     const { page, pointer } = this.page(index);
     const spot = (x, y) => at(page, x, y);
@@ -874,6 +900,13 @@ export class PdfFile {
       lib.FPDFPageObj_SetStrokeWidth(path, width);
       lib.FPDFPageObj_SetLineCap(path, 1);
       lib.FPDFPageObj_SetLineJoin(path, 1);
+      if (dash) {
+        this.#room(8, (out) => {
+          this.heap.setValue(out, width * 3, "float");
+          this.heap.setValue(out + 4, width * 2.5, "float");
+          lib.FPDFPageObj_SetDashArray(path, out, 2, 0);
+        });
+      }
     }
     lib.FPDFPath_SetDrawMode(path, fill ? 1 : 0, Boolean(stroke));
     if (mix) lib.FPDFPageObj_SetBlendMode(path, "Multiply");

@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import FieldLayer from "@/components/pdf/FieldLayer";
-import { DRAG_TOOLS } from "@/components/pdf/tools";
+import { DRAG_TOOLS, OUTLINES } from "@/components/pdf/tools";
 import { FONTS } from "@/lib/pdf/engine";
+import { strokes } from "@/lib/pdf/shapes";
 import { cn } from "@/lib/utils";
 
 const CORNERS = [["nw", 0, 0], ["ne", 1, 0], ["sw", 0, 1], ["se", 1, 1]];
@@ -164,7 +165,7 @@ function PageView({ doc, index, size, zoom, stamp, tool, look, selected, draft, 
     else if (Math.hypot(end[0] - start[0], end[1] - start[1]) > 3) onDrag(index, kind, { start, end, box: between(start, end) });
   };
 
-  const area = gesture && !["move", "resize", "pen", "line", "arrow"].includes(gesture.kind) ? between(gesture.start, gesture.end) : null;
+  const area = gesture && !["move", "resize", "pen", ...OUTLINES].includes(gesture.kind) ? between(gesture.start, gesture.end) : null;
 
   return (
     <div
@@ -221,9 +222,11 @@ function PageView({ doc, index, size, zoom, stamp, tool, look, selected, draft, 
           }}
         />
       )}
-      {gesture && ["pen", "line", "arrow"].includes(gesture.kind) && (
+      {gesture && ["pen", ...OUTLINES].includes(gesture.kind) && (
         <svg className="pointer-events-none absolute inset-0 z-20 h-full w-full" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
-          <polyline points={(gesture.kind === "pen" ? gesture.points : [gesture.start, gesture.end]).map((point) => point.join(",")).join(" ")} fill="none" stroke={look.color} strokeWidth={look.width} strokeLinecap="round" strokeLinejoin="round" />
+          {(gesture.kind === "pen" ? [gesture.points] : strokes(gesture.kind, { start: gesture.start, end: gesture.end, box: between(gesture.start, gesture.end) }, look.width)).map((line, step) => (
+            <polyline key={step} points={line.map((point) => point.join(",")).join(" ")} fill="none" stroke={look.color} strokeWidth={look.width} strokeDasharray={look.dash ? `${look.width * 3} ${look.width * 2.5}` : undefined} opacity={look.opacity} strokeLinecap="round" strokeLinejoin="round" />
+          ))}
         </svg>
       )}
 

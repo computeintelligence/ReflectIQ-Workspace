@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import ElementMenu from "@/components/designstudio/ElementMenu";
+import { AssetActions, hasVideo, reorderLane, stretchStill } from "@/components/designstudio/media-helpers";
 import { backend } from "@/api/backend";
 import ImageLeftPanel from "@/components/designstudio/ImagePanels";
 import LeftPanel from "@/components/designstudio/LeftPanel";
@@ -89,7 +91,16 @@ export default function Editor({ row, initialProject }) {
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
-  const still = isImageProject(initialProject);
+  const still = isImageProject(project);
+  // The bottom editor is for video work: timeline designs start with it open,
+  // other designs open it from "Edit as video".
+  const [videoOpen, setVideoOpen] = useState(!still);
+  const [menu, setMenu] = useState(null);
+  const [copied, setCopied] = useState(null);
+  const replaceRef = useRef(null);
+  const replaceId = useRef(null);
+  const motion = !still || hasVideo(project);
+  const showTimeline = videoOpen && motion;
   const [leftTab, setLeftTab] = useState(still ? "templates" : "media");
   const [rightTab, setRightTab] = useState("assistant");
   const [aiOpen, setAiOpen] = useState(false);
@@ -199,8 +210,13 @@ export default function Editor({ row, initialProject }) {
   // Applies a pure project change and returns the id it created, if any.
   const place = useCallback(
     (build) => {
-      const result = build(projectRef.current);
-      commit(result.project || result);
+      const before = projectRef.current;
+      const result = build(before);
+      const next = result.project || result;
+      const applied = isImageProject(before) ? stretchStill(before, next) : next;
+      // Kept current so a follow-up step (e.g. "Edit as video") sees the new clip.
+      projectRef.current = applied;
+      commit(applied);
       return result.id;
     },
     [commit]
@@ -217,11 +233,29 @@ export default function Editor({ row, initialProject }) {
   const addMedia = useCallback(
     async (item) => {
       if (isImageProject(projectRef.current)) {
-        if (item.type !== "image") {
-          toast("Still designs take pictures — use a photo here.");
-          return;
+        if (item.type === "audio") {
+          if (!hasVideo(projectRef.current)) {
+            toast("Add a video first — music plays along with it.");
+            return undefined;
+          }
+          const length = (await probeDuration(item.src, "audio")) || 30;
+          const dur = Math.min(length, projectDuration(projectRef.current));
+          const sound = makeClip("audio", { src: item.src, label: item.label, dur, srcDur: length, volume: 0.7 });
+          const soundId = place((p) => addClip(p, sound, { kind: "audio", at: 0 }));
+          toast.success("Music added");
+          return soundId;
         }
+        const isVideo = item.type === "video";
+        const length = isVideo ? (await probeDuration(item.src, "video")) || 6 : 0;
         const size = await new Promise((resolve) => {
+          if (isVideo) {
+            const video = document.createElement("video");
+            video.preload = "metadata";
+            video.onloadedmetadata = () => resolve({ w: video.videoWidth || 16, h: video.videoHeight || 9 });
+            video.onerror = () => resolve({ w: 16, h: 9 });
+            video.src = item.src;
+            return;
+          }
           const img = new Image();
           img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
           img.onerror = () => resolve({ w: 4, h: 3 });
@@ -235,20 +269,30 @@ export default function Editor({ row, initialProject }) {
           h = 0.8;
           w = (h * canvas.h * (size.w / size.h)) / canvas.w;
         }
-        const clip = makeClip("image", {
+        // A tall video on an empty page fills the page, so its frame stays on screen.
+        if (isVideo && h > 1) h = 1;
+        const clip = makeClip(isVideo ? "video" : "image", {
           src: item.src,
-          thumb: item.thumb || item.src,
+          thumb: isVideo ? item.thumb : item.thumb || item.src,
           label: item.label,
-          kenburns: false,
+          ...(isVideo ? { srcDur: length, volume: 1 } : { kenburns: false }),
           x: first ? 0 : (1 - w) / 2,
           y: first ? (1 - h) / 2 : (1 - h) / 2,
           w,
           h,
         });
-        const id = put(clip, "overlay");
+        // A video keeps its own length; everything else spans the design.
+        const id = isVideo
+          ? place((p) => {
+              const added = addLayer(p, clip);
+              const placed = findClip(added.project, added.id).clip;
+              placed.dur = Math.min(length, 30);
+              return added;
+            })
+          : put(clip, "overlay");
         setSelectedId(id);
         setAiOpen(false);
-        return;
+        return id;
       }
       if (item.type === "audio") {
         const length = (await probeDuration(item.src, "audio")) || 30;
@@ -257,19 +301,20 @@ export default function Editor({ row, initialProject }) {
           addClip(p, makeClip("audio", { src: item.src, label: item.label, dur, srcDur: length, volume: 0.7 }), { kind: "audio", at: timeRef.current })
         );
         toast.success("Music added");
-        return;
+        return undefined;
       }
       if (item.type === "video") {
         const length = (await probeDuration(item.src, "video")) || 6;
         const clip = makeClip("video", { src: item.src, thumb: item.thumb, label: item.label, dur: Math.min(length, 30), srcDur: length, volume: 1 });
         const id = place((p) => addClip(p, clip, { kind: "main", append: true }));
         seek(findClip(projectRef.current, id)?.clip.start ?? timeRef.current);
-        return;
+        setSelectedId(id);
+        return id;
       }
       const clip = makeClip("image", { src: item.src, thumb: item.thumb || item.src, label: item.label, dur: 4, kenburns: false });
-      place((p) => addClip(p, clip, { kind: "main", append: true }));
+      return place((p) => addClip(p, clip, { kind: "main", append: true }));
     },
-    [place, seek]
+    [place, put, seek]
   );
 
   const importFile = useCallback(
@@ -645,25 +690,35 @@ export default function Editor({ row, initialProject }) {
   const applyTemplate = useCallback(
     (template) => {
       const built = template.build();
+      const video = template.kind === "video";
+      // A video template is its own timeline, so it takes the place of every page.
+      if (video && projectRef.current.pages?.length > 1 && !window.confirm("This video template replaces all pages of your design. Continue?")) return;
       commit((p) => {
         const next = { ...built, name: p.name, uploads: p.uploads || [] };
-        if (p.pages) {
+        if (p.pages && !video) {
           next.pages = p.pages.map((page, i) => (i === (p.page || 0) ? { ...page, tracks: built.tracks, bg: built.bg } : page));
           next.page = p.page || 0;
         }
         return next;
       });
       setSelectedId(null);
+      if (video) {
+        setVideoOpen(true);
+        setLeftTab("media");
+        seek(0);
+      }
       toast.success(`${template.name} applied`, { description: "Click any text to rewrite it. Undo brings your last design back." });
     },
-    [commit]
+    [commit, seek]
   );
   const changePage = useCallback(
     (build) => {
+      setPlaying(false);
+      seek(0);
       commit(build);
       setSelectedId(null);
     },
-    [commit]
+    [commit, seek]
   );
   const changeSize = useCallback((id) => commit((p) => resizeCanvas(p, id)), [commit]);
   const customSize = useCallback((w, h) => commit((p) => setCanvasSize(p, w, h)), [commit]);
@@ -679,6 +734,127 @@ export default function Editor({ row, initialProject }) {
     },
     [commit, seek]
   );
+
+  // — More options (the menu on the canvas and on asset thumbnails).
+  const editAsVideo = (id) => {
+    const target = findClip(projectRef.current, id)?.clip;
+    if (!target) return;
+    setVideoOpen(true);
+    setSelectedId(id);
+    setAiOpen(false);
+    if (timeRef.current < target.start || timeRef.current >= target.start + target.dur) seek(target.start);
+  };
+  const closeVideo = () => {
+    setVideoOpen(false);
+    setPlaying(false);
+    if (still) seek(0);
+  };
+  const copyClip = (clip) => {
+    const { locked, ...rest } = clip;
+    setCopied(rest);
+  };
+  const paste = () => {
+    if (!copied) return;
+    const clip = { ...structuredClone(copied), id: uid(), x: Math.min(0.9, copied.x + 0.03), y: Math.min(0.9, copied.y + 0.03) };
+    delete clip.z;
+    const id = place((p) => {
+      if (!isImageProject(p)) return addClip(p, clip, { at: timeRef.current });
+      if (clip.type === "audio" || clip.type === "effect") return addClip(p, clip, { at: 0 });
+      const added = addLayer(p, clip);
+      if (clip.type === "video") findClip(added.project, added.id).clip.dur = clip.dur;
+      return added;
+    });
+    setSelectedId(id);
+  };
+  const reordered = (p, id, where) => (isImageProject(p) ? reorderLayer(p, id, where) : reorderLane(p, id, where));
+  const menuApi = {
+    still,
+    busy: Boolean(magic),
+    canPaste: Boolean(copied),
+    editAsVideo,
+    copy: copyClip,
+    paste,
+    duplicate: (id) => {
+      const next = place((p) => (isImageProject(p) ? duplicateLayer(p, id) : duplicateClip(p, id)));
+      if (next) setSelectedId(next);
+    },
+    remove: removeLayer,
+    reorder: (id, where) => commit((p) => reordered(p, id, where)),
+    canReorder: (id, where) => reordered(project, id, where) !== project,
+    toggleLock: (id) => toggleLayer(id, "locked"),
+    align: (clip, where) => {
+      const to = {
+        left: { x: 0 },
+        center: { x: (1 - clip.w) / 2 },
+        right: { x: 1 - clip.w },
+        top: { y: 0 },
+        middle: { y: (1 - clip.h) / 2 },
+        bottom: { y: 1 - clip.h },
+      }[where];
+      commit((p) => updateClip(p, clip.id, to));
+    },
+    flip: (clip, key) => commit((p) => updateClip(p, clip.id, { [key]: !clip[key] })),
+    fit: (clip) => commit((p) => updateClip(p, clip.id, { fit: clip.fit === "contain" ? "cover" : "contain" })),
+    asBackground: (id) =>
+      commit((p) => {
+        const filled = updateClip(p, id, { x: 0, y: 0, w: 1, h: 1, rot: 0, fit: "cover" });
+        return reordered(filled, id, "back");
+      }),
+    removeBg,
+    editText: (id) => {
+      setSelectedId(id);
+      setPanels(true);
+      setAiOpen(false);
+      setTimeout(() => textRef.current?.focus(), 120);
+    },
+    crop: (id) => {
+      setSelectedId(id);
+      setPanels(true);
+      setAiOpen(false);
+      setTimeout(() => document.querySelector("[data-crop-controls]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    },
+    replace: (clip) => {
+      replaceId.current = clip.id;
+      replaceRef.current.accept = `${clip.type}/*`;
+      replaceRef.current.click();
+    },
+  };
+
+  const replaceFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    const target = findClip(projectRef.current, replaceId.current)?.clip;
+    if (!file || !target) return;
+    if (!file.type.startsWith(target.type) || file.size > 200 * 1024 * 1024) {
+      toast.error(`Choose ${target.type === "image" ? "an image" : "a video"} under 200 MB.`);
+      return;
+    }
+    setUploading(true);
+    try {
+      const { file_url } = await backend.integrations.Core.UploadPublicFile({ file });
+      const changes = { src: file_url, label: file.name, crop: null, thumb: file_url };
+      if (target.type === "video") {
+        const length = (await probeDuration(file_url, "video")) || target.dur;
+        Object.assign(changes, { thumb: await videoPoster(file), srcDur: length, trim: 0, dur: Math.min(target.dur, length) });
+      }
+      commit((p) => updateClip(p, target.id, changes));
+      toast.success("Replaced");
+    } catch (error) {
+      toast.error(error?.message || "We couldn't upload that file.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const assetActions = {
+    add: addMedia,
+    editAsVideo: async (item) => {
+      const id = await addMedia(item);
+      if (id) editAsVideo(id);
+    },
+    canRemove: (item) => (project.uploads || []).some((upload) => upload.id === item.id),
+    remove: (item) => commit((p) => ({ ...p, uploads: (p.uploads || []).filter((upload) => upload.id !== item.id) })),
+  };
 
   // — Voiceover.
   const toggleRecord = useCallback(async () => {
@@ -793,10 +969,14 @@ export default function Editor({ row, initialProject }) {
   }, [pool]);
 
   // — Keyboard.
+  const clipboardRef = useRef(null);
+  clipboardRef.current = { copy: () => selected && copyClip(selected), paste };
+
   useEffect(() => {
     const onKey = (event) => {
       const tag = event.target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable) return;
+      if (event.target?.closest?.('[role="menu"]')) return;
       const meta = event.metaKey || event.ctrlKey;
       if (meta && event.key.toLowerCase() === "z") {
         event.preventDefault();
@@ -814,10 +994,14 @@ export default function Editor({ row, initialProject }) {
           const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
           commit((p) => updateClip(p, found.clip.id, { x: found.clip.x + dx, y: found.clip.y + dy }));
         }
-      } else if (meta && event.key.toLowerCase() === "d" && isImageProject(projectRef.current)) {
+      } else if (meta && event.key.toLowerCase() === "c" && selectedRef.current) {
+        clipboardRef.current.copy();
+      } else if (meta && event.key.toLowerCase() === "v") {
+        clipboardRef.current.paste();
+      } else if (meta && event.key.toLowerCase() === "d") {
         event.preventDefault();
         duplicate();
-      } else if (isImageProject(projectRef.current) && (event.key === "s" || event.key === " ")) {
+      } else if (isImageProject(projectRef.current) && !hasVideo(projectRef.current) && (event.key === "s" || event.key === " ")) {
         // Nothing to play or split in a still.
       } else if (event.key === " ") {
         event.preventDefault();
@@ -883,7 +1067,9 @@ export default function Editor({ row, initialProject }) {
   };
 
   return (
-    <>
+    <AssetActions.Provider value={assetActions}>
+      <input ref={replaceRef} type="file" className="hidden" onChange={replaceFile} />
+      <ElementMenu menu={menu} onClose={() => setMenu(null)} api={menuApi} />
       <div className="flex h-screen items-center justify-center bg-[#f1f1f3] p-8 text-center text-[14px] text-[#6f6f78] md:hidden">
         The design studio needs a wider screen. Open it on a laptop or tablet in landscape.
       </div>
@@ -900,6 +1086,7 @@ export default function Editor({ row, initialProject }) {
             onExport={runExport}
             busy={busy}
             still={still}
+            motion={motion}
             aiOpen={aiOpen}
             onAi={() => {
               setPanels(true);
@@ -935,6 +1122,9 @@ export default function Editor({ row, initialProject }) {
                 onPlay={() => setPlaying((value) => !value)}
                 onFitToggle={toggleFit}
                 still={still}
+                motion={motion}
+                onMenu={setMenu}
+                onEditVideo={showTimeline ? null : editAsVideo}
                 pageControls={
                   still ? (
                     <PageControls
@@ -969,10 +1159,11 @@ export default function Editor({ row, initialProject }) {
             )}
           </div>
 
-          {!still && (
+          {showTimeline && (
           <div className="shrink-0" style={{ height: "clamp(260px, 42vh, 370px)" }}>
             <Timeline
               project={project}
+              onClose={closeVideo}
               time={time}
               selectedId={selectedId}
               tool={tool}
@@ -995,6 +1186,10 @@ export default function Editor({ row, initialProject }) {
               onRecord={toggleRecord}
               onTrack={(trackId, changes) => commit((p) => updateTrack(p, trackId, changes))}
               onDropItem={(item, at, track) => {
+                if (isImageProject(projectRef.current)) {
+                  addMedia(item);
+                  return;
+                }
                 if (item.type === "audio") {
                   const clip = makeClip("audio", { src: item.src, label: item.label, dur: 30, volume: 0.7 });
                   place((p) => addClip(p, clip, { kind: "audio", at }));
@@ -1008,6 +1203,6 @@ export default function Editor({ row, initialProject }) {
           )}
         </div>
       </div>
-    </>
+    </AssetActions.Provider>
   );
 }

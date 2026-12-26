@@ -19,7 +19,7 @@ function ago(date, now) {
   return `${Math.round(hours / 24)} days ago`;
 }
 
-export default function TopBar({ name, onName, save, panels, onPanels, onShare, onExport, busy, still = false, aiOpen = false, onAi }) {
+export default function TopBar({ name, onName, save, panels, onPanels, onShare, onExport, busy, still = false, motion = false, aiOpen = false, onAi }) {
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -105,6 +105,11 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
           <DropdownMenuContent align="end" className="w-56">
             {still ? (
               <>
+                {motion && (
+                  <DropdownMenuItem onClick={() => onExport("video")}>
+                    <Film className="mr-2 h-4 w-4" /> Video (with footage)
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => onExport("png")}>
                   <ImageIcon className="mr-2 h-4 w-4" /> PNG · full size
                 </DropdownMenuItem>

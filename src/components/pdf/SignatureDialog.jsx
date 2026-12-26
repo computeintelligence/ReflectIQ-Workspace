@@ -3,7 +3,7 @@ import { Eraser, PenLine, Trash2, Type, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { readSignatures, trimInk, writeSignatures } from "@/lib/pdf/signatures";
+import { deleteSignature, kindOf, readSignatures, saveSignature, syncSignatures, trimInk } from "@/lib/pdf/signatures";
 import { cn } from "@/lib/utils";
 
 const SCRIPTS = ["Dancing Script", "Great Vibes", "Caveat", "Homemade Apple"];
@@ -20,8 +20,10 @@ function loadScripts() {
 }
 
 // Make a signature once by drawing, typing or uploading it, then place it on any
-// PDF. Saved ones stay in this browser.
-export default function SignatureDialog({ open, onOpenChange, userId, name, onUse }) {
+// PDF. Saved ones go to the account. `manage` is the library's "My signatures":
+// add and delete ahead of time, with no page to place them on.
+export default function SignatureDialog({ open, onOpenChange, userId, name, onUse, manage = false }) {
+  const [kind, setKind] = useState("signature");
   const [saved, setSaved] = useState([]);
   const [making, setMaking] = useState(false);
   const [tab, setTab] = useState("draw");
@@ -36,13 +38,29 @@ export default function SignatureDialog({ open, onOpenChange, userId, name, onUs
   useEffect(() => {
     if (!open) return;
     loadScripts();
+    let alive = true;
     const list = readSignatures(userId);
     setSaved(list);
     setMaking(!list.length);
-    setTyped((now) => now || name || "");
+    setKind("signature");
     setUploaded(null);
     setInked(false);
-  }, [open, userId, name]);
+    syncSignatures(userId)
+      .then((synced) => {
+        if (!alive) return;
+        setSaved(synced);
+        if (synced.length && !list.length) setMaking(false);
+      })
+      .catch((problem) => alive && toast.error(`We couldn't sync your signatures with your account. ${problem.message || ""}`));
+    return () => {
+      alive = false;
+    };
+  }, [open, userId]);
+
+  const initials = (name || "").split(/\s+/).filter(Boolean).map((part) => part[0].toUpperCase()).join("").slice(0, 4);
+  useEffect(() => {
+    if (open) setTyped(kind === "initials" ? initials : name || "");
+  }, [open, kind, name, initials]);
 
   const point = (event) => {
     const box = pad.current.getBoundingClientRect();
@@ -119,30 +137,44 @@ export default function SignatureDialog({ open, onOpenChange, userId, name, onUs
 
   const use = async () => {
     const made = await make();
-    if (!made) return toast.error("Add your signature first.");
-    writeSignatures(userId, [{ id: Date.now(), ...made }, ...saved]);
-    onUse(made);
+    if (!made) return toast.error(kind === "initials" ? "Add your initials first." : "Add your signature first.");
+    const item = { id: Date.now(), kind, ...made };
+    setSaved((now) => [item, ...now]);
+    saveSignature(userId, item)
+      .then(() => manage && toast.success("Saved to your account"))
+      .catch((problem) => toast.error(`Saved in this browser only: we couldn't save it to your account. ${problem.message || ""}`));
+    if (manage) {
+      clear();
+      setUploaded(null);
+      setMaking(false);
+    } else onUse(made);
     return undefined;
   };
-  const forget = (id) => {
-    const next = saved.filter((item) => item.id !== id);
-    setSaved(next);
-    writeSignatures(userId, next);
-    if (!next.length) setMaking(true);
+  const forget = async (item) => {
+    try {
+      await deleteSignature(userId, item);
+      const next = readSignatures(userId);
+      setSaved(next);
+      if (!next.length) setMaking(true);
+    } catch (problem) {
+      toast.error(`We couldn't delete that. ${problem.message || ""}`);
+    }
   };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl rounded-2xl">
-        <DialogTitle className="text-lg font-bold">{making ? "Add your signature" : "Choose a signature"}</DialogTitle>
-        <DialogDescription>{making ? "Use it on this PDF and the next ones." : "Pick one, then click where it goes on the page."}</DialogDescription>
+      <DialogContent className="max-h-[92svh] max-w-xl overflow-y-auto rounded-2xl">
+        <DialogTitle className="text-lg font-bold">{making ? `Add your ${kind}` : manage ? "My signatures" : "Choose a signature"}</DialogTitle>
+        <DialogDescription>{manage ? "Saved to your account, ready to place on any PDF." : making ? "Use it on this PDF and the next ones." : "Pick one, then click where it goes on the page."}</DialogDescription>
 
         {!making && (
           <div className="grid gap-3 sm:grid-cols-2">
             {saved.map((item) => (
               <div key={item.id} className="group relative">
-                <button type="button" onClick={() => onUse(item)} aria-label="Use this signature" className="grid h-28 w-full place-items-center rounded-xl border border-line bg-white p-4 hover:border-brand-violet"><img src={item.image} alt="" className="max-h-20 max-w-full object-contain" /></button>
-                <button type="button" onClick={() => forget(item.id)} aria-label="Delete this signature" className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-red-600"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                {manage
+                  ? <div className="grid h-28 w-full place-items-center rounded-xl border border-line bg-white p-4"><img src={item.image} alt={`Saved ${kindOf(item)}`} className="max-h-20 max-w-full object-contain" /></div>
+                  : <button type="button" onClick={() => onUse(item)} aria-label={`Use this ${kindOf(item)}`} className="grid h-28 w-full place-items-center rounded-xl border border-line bg-white p-4 hover:border-brand-violet"><img src={item.image} alt="" className="max-h-20 max-w-full object-contain" /></button>}
+                {kindOf(item) === "initials" && <span className="pointer-events-none absolute left-2 top-2 text-[11px] font-semibold text-slate-500">Initials</span>}
+                <button type="button" onClick={() => forget(item)} aria-label={`Delete this ${kindOf(item)}`} className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-red-600"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
               </div>
             ))}
             <button type="button" onClick={() => setMaking(true)} className="grid h-28 place-items-center rounded-xl border border-dashed border-line text-[13.5px] font-semibold text-brand-violet hover:border-brand-violet">Make a new one</button>
@@ -151,6 +183,11 @@ export default function SignatureDialog({ open, onOpenChange, userId, name, onUs
 
         {making && (
           <>
+            <div role="group" aria-label="What to add" className="flex gap-2">
+              {[["signature", "Signature"], ["initials", "Initials"]].map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={kind === id} onClick={() => { setKind(id); setUploaded(null); clear(); }} className="h-9 rounded-full border border-line px-4 text-[13px] font-semibold text-ink-muted aria-pressed:border-brand-violet aria-pressed:text-brand-violet">{label}</button>
+              ))}
+            </div>
             <div role="tablist" className="grid grid-cols-3 gap-1 rounded-xl bg-canvas p-1">
               {[["draw", "Draw", PenLine], ["type", "Type", Type], ["upload", "Upload", Upload]].map(([id, label, Icon]) => (
                 <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("inline-flex h-10 items-center justify-center gap-1.5 rounded-lg text-[13.5px] font-semibold", tab === id ? "bg-surface text-ink shadow-soft" : "text-ink-muted")}><Icon className="h-4 w-4" aria-hidden="true" />{label}</button>
@@ -184,10 +221,10 @@ export default function SignatureDialog({ open, onOpenChange, userId, name, onUs
               {tab !== "upload" && INK.map((color) => <button key={color} type="button" onClick={() => { setInk(color); if (tab === "draw") clear(); }} aria-label="Ink colour" aria-pressed={ink === color} className="h-8 w-8 rounded-full ring-offset-2 ring-offset-surface aria-pressed:ring-2 aria-pressed:ring-brand-violet" style={{ backgroundColor: color }} />)}
               <div className="ml-auto flex gap-2">
                 {saved.length > 0 && <Button variant="ghost" onClick={() => setMaking(false)} className="h-11 rounded-xl">Back</Button>}
-                <Button onClick={use} className="btn-brand h-11 rounded-full px-5">Use signature</Button>
+                <Button onClick={use} className="btn-brand h-11 rounded-full px-5">{manage ? `Save ${kind}` : `Use ${kind}`}</Button>
               </div>
             </div>
-            <p className="text-[12px] text-ink-muted">Saved in this browser only, so you can use it again.</p>
+            <p className="text-[12px] text-ink-muted">Saved privately to your account, so you can use it again on any device.</p>
           </>
         )}
       </DialogContent>

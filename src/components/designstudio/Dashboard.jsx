@@ -253,7 +253,7 @@ export default function Dashboard({ tab }) {
   const needle = query.trim().toLowerCase();
   const shownTemplates = templates.filter(
     ({ template }) =>
-      (category === "All" || template.category === category) &&
+      (category === "All" || template.category === category || (category === "Video" && template.kind === "video")) &&
       (kind === "all" || template.kind === kind) &&
       (!needle || `${template.name} ${template.desc} ${template.category}`.toLowerCase().includes(needle))
   );
