@@ -122,10 +122,10 @@ export function MfaPage() {
         <MfaHeader title="Set up your authenticator" description="Scan the code in your authenticator app, then enter the six digits it shows." />
         <AuthError>{error}</AuthError>
         {enrollment.qr ? (
-          <img src={enrollment.qr} alt="Authenticator setup QR code" className="mx-auto mb-4 h-44 w-44 rounded-xl bg-white p-2" />
+          <img src={enrollment.qr} alt="Authenticator setup QR code" className="mx-auto mb-4 h-44 w-44 rounded-2xl bg-white p-2" />
         ) : null}
         {enrollment.secret ? (
-          <p className="mb-4 break-all rounded-lg bg-muted p-3 text-center text-xs text-muted-foreground">
+          <p className="mb-4 break-all rounded-2xl bg-muted p-3 text-center text-xs text-muted-foreground">
             Or type this key: <span className="font-mono text-foreground">{enrollment.secret}</span>
           </p>
         ) : null}
@@ -149,8 +149,8 @@ export function MfaPage() {
       <AuthError>{error}</AuthError>
       {factors.length ? (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-xl border border-border p-4">
-            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+          <div className="flex items-center gap-3 rounded-2xl border border-border p-4">
+            <ShieldCheck className="h-5 w-5 text-primary" strokeWidth={1.6} aria-hidden="true" />
             <div className="flex-1">
               <p className="text-sm font-medium text-foreground">Authenticator app</p>
               <p className="text-xs text-muted-foreground">Turned on</p>

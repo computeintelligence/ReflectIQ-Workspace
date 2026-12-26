@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import MailApp from "@/components/mail/MailApp";
 
-export const Route = createFileRoute("/_studio/email")({
+export const Route = createFileRoute("/_authed/email")({
   ssr: false,
   head: () => ({ meta: [{ title: "Mail — ReflectIQ Workspace" }] }),
   validateSearch: (search) => ({

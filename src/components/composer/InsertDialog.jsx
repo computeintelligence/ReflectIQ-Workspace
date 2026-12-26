@@ -133,7 +133,7 @@ export default function InsertDialog({ mode, onClose, onInsert }) {
           <Button
             type="submit"
             disabled={!url.trim() || busy}
-            className="btn-brand h-11 w-full rounded-xl px-4 text-sm font-semibold"
+            className="btn-brand h-11 w-full rounded-full px-4 text-sm font-semibold"
           >
             Insert
           </Button>

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import CalendarApp from "@/components/calendar/CalendarApp";
 
-export const Route = createFileRoute("/_studio/calendar")({
+export const Route = createFileRoute("/_authed/calendar")({
   ssr: false,
   head: () => ({ meta: [{ title: "Calendar — ReflectIQ Workspace" }] }),
   validateSearch: (search) => ({

@@ -37,7 +37,7 @@ export default function ReflectIQPanel() {
           </Link>
         </header>
 
-        <ReflectIQChat variant="panel" />
+        <ReflectIQChat />
       </SheetContent>
     </Sheet>
   );

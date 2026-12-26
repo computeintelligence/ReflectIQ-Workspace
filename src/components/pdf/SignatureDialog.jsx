@@ -184,7 +184,7 @@ export default function SignatureDialog({ open, onOpenChange, userId, name, onUs
               {tab !== "upload" && INK.map((color) => <button key={color} type="button" onClick={() => { setInk(color); if (tab === "draw") clear(); }} aria-label="Ink colour" aria-pressed={ink === color} className="h-8 w-8 rounded-full ring-offset-2 ring-offset-surface aria-pressed:ring-2 aria-pressed:ring-brand-violet" style={{ backgroundColor: color }} />)}
               <div className="ml-auto flex gap-2">
                 {saved.length > 0 && <Button variant="ghost" onClick={() => setMaking(false)} className="h-11 rounded-xl">Back</Button>}
-                <Button onClick={use} className="btn-brand h-11 rounded-xl px-5">Use signature</Button>
+                <Button onClick={use} className="btn-brand h-11 rounded-full px-5">Use signature</Button>
               </div>
             </div>
             <p className="text-[12px] text-ink-muted">Saved in this browser only, so you can use it again.</p>

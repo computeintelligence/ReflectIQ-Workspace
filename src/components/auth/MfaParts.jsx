@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { AuthWindow } from "@/components/auth/AuthLayout";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 
@@ -33,19 +34,17 @@ export function useAppInfo() {
 // instead of nesting a card inside a card.
 export function MfaScreen({ children }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
-      <div className="w-full max-w-md bg-card rounded-2xl shadow-sm border border-border p-8">{children}</div>
-    </div>
+    <AuthWindow>{children}</AuthWindow>
   );
 }
 
 export function MfaHeader({ title, description }) {
   return (
     <div className="flex flex-col items-center text-center mb-6">
-      <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary mb-4">
-        <ShieldCheck className="w-7 h-7 text-primary-foreground" aria-hidden="true" />
+      <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-surface text-ink shadow-soft ring-1 ring-line/60 mb-4">
+        <ShieldCheck className="w-6 h-6" strokeWidth={1.6} aria-hidden="true" />
       </div>
-      <h1 className="text-2xl font-bold tracking-tight text-foreground min-h-[2rem]">{title}</h1>
+      <h1 className="font-display text-[28px] font-medium leading-[1.08] tracking-[-0.02em] text-ink min-h-[2rem]">{title}</h1>
       {description && <p className="text-muted-foreground mt-2">{description}</p>}
     </div>
   );
@@ -81,7 +80,7 @@ export function ResendLine({ cooldown, disabled, onResend, error }) {
         {cooldown > 0 ? (
           <span>Resend in {formatWait(cooldown)}</span>
         ) : (
-          <button type="button" disabled={disabled} onClick={onResend} className="font-semibold text-foreground hover:underline disabled:opacity-50">
+          <button type="button" disabled={disabled} onClick={onResend} className="font-medium text-foreground hover:underline disabled:opacity-50">
             Resend
           </button>
         )}
@@ -94,7 +93,7 @@ export function ResendLine({ cooldown, disabled, onResend, error }) {
 export function MfaNotice({ error }) {
   if (!error) return null;
   return (
-    <div role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+    <div role="alert" className="mb-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
       {error}
     </div>
   );

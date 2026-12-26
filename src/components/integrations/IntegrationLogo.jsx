@@ -7,7 +7,7 @@ export default function IntegrationLogo({ app, className, imageClassName }) {
   return (
     <span
       className={cn(
-        "grid shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-canvas/60",
+        "grid shrink-0 place-items-center overflow-hidden rounded-2xl border border-line/70 bg-canvas/60",
         className
       )}
     >
@@ -20,7 +20,7 @@ export default function IntegrationLogo({ app, className, imageClassName }) {
           referrerPolicy="no-referrer"
         />
       ) : (
-        <Plug className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+        <Plug className="h-4 w-4 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
       )}
     </span>
   );

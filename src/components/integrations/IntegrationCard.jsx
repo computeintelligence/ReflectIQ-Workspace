@@ -14,7 +14,7 @@ export default function IntegrationCard({ app, connection, className }) {
       to="/integrations/$toolkit"
       params={{ toolkit: app.slug }}
       className={cn(
-        "group flex flex-col rounded-2xl border border-line bg-surface p-3.5 transition hover:border-brand-violet/30 hover:shadow-soft",
+        "group flex flex-col card-premium p-3.5",
         className
       )}
     >
@@ -22,9 +22,10 @@ export default function IntegrationCard({ app, connection, className }) {
         <IntegrationLogo app={app} className="h-9 w-9" />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <span className="truncate text-sm font-semibold text-ink">{app.name}</span>
+            <span className="truncate text-sm font-medium text-ink">{app.name}</span>
             <ChevronRight
               className="ml-auto h-3.5 w-3.5 shrink-0 text-ink-muted/60 transition group-hover:translate-x-0.5 group-hover:text-ink-muted"
+              strokeWidth={1.6}
               aria-hidden="true"
             />
           </span>
@@ -38,12 +39,12 @@ export default function IntegrationCard({ app, connection, className }) {
 
       <span className="mt-3 flex items-center gap-1.5">
         {connected ? (
-          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-700">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             Connected
           </span>
         ) : pending ? (
-          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/10 px-2 py-1 text-[11px] font-semibold text-amber-700">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             Waiting for authorization
           </span>

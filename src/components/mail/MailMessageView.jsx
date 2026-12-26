@@ -33,14 +33,14 @@ export default function MailMessageView({ message, loading, error, onReply, send
   }
 
   if (error) {
-    return <p className="m-5 rounded-xl border border-line bg-canvas/70 p-3 text-[12.5px] text-ink-muted">{error}</p>;
+    return <p className="m-5 rounded-2xl bg-canvas/70 ring-1 ring-line/60 p-3 text-[12.5px] text-ink-muted">{error}</p>;
   }
 
   if (!message) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-        <Inbox className="h-8 w-8 text-ink-muted/50" aria-hidden="true" />
-        <p className="mt-3 text-[13.5px] font-semibold text-ink">Pick a message</p>
+        <Inbox className="h-8 w-8 text-ink-muted/50" strokeWidth={1.6} aria-hidden="true" />
+        <p className="mt-3 text-[13.5px] font-medium text-ink">Pick a message</p>
         <p className="mt-1 max-w-xs text-[12px] leading-relaxed text-ink-muted">
           Choose something from the list to read it here, and answer it without leaving the page.
         </p>
@@ -75,19 +75,19 @@ export default function MailMessageView({ message, loading, error, onReply, send
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex items-start gap-3 border-b border-line px-4 py-3 sm:px-5">
+      <div className="flex items-start gap-3 border-b border-line/70 px-4 py-4 sm:px-6">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to the message list"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-canvas hover:text-ink md:hidden"
+          className="round-button h-9 w-9 md:hidden"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
         </button>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-bold leading-snug text-ink">{message.subject}</h2>
+          <h2 className="break-words text-[18px] font-medium leading-snug tracking-tight text-ink">{message.subject}</h2>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-muted">
-            <span className="font-semibold text-ink/85">{name}</span>
+            <span className="font-medium text-ink/85">{name}</span>
             {address && <span className="truncate">&lt;{address}&gt;</span>}
             <span aria-hidden="true">·</span>
             <span>{formatMailDateLong(message.date)}</span>
@@ -96,13 +96,13 @@ export default function MailMessageView({ message, loading, error, onReply, send
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
         <MailBody html={message.html} images={message.images} text={message.body || message.snippet} />
 
         {attachments.length > 0 && (
           <div className="mt-4 border-t border-line pt-3">
-            <p className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">
-              <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+            <p className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ink-muted">
+              <Paperclip className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
               {attachments.length} {attachments.length === 1 ? "attachment" : "attachments"}
             </p>
             <ul className="mt-2 flex flex-wrap gap-2">
@@ -112,12 +112,12 @@ export default function MailMessageView({ message, loading, error, onReply, send
                     type="button"
                     onClick={() => openAttachment(file)}
                     disabled={opening === file.id}
-                    className="inline-flex max-w-full items-center gap-2 rounded-lg border border-line bg-canvas/60 px-2.5 py-1.5 text-left text-[12px] text-ink transition-colors hover:border-brand-violet/35 hover:bg-canvas"
+                    className="inline-flex max-w-full items-center gap-2 rounded-full bg-surface px-3.5 py-2 text-left text-[12px] text-ink shadow-soft ring-1 ring-line/70 transition-colors hover:ring-ink/25"
                   >
                     {opening === file.id ? (
                       <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Download className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+                      <Download className="h-3.5 w-3.5 shrink-0 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
                     )}
                     <span className="min-w-0 truncate font-medium">{file.filename}</span>
                     {file.size > 0 && <span className="shrink-0 text-[11px] text-ink-muted">{fileSize(file.size)}</span>}
@@ -129,8 +129,8 @@ export default function MailMessageView({ message, loading, error, onReply, send
         )}
       </div>
 
-      <form onSubmit={sendReply} className="shrink-0 border-t border-line bg-canvas/40 px-4 py-3 sm:px-5">
-        <label htmlFor="mail-reply" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">
+      <form onSubmit={sendReply} className="shrink-0 border-t border-line/70 px-4 py-4 sm:px-6">
+        <label htmlFor="mail-reply" className="text-[11.5px] font-medium text-ink-muted">
           Reply to {name}
         </label>
         <textarea
@@ -139,7 +139,7 @@ export default function MailMessageView({ message, loading, error, onReply, send
           onChange={(event) => setReply(event.target.value)}
           rows={3}
           placeholder="Write your reply…"
-          className="mt-1.5 w-full resize-y rounded-xl border border-line bg-surface p-2.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
+          className="mt-1.5 w-full resize-y rounded-2xl border border-line bg-surface p-3.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
         />
         <div className="mt-2">
           <WritingTools value={reply} onChange={setReply} disabled={sending} />
@@ -149,11 +149,11 @@ export default function MailMessageView({ message, loading, error, onReply, send
             type="submit"
             disabled={!reply.trim() || sending}
             className={cn(
-              "btn-brand inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold",
+              "btn-brand inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium",
               (!reply.trim() || sending) && "opacity-60"
             )}
           >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+            {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />}
             Send reply
           </button>
         </div>

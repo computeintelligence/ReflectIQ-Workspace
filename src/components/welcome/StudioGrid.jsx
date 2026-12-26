@@ -14,10 +14,10 @@ export default function StudioGrid({ enter }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {STUDIOS.map(({ name, icon: Icon, body }) => (
           <Link key={name} to={enter} className="card-premium block p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-blue to-brand-violet text-white shadow-[0_8px_20px_-10px_rgba(109,59,245,0.9)]">
-              <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-canvas text-ink">
+              <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
             </span>
-            <p className="mt-3 font-display text-[15px] font-semibold text-ink">{name}</p>
+            <p className="mt-3 font-display text-[15px] font-medium text-ink">{name}</p>
             <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">{body}</p>
           </Link>
         ))}

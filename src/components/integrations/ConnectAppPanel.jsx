@@ -49,11 +49,11 @@ export default function ConnectAppPanel({ category, returnTo, heading, descripti
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-      <div className="rounded-2xl border border-line bg-surface p-6 shadow-soft sm:p-8">
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-violet/10 text-brand-violet">
-          <Plug className="h-5 w-5" aria-hidden="true" />
+      <div className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-8">
+        <span className="grid h-11 w-11 place-items-center rounded-full bg-surface text-ink shadow-soft ring-1 ring-line/60">
+          <Plug className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
         </span>
-        <h2 className="mt-4 text-lg font-bold text-ink">{heading}</h2>
+        <h2 className="mt-4 text-[22px] font-medium leading-tight tracking-[-0.02em] text-ink">{heading}</h2>
         <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-ink-muted">{description}</p>
 
         {loading && (
@@ -64,17 +64,17 @@ export default function ConnectAppPanel({ category, returnTo, heading, descripti
         )}
 
         {!loading && error && (
-          <p className="mt-5 rounded-xl border border-line bg-canvas/70 p-3 text-[12.5px] text-ink-muted">{error}</p>
+          <p className="mt-5 rounded-2xl bg-canvas/70 ring-1 ring-line/60 p-3 text-[12.5px] text-ink-muted">{error}</p>
         )}
 
         {!loading && !error && (
           <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
             {apps.map((app) => (
               <li key={app.slug}>
-                <div className="flex items-center gap-3 rounded-xl border border-line bg-canvas/50 p-3">
-                  <IntegrationLogo app={app} className="h-10 w-10 rounded-lg" imageClassName="h-6 w-6" />
+                <div className="flex items-center gap-3 rounded-2xl bg-canvas/60 p-3 ring-1 ring-line/60">
+                  <IntegrationLogo app={app} className="h-10 w-10 bg-surface" imageClassName="h-6 w-6" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-ink">{app.name}</p>
+                    <p className="truncate text-[13px] font-medium text-ink">{app.name}</p>
                     <p className="truncate text-[11.5px] text-ink-muted">
                       {app.description || "Connect your account"}
                     </p>
@@ -85,12 +85,12 @@ export default function ConnectAppPanel({ category, returnTo, heading, descripti
                     variant="outline"
                     disabled={!app.connectable || Boolean(connecting)}
                     onClick={() => startConnect(app.slug)}
-                    className={cn("h-8 shrink-0 rounded-lg text-[12px] font-semibold")}
+                    className={cn("h-8 shrink-0 rounded-full text-[12px] font-medium")}
                   >
                     {connecting === app.slug ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Plus className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                     )}
                     Connect
                   </Button>
@@ -102,7 +102,7 @@ export default function ConnectAppPanel({ category, returnTo, heading, descripti
 
         <p className="mt-5 text-[12px] text-ink-muted">
           Every app you connect also shows on your{" "}
-          <Link to="/integrations" className="font-semibold text-brand-violet hover:underline">
+          <Link to="/integrations" className="font-medium text-ink underline-offset-4 hover:underline">
             Integrations page
           </Link>
           , where you set what ReflectIQ may do with it.

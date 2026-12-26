@@ -59,7 +59,7 @@ export default function DocWorkspace({ fileId, kind, icon, emptyTitle, emptyText
   if (missing) {
     return (
       <EmptyState icon={icon} title={emptyTitle} description={emptyText}>
-        <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
+        <Button asChild className="btn-brand h-11 rounded-full px-4 text-sm font-semibold">
           <Link to={backTo}>Back to the list</Link>
         </Button>
       </EmptyState>

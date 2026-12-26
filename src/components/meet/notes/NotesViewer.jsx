@@ -94,7 +94,7 @@ function Notes({ file }) {
         <PdfButton
           make={() => downloadPdf(notes)}
           disabled={!notes}
-          className="btn-brand h-9 rounded-xl px-3 text-white"
+          className="btn-brand h-9 rounded-full px-3 text-white"
         />
         <Button variant="outline" disabled={!notes} onClick={() => downloadText(notes)} className={ACTION}>
           <FileText className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />

@@ -13,9 +13,9 @@ export function PasswordRequirements({ id, rules }) {
           {rule.met ? (
             <Check className="w-3.5 h-3.5 shrink-0 text-primary" aria-hidden="true" />
           ) : rule.exceeded ? (
-            <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <X className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
           ) : (
-            <Circle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Circle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
           )}
           {rule.label}
           <span className="sr-only">{rule.met ? "(done)" : rule.exceeded ? "(too long)" : "(missing)"}</span>
@@ -28,8 +28,8 @@ export function PasswordRequirements({ id, rules }) {
 // The saved password appears in a known data breach. A suggestion only: it never blocks the user.
 export function BreachedPasswordNote() {
   return (
-    <div role="status" className="mb-4 flex gap-2 p-3 rounded-lg border border-border bg-muted text-sm text-foreground">
-      <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    <div role="status" className="mb-4 flex gap-2 p-3 rounded-2xl border border-border bg-muted text-sm text-foreground">
+      <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
       <span>This password has appeared in a data breach. We recommend changing it to one you don't use anywhere else.</span>
     </div>
   );

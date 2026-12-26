@@ -417,7 +417,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
           title="This chapter isn't here"
           description="It may have been deleted, or it belongs to another document."
         >
-          <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
+          <Button asChild className="btn-brand h-11 rounded-full px-4 text-sm font-semibold">
             <Link to="/composer/$bookId" params={{ bookId }}>
               Back to the composer
             </Link>

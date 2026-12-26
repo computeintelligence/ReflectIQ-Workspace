@@ -38,9 +38,9 @@ export default function ComposeDialog({ open, onOpenChange, onSend, sending, acc
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92svh] gap-0 overflow-y-auto rounded-2xl border-line bg-surface p-0 sm:max-w-2xl">
+      <DialogContent className="max-h-[92svh] gap-0 overflow-y-auto rounded-3xl border-line bg-surface p-0 sm:max-w-2xl">
         <DialogHeader className="border-b border-line px-5 py-4 text-left">
-          <DialogTitle className="text-[15px] font-bold text-ink">New message</DialogTitle>
+          <DialogTitle className="text-[17px] font-medium tracking-tight text-ink">New message</DialogTitle>
           <DialogDescription className="text-[12px] text-ink-muted">
             Sent from {accountName || "your connected mailbox"}.
           </DialogDescription>
@@ -55,13 +55,13 @@ export default function ComposeDialog({ open, onOpenChange, onSend, sending, acc
           </div>
 
           <label className="block">
-            <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">Message</span>
+            <span className="text-[11.5px] font-medium text-ink-muted">Message</span>
             <textarea
               value={form.body}
               onChange={update("body")}
               rows={9}
               placeholder="Write your message…"
-              className="mt-1 w-full resize-y rounded-xl border border-line bg-canvas/50 p-3 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
+              className="mt-1 w-full resize-y rounded-2xl border border-line bg-canvas/50 p-3.5 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
             />
           </label>
 
@@ -77,7 +77,7 @@ export default function ComposeDialog({ open, onOpenChange, onSend, sending, acc
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="h-9 rounded-lg border border-line px-3 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
+              className="h-9 rounded-full border border-line px-3 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
             >
               Cancel
             </button>
@@ -85,11 +85,11 @@ export default function ComposeDialog({ open, onOpenChange, onSend, sending, acc
               type="submit"
               disabled={sending}
               className={cn(
-                "btn-brand inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold",
+                "btn-brand inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium",
                 sending && "opacity-70"
               )}
             >
-              {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+              {sending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />}
               Send
             </button>
           </div>
@@ -102,13 +102,13 @@ export default function ComposeDialog({ open, onOpenChange, onSend, sending, acc
 function Field({ label, value, onChange, placeholder, autoFocus }) {
   return (
     <label className="block">
-      <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">{label}</span>
+      <span className="text-[11.5px] font-medium text-ink-muted">{label}</span>
       <input
         value={value}
         onChange={onChange}
         placeholder={placeholder}
         autoFocus={autoFocus}
-        className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas/50 px-2.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
+        className="mt-1 h-9 w-full rounded-full border border-line bg-canvas/50 px-3.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
       />
     </label>
   );

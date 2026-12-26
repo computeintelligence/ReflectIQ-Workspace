@@ -103,7 +103,7 @@ export function LoginPage() {
 
   if (step === "code") {
     return (
-      <AuthLayout icon={Mail} title="Check your email" subtitle={<>Enter the 6-digit code we sent to <bdi className="break-words">{email}</bdi>.</>}>
+      <AuthLayout icon={Mail} lead="Check" title="your email" subtitle={<>Enter the 6-digit code we sent to <bdi className="break-words">{email}</bdi>.</>}>
         <AuthError>{error}</AuthError>
         <div className="space-y-4 session-record-block">
           <CodeField id="login-code" value={code} onChange={setCode} onComplete={verifyCode} />
@@ -117,7 +117,7 @@ export function LoginPage() {
               {cooldown > 0 ? (
                 <span>Send a new code in {formatWait(cooldown)}</span>
               ) : (
-                <button type="button" disabled={sending} onClick={sendCode} className="font-semibold text-foreground hover:underline disabled:opacity-50">
+                <button type="button" disabled={sending} onClick={sendCode} className="font-medium text-foreground hover:underline disabled:opacity-50">
                   Send a new code
                 </button>
               )}
@@ -143,8 +143,8 @@ export function LoginPage() {
           <div className="space-y-2">
             <Label htmlFor="login-email">Email</Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="login-email" type="email" autoComplete="username email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" required />
+              <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+              <Input id="login-email" type="email" autoComplete="username email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-full bg-surface pl-11" required />
             </div>
           </div>
           <SubmitButton busy={sending} busyLabel="Sending...">
@@ -168,14 +168,14 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout icon={LogIn} title="Welcome back" subtitle="Log in to your account">
+    <AuthLayout icon={LogIn} lead="Welcome" title="back" subtitle="Log in to your account">
       <AuthError>{error}</AuthError>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="login-email">Email</Label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="login-email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" required />
+            <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+            <Input id="login-email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-full bg-surface pl-11" required />
           </div>
         </div>
         <div className="space-y-2">
@@ -186,8 +186,8 @@ export function LoginPage() {
             </Link>
           </div>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="login-password" type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" required />
+            <Lock className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.6} aria-hidden="true" />
+            <Input id="login-password" type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 rounded-full bg-surface pl-11" required />
           </div>
         </div>
         <SubmitButton busy={busy} busyLabel="Logging in...">

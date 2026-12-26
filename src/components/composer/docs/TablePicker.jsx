@@ -109,7 +109,7 @@ export default function TablePicker({ open, onClose, onInsert }) {
         <Button
           type="button"
           onClick={insert}
-          className="btn-brand h-11 w-full rounded-xl px-4 text-sm font-semibold"
+          className="btn-brand h-11 w-full rounded-full px-4 text-sm font-semibold"
         >
           Insert table
         </Button>

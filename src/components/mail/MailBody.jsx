@@ -18,11 +18,11 @@ function emailDocument(html, images = []) {
 <style>
   html, body { margin: 0; padding: 0; background: #fff; }
   body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-         font-size: 13.5px; line-height: 1.65; color: #1b1a2b; overflow-wrap: anywhere; }
+         font-size: 13.5px; line-height: 1.65; color: hsl(244 33% 14%); overflow-wrap: anywhere; }
   img { max-width: 100%; height: auto; }
   table { max-width: 100%; }
-  a { color: #6d4aff; }
-  blockquote { margin: 0 0 0 12px; padding-left: 12px; border-left: 2px solid #e5e3ef; color: #55536b; }
+  a { color: hsl(238 58% 52%); }
+  blockquote { margin: 0 0 0 12px; padding-left: 12px; border-left: 2px solid hsl(230 32% 92%); color: hsl(228 11% 43%); }
   pre { white-space: pre-wrap; }
 </style>
 </head><body>${body}</body></html>`;
@@ -87,7 +87,7 @@ export default function MailBody({ html, images = [], text = "" }) {
       }}
       srcDoc={emailDocument(html, images)}
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-      className="w-full rounded-lg border-0 bg-white"
+      className="w-full rounded-2xl border-0 bg-white"
       style={{ height }}
     />
   );

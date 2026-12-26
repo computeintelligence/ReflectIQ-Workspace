@@ -3,9 +3,9 @@ import Dashboard from "@/components/designstudio/Dashboard";
 
 const TABS = ["home", "projects", "templates", "brand", "assets", "audio"];
 
-// The design studio's home. It takes over the whole window with its own rail,
-// like the editor does, so the workspace menu is out of the way.
-export const Route = createFileRoute("/_studio/design/")({
+// The design studio's home, inside the workspace frame. The editor itself takes
+// over the whole window.
+export const Route = createFileRoute("/_authed/design/")({
   ssr: false,
   head: () => ({ meta: [{ title: "Design Studio — ReflectIQ Workspace" }] }),
   validateSearch: (search) => ({ tab: TABS.includes(search.tab) ? search.tab : "home" }),

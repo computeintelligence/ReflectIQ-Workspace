@@ -15,6 +15,7 @@ export const keys = {
   all: ["automations"],
   one: (id) => ["automations", "one", id],
   runs: (id) => ["automations", "runs", id || "all"],
+  versions: (id) => ["automations", "versions", id],
   steps: (runId) => ["automations", "steps", runId],
 };
 
@@ -56,6 +57,28 @@ export async function weekStats() {
   const [runs, succeeded, failed] = await Promise.all([count(), count("succeeded"), count("failed")]);
   return { runs, succeeded, failed };
 }
+
+// Real runs of the last days, for charts. The database hands out at most 1000
+// rows at a time.
+export async function listActivity(days = 14) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const page = async (from) =>
+    unwrap(
+      await supabase
+        .from("automation_runs")
+        .select("id, automation_id, status, created_date, started_at, finished_at")
+        .eq("is_test", false)
+        .gte("created_date", since)
+        .order("created_date", { ascending: false })
+        .order("id")
+        .range(from, from + 999)
+    );
+  const first = await page(0);
+  return first.length < 1000 ? first : [...first, ...(await page(1000))];
+}
+
+export const listVersions = async (id) =>
+  unwrap(await supabase.from("automation_versions").select("id, number, graph, note, created_date").eq("automation_id", id).order("number", { ascending: false }).limit(30));
 
 export const listFilesOfKind = async (kind) =>
   unwrap(await supabase.from("doc_files").select("id, title").eq("kind", kind).order("updated_date", { ascending: false }).limit(200));

@@ -27,7 +27,7 @@ export default function CitationDialog({ open, onClose, onInsert }) {
               <Input id={`cite-${key}`} required={required} maxLength={300} value={source[key] || ""} placeholder={hint} onChange={(event) => setSource({ ...source, [key]: event.target.value })} className="h-10 rounded-xl border-line bg-canvas text-sm" />
             </div>
           ))}
-          <Button type="submit" disabled={!clean.author || !clean.year} className="btn-brand h-11 w-full rounded-xl text-sm font-semibold">Insert citation</Button>
+          <Button type="submit" disabled={!clean.author || !clean.year} className="btn-brand h-11 w-full rounded-full text-sm font-semibold">Insert citation</Button>
         </form>
       </DialogContent>
     </Dialog>

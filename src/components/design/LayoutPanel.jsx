@@ -296,7 +296,7 @@ export default function LayoutPanel({ book, onSaved }) {
             type="button"
             onClick={save}
             disabled={saving || !dirty}
-            className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold"
+            className="btn-brand h-11 rounded-full px-4 text-sm font-semibold"
           >
             {saving ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />

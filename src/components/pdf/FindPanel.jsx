@@ -35,7 +35,7 @@ export default function FindPanel({ doc, stamp, onClose, onGo, onReplace }) {
         <input autoFocus value={find} onChange={(event) => setFind(event.target.value)} placeholder="Find" aria-label="Find" className={FIELD} />
         <input value={swap} onChange={(event) => setSwap(event.target.value)} placeholder="Replace with" aria-label="Replace with" className={FIELD} />
         <label className="flex items-center gap-2 text-[13px] text-ink"><input type="checkbox" checked={matchCase} onChange={(event) => setMatchCase(event.target.checked)} className="h-4 w-4 accent-[hsl(var(--brand-violet))]" />Match capital letters</label>
-        <Button onClick={replace} disabled={busy || !found.length} className="btn-brand h-10 w-full rounded-xl">{busy ? "Replacing…" : "Replace all"}</Button>
+        <Button onClick={replace} disabled={busy || !found.length} className="btn-brand h-10 w-full rounded-full">{busy ? "Replacing…" : "Replace all"}</Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {find.trim() ? (

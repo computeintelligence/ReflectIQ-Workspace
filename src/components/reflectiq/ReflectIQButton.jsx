@@ -38,7 +38,7 @@ export default function ReflectIQButton({ variant = "bar", className }) {
       aria-label="Ask ReflectIQ"
       aria-expanded={session ? open : undefined}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 btn-brand rounded-xl px-2.5 text-xs font-semibold sm:px-3.5",
+        "inline-flex h-9 shrink-0 items-center gap-1.5 btn-brand rounded-full px-2.5 text-xs font-semibold sm:px-3.5",
         className
       )}
     >

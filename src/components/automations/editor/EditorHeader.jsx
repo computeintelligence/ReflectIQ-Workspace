@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, CloudOff, History, Loader2, Play, Redo2, Rocket, Undo2 } from "lucide-react";
+import { ArrowLeft, Check, CloudOff, GitCommitVertical, History, Loader2, Play, Redo2, Rocket, Undo2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,7 @@ function SaveState({ state, onRetry }) {
 
 // The editor's own bar: the name, whether it is live, and the buttons to test it
 // and put it to work.
-export default function EditorHeader({ workflow, active, published, changed, errors, testing, publishing, showRuns, onToggleRuns, onTest, onPublish, onActive }) {
+export default function EditorHeader({ workflow, active, published, changed, errors, testing, publishing, showRuns, onToggleRuns, onVersions, onTest, onPublish, onActive }) {
   const { name, setName, saveState, flush, undo, redo, canUndo, canRedo } = workflow;
   const status = active ? (changed ? "Live, with changes not published" : "Live") : published ? "Turned off" : "Draft";
   return (
@@ -44,6 +44,7 @@ export default function EditorHeader({ workflow, active, published, changed, err
       <button type="button" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo" className={cn(ICON_BUTTON, "hidden sm:grid")}><Undo2 className="h-4 w-4" aria-hidden="true" /></button>
       <button type="button" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo" className={cn(ICON_BUTTON, "hidden sm:grid")}><Redo2 className="h-4 w-4" aria-hidden="true" /></button>
       <button type="button" onClick={onToggleRuns} aria-pressed={showRuns} aria-label="Runs" title="Runs" className={cn(ICON_BUTTON, showRuns && "bg-canvas text-ink")}><History className="h-4 w-4" aria-hidden="true" /></button>
+      {published && <button type="button" onClick={onVersions} aria-label="Versions" title="Versions" className={cn(ICON_BUTTON, "hidden sm:grid")}><GitCommitVertical className="h-4 w-4" aria-hidden="true" /></button>}
       {published && <Switch checked={active} onCheckedChange={onActive} disabled={publishing} aria-label={active ? "Turn off" : "Turn on"} className="mx-1" />}
       <button type="button" onClick={onTest} disabled={testing} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-semibold text-ink transition-colors hover:bg-canvas disabled:opacity-50">
         {testing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
@@ -55,7 +56,7 @@ export default function EditorHeader({ workflow, active, published, changed, err
         onClick={onPublish}
         disabled={publishing || (active && !changed)}
         title={errors ? `${errors} ${errors === 1 ? "thing" : "things"} to fix first` : undefined}
-        className="btn-brand inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold disabled:opacity-50"
+        className="btn-brand inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold disabled:opacity-50"
       >
         {publishing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Rocket className="h-4 w-4" aria-hidden="true" />}
         {published ? "Publish" : "Turn on"}

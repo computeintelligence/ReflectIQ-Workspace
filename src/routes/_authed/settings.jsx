@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bell, Download, Loader2, LogOut, Moon, Sun, Trash2, UserRound } from "lucide-react";
+import { Bell, Download, Loader2, LogOut, Moon, Settings, Sun, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { useAuth } from "@/lib/AuthContext";
 import { useTheme } from "@/components/ThemeProvider";
+import PageHero from "@/components/PageHero";
 import UserAvatar from "@/components/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -87,152 +88,151 @@ function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Settings</h1>
-        <p className="mt-1.5 text-sm text-ink-muted">Appearance, notifications and your data.</p>
-      </div>
+    <div className="w-full space-y-6">
+      <PageHero lead="Your" title="settings" subtitle="Appearance, notifications and your data." />
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <div className="flex items-center gap-3.5">
-          <UserAvatar user={user} size="lg" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-semibold text-ink">{user?.full_name || "Author"}</p>
-            <p className="truncate text-sm text-ink-muted">{user?.email}</p>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <section className="xl:col-span-2 rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+          <div className="flex items-center gap-3.5">
+            <UserAvatar user={user} size="lg" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-medium text-ink">{user?.full_name || "Author"}</p>
+              <p className="truncate text-sm text-ink-muted">{user?.email}</p>
+            </div>
+            <Button
+              asChild
+              variant="outline"
+              className="h-10 shrink-0 rounded-full border-line bg-surface px-3 text-xs font-medium text-ink"
+            >
+              <Link to="/profile">
+                <UserRound className="mr-1.5 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                Profile
+              </Link>
+            </Button>
           </div>
+          <p className="mt-4 text-xs leading-relaxed text-ink-muted">
+            Your documents and files are private to this account.
+          </p>
+        </section>
+
+        <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+          <h2 className="text-[16px] font-medium tracking-tight text-ink">Appearance</h2>
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              {theme === "dark" ? (
+                <Moon className="h-4 w-4 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
+              ) : (
+                <Sun className="h-4 w-4 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
+              )}
+              <Label htmlFor="dark-theme" className="text-sm font-medium text-ink">
+                Dark theme
+              </Label>
+            </div>
+            <Switch
+              id="dark-theme"
+              checked={theme === "dark"}
+              onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+              aria-label="Dark theme"
+            />
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+            Your choice is remembered on this device and follows your system setting until you change it.
+          </p>
+        </section>
+
+        <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+          <h2 className="text-[16px] font-medium tracking-tight text-ink">Notifications</h2>
+          <p className="mt-1 text-sm text-ink-muted">Document updates and import receipts live here.</p>
           <Button
             asChild
             variant="outline"
-            className="h-10 shrink-0 rounded-xl border-line bg-surface px-3 text-xs font-semibold text-ink"
+            className="mt-4 h-11 rounded-full border-line bg-surface px-4 text-sm font-medium"
           >
-            <Link to="/profile">
-              <UserRound className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Profile
+            <Link to="/notifications">
+              <Bell className="mr-2 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+              Open notifications
             </Link>
           </Button>
-        </div>
-        <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-          Your documents and files are private to this account.
-        </p>
-      </section>
+        </section>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">Appearance</h2>
-        <div className="mt-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            {theme === "dark" ? (
-              <Moon className="h-4 w-4 text-brand-violet" aria-hidden="true" />
-            ) : (
-              <Sun className="h-4 w-4 text-brand-violet" aria-hidden="true" />
-            )}
-            <Label htmlFor="dark-theme" className="text-sm font-medium text-ink">
-              Dark theme
-            </Label>
-          </div>
-          <Switch
-            id="dark-theme"
-            checked={theme === "dark"}
-            onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
-            aria-label="Dark theme"
-          />
-        </div>
-        <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-          Your choice is remembered on this device and follows your system setting until you change it.
-        </p>
-      </section>
+        <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+          <h2 className="text-[16px] font-medium tracking-tight text-ink">Your data</h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+            Download everything as JSON, or start fresh by deleting every document, file and notification
+            in this workspace.
+          </p>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">Notifications</h2>
-        <p className="mt-1 text-sm text-ink-muted">Document updates and import receipts live here.</p>
-        <Button
-          asChild
-          variant="outline"
-          className="mt-4 h-11 rounded-xl border-line bg-surface px-4 text-sm font-semibold"
-        >
-          <Link to="/notifications">
-            <Bell className="mr-2 h-4 w-4" aria-hidden="true" />
-            Open notifications
-          </Link>
-        </Button>
-      </section>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <Button
+              onClick={exportData}
+              disabled={exporting}
+              variant="outline"
+              className="h-11 rounded-full border-line bg-surface px-4 text-sm font-medium"
+            >
+              {exporting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+              )}
+              {exporting ? "Preparing…" : "Export my data"}
+            </Button>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">Your data</h2>
-        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-          Download everything as JSON, or start fresh by deleting every document, file and notification
-          in this workspace.
-        </p>
-
-        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-          <Button
-            onClick={exportData}
-            disabled={exporting}
-            variant="outline"
-            className="h-11 rounded-xl border-line bg-surface px-4 text-sm font-semibold"
-          >
-            {exporting ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-            )}
-            {exporting ? "Preparing…" : "Export my data"}
-          </Button>
-
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="outline"
-                className="h-11 rounded-xl border-destructive/30 px-4 text-sm font-semibold text-destructive hover:bg-destructive/5"
-              >
-                <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                Delete all my data
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-[24px]">
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete everything in your workspace?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Every document, imported file and notification is removed for this account. Your login
-                  stays, but this can't be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel className="h-11 rounded-xl">Keep my data</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={deleteEverything}
-                  disabled={deleting}
-                  className="h-11 rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="h-11 rounded-full border-destructive/30 px-4 text-sm font-medium text-destructive hover:bg-destructive/5"
                 >
-                  {deleting ? "Deleting…" : "Delete everything"}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
+                  <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+                  Delete all my data
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="rounded-3xl">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete everything in your workspace?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Every document, imported file and notification is removed for this account. Your login
+                    stays, but this can't be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="h-11 rounded-full">Keep my data</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={deleteEverything}
+                    disabled={deleting}
+                    className="h-11 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    {deleting ? "Deleting…" : "Delete everything"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
 
-        {exportError && (
-          <p role="alert" className="mt-3 text-sm text-destructive">
-            {exportError}
-          </p>
-        )}
-        {deleteError && (
-          <p role="alert" className="mt-3 text-sm text-destructive">
-            {deleteError}
-          </p>
-        )}
-      </section>
+          {exportError && (
+            <p role="alert" className="mt-3 text-sm text-destructive">
+              {exportError}
+            </p>
+          )}
+          {deleteError && (
+            <p role="alert" className="mt-3 text-sm text-destructive">
+              {deleteError}
+            </p>
+          )}
+        </section>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">Session</h2>
-        <Button
-          onClick={() => logout()}
-          variant="outline"
-          className="mt-4 h-11 rounded-xl border-line bg-surface px-4 text-sm font-semibold"
-        >
-          <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
-          Sign out
-        </Button>
-      </section>
+        <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+          <h2 className="text-[16px] font-medium tracking-tight text-ink">Session</h2>
+          <Button
+            onClick={() => logout()}
+            variant="outline"
+            className="mt-4 h-11 rounded-full border-line bg-surface px-4 text-sm font-medium"
+          >
+            <LogOut className="mr-2 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+            Sign out
+          </Button>
+        </section>
+      </div>
     </div>
   );
 }

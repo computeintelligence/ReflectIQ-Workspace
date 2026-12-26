@@ -225,7 +225,7 @@ export default function WritingTools({
                 type="button"
                 onClick={runCheck}
                 disabled={tooShort || Boolean(busy)}
-                className="btn-brand h-11 w-full rounded-xl px-4 text-sm font-semibold"
+                className="btn-brand h-11 w-full rounded-full px-4 text-sm font-semibold"
               >
                 {busy === "check" ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -292,7 +292,7 @@ export default function WritingTools({
                     type="button"
                     onClick={applyAll}
                     disabled={pending === 0}
-                    className="btn-brand h-10 flex-1 rounded-xl px-3 text-xs font-semibold"
+                    className="btn-brand h-10 flex-1 rounded-full px-3 text-xs font-semibold"
                   >
                     <Check className="mr-2 h-4 w-4" aria-hidden="true" />
                     Apply {pending} fix{pending === 1 ? "" : "es"}
@@ -317,7 +317,7 @@ export default function WritingTools({
                 type="button"
                 onClick={runReview}
                 disabled={tooShort || Boolean(busy)}
-                className="btn-brand h-11 w-full rounded-xl px-4 text-sm font-semibold"
+                className="btn-brand h-11 w-full rounded-full px-4 text-sm font-semibold"
               >
                 {busy === "review" ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -378,7 +378,7 @@ export default function WritingTools({
                 type="button"
                 onClick={runPolish}
                 disabled={tooShort || Boolean(busy)}
-                className="btn-brand h-11 w-full rounded-xl px-4 text-sm font-semibold"
+                className="btn-brand h-11 w-full rounded-full px-4 text-sm font-semibold"
               >
                 {busy === "polish" ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -402,7 +402,7 @@ export default function WritingTools({
                       setPolished(null);
                       setOpen(false);
                     }}
-                    className="btn-brand h-11 flex-1 rounded-xl px-4 text-sm font-semibold"
+                    className="btn-brand h-11 flex-1 rounded-full px-4 text-sm font-semibold"
                   >
                     <Check className="mr-2 h-4 w-4" aria-hidden="true" />
                     Use this version

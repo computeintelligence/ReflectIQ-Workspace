@@ -9,6 +9,7 @@ import {
   listComposioConnectedApps,
 } from "@/lib/composio-fns";
 import { FEATURED_CATEGORIES } from "@/lib/integration-categories";
+import PageHero from "@/components/PageHero";
 import AddCustomIntegrationDialog from "@/components/integrations/AddCustomIntegrationDialog";
 import IntegrationCard from "@/components/integrations/IntegrationCard";
 import IntegrationLogo from "@/components/integrations/IntegrationLogo";
@@ -141,24 +142,21 @@ function IntegrationsPage() {
   const activeCount = (connections || []).filter((connection) => connection.status === "ACTIVE").length;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Integrations</h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-ink-muted">
-            Connect the apps you already use. ReflectIQ can then read them and act in them for you — send an
-            email, reply to a thread, add a calendar event — whenever you ask.
-          </p>
-        </div>
+    <div className="w-full space-y-6">
+      <PageHero
+        lead="Your"
+        title="integrations"
+        subtitle="Connect the apps you already use. ReflectIQ can then read them and act in them for you — send an email, reply to a thread, add a calendar event — whenever you ask."
+      >
         <AddCustomIntegrationDialog onCreated={() => setReloadKey((key) => key + 1)} />
-      </div>
+      </PageHero>
 
-      {connectionsError && <p className="text-xs text-red-600">{connectionsError}</p>}
+      {connectionsError && <p className="text-xs text-destructive">{connectionsError}</p>}
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
+      <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-ink">Your connected apps</h2>
+            <h2 className="text-[16px] font-medium tracking-tight text-ink">Your connected apps</h2>
             <p className="mt-1 text-xs text-ink-muted">
               {connections === null
                 ? "Checking what you have connected…"
@@ -171,10 +169,10 @@ function IntegrationsPage() {
           </div>
           <Link
             to="/integrations/browse"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-violet hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink underline-offset-4 hover:underline"
           >
             Browse everything
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
           </Link>
         </div>
 
@@ -185,7 +183,7 @@ function IntegrationsPage() {
           </div>
         ) : connections.length === 0 ? (
           <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-dashed border-line p-4 text-xs text-ink-muted">
-            <Plug className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Plug className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
             Connected apps show up here, with the permissions you give them.
           </div>
         ) : (
@@ -198,11 +196,11 @@ function IntegrationsPage() {
                   <Link
                     to="/integrations/$toolkit"
                     params={{ toolkit: connection.toolkit }}
-                    className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:border-brand-violet/30 hover:shadow-soft"
+                    className="flex items-center gap-2.5 card-premium p-3"
                   >
                     <IntegrationLogo app={{ logo: connection.logo }} className="h-9 w-9" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-ink">
+                      <span className="block truncate text-sm font-medium text-ink">
                         {connection.toolkitName || connection.toolkit}
                       </span>
                       <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-muted">
@@ -219,7 +217,7 @@ function IntegrationsPage() {
                         )}
                       </span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
                   </Link>
                 </li>
               );
@@ -228,10 +226,11 @@ function IntegrationsPage() {
         )}
       </section>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
+      <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
         <div className="relative">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+            strokeWidth={1.6}
             aria-hidden="true"
           />
           <Input
@@ -239,7 +238,7 @@ function IntegrationsPage() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search Gmail, Calendar, Notion, Sheets…"
             aria-label="Search integrations"
-            className="h-11 rounded-xl border-line bg-surface pl-9 text-sm"
+            className="h-11 rounded-full border-line bg-surface pl-11 text-sm"
           />
         </div>
 
@@ -253,17 +252,17 @@ function IntegrationsPage() {
         {search && results && !searching && (
           <div className="mt-4">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-semibold text-ink">
+              <p className="text-xs font-medium text-ink">
                 {resultsTotal} result{resultsTotal === 1 ? "" : "s"} for “{search}”
               </p>
               {resultsTotal > results.length && (
                 <Link
                   to="/integrations/browse"
                   search={{ q: search }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-violet hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-ink underline-offset-4 hover:underline"
                 >
                   View all results
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                 </Link>
               )}
             </div>
@@ -284,10 +283,10 @@ function IntegrationsPage() {
         )}
       </section>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
+      <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-ink">Browse by category</h2>
+            <h2 className="text-[16px] font-medium tracking-tight text-ink">Browse by category</h2>
             <p className="mt-1 text-xs text-ink-muted">
               Business tools, everyday work apps and the technical ones — all from the Composio catalog.
             </p>
@@ -296,27 +295,27 @@ function IntegrationsPage() {
             <Button
               asChild
               variant="outline"
-              className="h-10 rounded-xl border-line bg-surface px-3.5 text-xs font-semibold text-ink"
+              className="h-10 rounded-full border-line bg-surface px-3.5 text-xs font-medium text-ink"
             >
               <Link to="/integrations/categories">
-                <LayoutGrid className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                <LayoutGrid className="mr-1.5 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                 All categories
               </Link>
             </Button>
             <Button
               asChild
               variant="outline"
-              className="h-10 rounded-xl border-line bg-surface px-3.5 text-xs font-semibold text-ink"
+              className="h-10 rounded-full border-line bg-surface px-3.5 text-xs font-medium text-ink"
             >
               <Link to="/integrations/browse">
                 All integrations
-                <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="ml-1.5 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
               </Link>
             </Button>
           </div>
         </div>
 
-        {featuredError && <p className="mt-4 text-xs text-red-600">{featuredError}</p>}
+        {featuredError && <p className="mt-4 text-xs text-destructive">{featuredError}</p>}
 
         {!featured && !featuredError && (
           <div className="mt-4 flex items-center gap-2 text-xs text-ink-muted">
@@ -333,17 +332,17 @@ function IntegrationsPage() {
               <div key={category.id}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <h3 className="text-[13px] font-semibold text-ink">{category.label}</h3>
+                    <h3 className="text-[14px] font-medium text-ink">{category.label}</h3>
                     <p className="text-[11px] text-ink-muted">{category.description}</p>
                   </div>
                   <Link
                     to="/integrations/browse"
                     search={{ category: category.id }}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-violet hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-ink underline-offset-4 hover:underline"
                   >
                     View more
                     {page?.totalItems ? ` (${page.totalItems})` : ""}
-                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    <ArrowRight className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
                   </Link>
                 </div>
                 {page && items.length === 0 ? (
@@ -370,8 +369,8 @@ function IntegrationsPage() {
         </div>
       </section>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">How ReflectIQ uses them</h2>
+      <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+        <h2 className="text-[16px] font-medium tracking-tight text-ink">How ReflectIQ uses them</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
           Every connected app has its own permission level — read only, read &amp; write, or paused. Open an app
           to see what it can do, change its permissions, or disconnect it. Custom integrations you add stay
@@ -381,7 +380,7 @@ function IntegrationsPage() {
           {["Read & write", "Read only", "Paused"].map((label) => (
             <span
               key={label}
-              className="rounded-lg bg-canvas px-2 py-1 text-[11px] font-semibold text-ink-muted"
+              className="rounded-full bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink-muted"
             >
               {label}
             </span>

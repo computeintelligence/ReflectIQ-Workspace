@@ -1,5 +1,6 @@
 import { exitsOf, isTrigger, OPERATORS, stepOf, visibleFields } from "@/lib/automations/catalog";
 import { scheduleProblem } from "@/lib/automations/schedule";
+import { settingsOf } from "@/lib/automations/settings";
 import { referencedSteps } from "@/lib/automations/template";
 
 // The rules a workflow has to follow. The editor shows what this finds beside
@@ -157,7 +158,7 @@ export function cleanEdges(graph) {
 }
 
 // Only what defines the workflow is stored; React Flow's own measurements aren't.
-export function storedGraph({ nodes, edges }) {
+export function storedGraph({ nodes, edges, settings }) {
   const graph = {
     nodes: nodes.map(({ id, position, data }) => ({
       id,
@@ -174,6 +175,7 @@ export function storedGraph({ nodes, edges }) {
       },
     })),
     edges: edges.map(({ id, source, target, sourceHandle }) => ({ id, source, target, sourceHandle: sourceHandle || "next" })),
+    ...(settings ? { settings: settingsOf({ settings }) } : {}),
   };
   return { ...graph, edges: cleanEdges(graph) };
 }

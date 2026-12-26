@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ClipboardList, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import ErrorState from "@/components/ErrorState";
 import LoadingState from "@/components/LoadingState";
 import PageHero, { HERO_BUTTON } from "@/components/PageHero";
+import useFileList from "@/components/files/useFileList";
 import FormTemplateBrowser from "@/components/forms/FormTemplateBrowser";
 import FormsList from "@/components/forms/FormsList";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_authed/forms/")({
 function FormsPage() {
   const navigate = useNavigate();
   const loadStats = useServerFn(listFormStats);
-  const [forms, setForms] = useState(null);
+  const { files: forms, setFiles: setForms, menu } = useFileList();
   const [stats, setStats] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,7 @@ function FormsPage() {
     return () => {
       alive = false;
     };
-  }, [loadStats]);
+  }, [loadStats, setForms]);
 
   const create = async (template) => {
     if (busy) return;
@@ -51,14 +52,14 @@ function FormsPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <PageHero icon={ClipboardList} title="Forms" subtitle="Build a form, share its link with anyone, and see the answers as they arrive.">
-        <Button onClick={() => create(null)} disabled={busy} className={HERO_BUTTON}><Plus className="mr-2 h-4 w-4" aria-hidden="true" />{busy ? "Creating…" : "New form"}</Button>
+    <div className="space-y-10">
+      <PageHero lead="Your" title="forms" subtitle="Build a form, share its link with anyone, and see the answers as they arrive.">
+        <Button onClick={() => create(null)} disabled={busy} className={HERO_BUTTON}><Plus className="h-4 w-4" aria-hidden="true" />{busy ? "Creating…" : "New form"}</Button>
       </PageHero>
+      <FormTemplateBrowser onOpen={create} busy={busy} />
       {error && <ErrorState title="We couldn't load your forms" message={error} />}
       {!error && forms === null && <LoadingState rows={3} label="Loading your forms" />}
-      {forms?.length > 0 && <FormsList forms={forms} stats={stats} setForms={setForms} />}
-      <FormTemplateBrowser onOpen={create} busy={busy} />
+      {forms?.length > 0 && <FormsList forms={forms} stats={stats} menu={menu} />}
     </div>
   );
 }

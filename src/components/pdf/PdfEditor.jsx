@@ -44,7 +44,7 @@ function Unlock({ onOpen }) {
       <p className="mt-1 text-[13.5px] text-ink-muted">Enter its password to edit it. Saved changes are stored without the password.</p>
       <input type="password" autoFocus value={password} onChange={(event) => setPassword(event.target.value)} aria-label="PDF password" autoComplete="off" className="mt-4 h-11 w-full rounded-xl border border-line bg-canvas px-3 text-ink outline-none focus:border-brand-violet/50" />
       {error && <p role="alert" className="mt-2 text-[13px] text-destructive">{error}</p>}
-      <Button type="submit" disabled={!password} className="btn-brand mt-3 h-11 w-full rounded-xl">Open</Button>
+      <Button type="submit" disabled={!password} className="btn-brand mt-3 h-11 w-full rounded-full">Open</Button>
     </form>
   );
 }
@@ -376,7 +376,7 @@ export default function PdfEditor({ fileId }) {
             <FileText className="mx-auto h-9 w-9 text-ink-muted" aria-hidden="true" />
             <h1 className="mt-3 text-lg font-bold text-ink">We couldn't open that PDF</h1>
             <p className="mt-1 text-[13.5px] text-ink-muted">{error}</p>
-            <Button asChild className="btn-brand mt-4 h-11 rounded-xl px-5"><Link to="/sign">Back to PDFs</Link></Button>
+            <Button asChild className="btn-brand mt-4 h-11 rounded-full px-5"><Link to="/sign">Back to PDFs</Link></Button>
           </div>
         )}
       </div>
@@ -402,7 +402,7 @@ export default function PdfEditor({ fileId }) {
           <button type="button" onClick={() => step("redo")} disabled={!doc.future.length} aria-label="Redo" title="Redo" className={ICON}><Redo2 className="h-4 w-4" aria-hidden="true" /></button>
           <ReflectIQButton className="hidden md:inline-flex" />
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button className="btn-brand h-9 rounded-xl px-3 text-[13px]"><Download className="h-4 w-4 sm:mr-1.5" aria-hidden="true" /><span className="hidden sm:inline">Download</span></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button className="btn-brand h-9 rounded-full px-3 text-[13px]"><Download className="h-4 w-4 sm:mr-1.5" aria-hidden="true" /><span className="hidden sm:inline">Download</span></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64 rounded-xl">
               <DropdownMenuItem onSelect={() => download("pdf")}><FileText className="mr-2 h-4 w-4" />PDF</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => download("final")}><FileLock2 className="mr-2 h-4 w-4" />Final PDF, fields locked in</DropdownMenuItem>

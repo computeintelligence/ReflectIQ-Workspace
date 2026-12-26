@@ -7,13 +7,13 @@ const PROOF = ["Private to you", "Saves as you go", "Any device"];
 // matter before someone signs up.
 export default function BrandPlate() {
   return (
-    <div className="mt-12 overflow-hidden rounded-2xl border border-line bg-white px-6 py-6 shadow-soft sm:px-8">
+    <div className="mt-12 overflow-hidden rounded-3xl bg-surface px-6 py-6 shadow-soft ring-1 ring-line/60 sm:px-8">
       <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-between sm:gap-10">
         <Image
           src={BRAND_LOGO_URL}
           alt="ReflectIQ — AI that reflects, work that flows"
           fittingType="fit"
-          className="h-24 w-auto sm:h-28"
+          className="h-24 w-auto rounded-2xl bg-white sm:h-28"
         />
         <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
           {PROOF.map((item) => (

@@ -196,7 +196,7 @@ export default function FormStudio({ file, save, shareUrl, responseCount }) {
             <button type="button" onClick={redo} disabled={!editor.canRedo} aria-label="Redo" title="Redo" className={tool}><Redo2 className="h-4 w-4" aria-hidden="true" /></button>
             <ReflectIQButton className="hidden sm:inline-flex" />
             <Button variant="outline" onClick={() => setPreview(true)} className="hidden h-9 rounded-xl border-line px-3 text-[13px] sm:inline-flex"><Eye className="mr-1.5 h-4 w-4" aria-hidden="true" />Preview</Button>
-            <Button asChild className="btn-brand h-9 rounded-xl px-3 text-[13px]">
+            <Button asChild className="btn-brand h-9 rounded-full px-3 text-[13px]">
               <Link to="/forms/$fileId/responses" params={{ fileId: file.id }}><Inbox className="h-4 w-4 sm:mr-1.5" aria-hidden="true" /><span className="hidden sm:inline">Responses</span>{responseCount !== null && <span className="ml-1.5 rounded-md bg-white/25 px-1.5 text-[12px] tabular-nums">{responseCount}</span>}</Link>
             </Button>
           </div>
@@ -298,7 +298,7 @@ export default function FormStudio({ file, save, shareUrl, responseCount }) {
           </div>
 
           <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-line bg-surface p-2.5 min-[900px]:hidden">
-            <Button onClick={() => setSheet("blocks")} className="btn-brand h-11 flex-1 rounded-xl md:hidden"><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />Add a block</Button>
+            <Button onClick={() => setSheet("blocks")} className="btn-brand h-11 flex-1 rounded-full md:hidden"><Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />Add a block</Button>
             <Button onClick={() => setSheet("inspector")} disabled={!active} variant="outline" className="h-11 flex-1 rounded-xl border-line"><SlidersHorizontal className="mr-1.5 h-4 w-4" aria-hidden="true" />Block settings</Button>
           </div>
         </DragDropContext>

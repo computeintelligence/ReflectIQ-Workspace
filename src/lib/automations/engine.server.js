@@ -1,9 +1,11 @@
 import { exitsOf, stepOf } from "@/lib/automations/catalog";
 import { incoming, loopBody, reachableFrom, triggerOf } from "@/lib/automations/graph";
-import { listOf, prepareStep } from "@/lib/automations/actions.server";
+import { listOf, prepareStep, requireAccess } from "@/lib/automations/actions.server";
+import { settingsOf } from "@/lib/automations/settings";
 import { StepError } from "@/lib/automations/step-error.server";
 import { renderValue } from "@/lib/automations/template";
 import { triggerOutput } from "@/lib/automations/triggers.server";
+import { sendMail } from "@/lib/mail-calendar.server";
 
 // Runs one automation, one step at a time, saving after each. Because everything
 // a run knows is stored, it can pause for days, continue in a later call when
@@ -282,11 +284,22 @@ export async function executeRun(admin, run, { deadline }) {
   }
 }
 
-// Keeps the automation's own summary, tells its owner when it starts failing and
-// turns it off when it keeps failing, so a broken one can't run on unnoticed.
+// The run is over by now, so an alert that can't be emailed is only logged.
+async function emailAlert(userId, { toolkit, to }, name, message) {
+  try {
+    await requireAccess(userId, toolkit, "write");
+    const subject = `Automation failed: ${name}`.replace(/\s+/g, " ");
+    await withTimeout(sendMail({ userId, toolkit, to, cc: "", bcc: "", subject, body: `${message}\n\nOpen Automations in your workspace to see what happened.` }));
+  } catch (error) {
+    console.error("automation alert email failed", error);
+  }
+}
+
+// Keeps the automation's own summary, tells its owner when it fails (as often as
+// its settings ask) and turns it off when it keeps failing, so a broken one can't run on unnoticed.
 async function recordOutcome(admin, run, status, message) {
   if (run.is_test) return;
-  const { data: automation } = await admin.from("automations").select("name, active, consecutive_failures").eq("id", run.automation_id).maybeSingle();
+  const { data: automation } = await admin.from("automations").select("name, active, consecutive_failures, published_graph").eq("id", run.automation_id).maybeSingle();
   if (!automation) return;
   const failures = status === "failed" ? automation.consecutive_failures + 1 : 0;
   const turnOff = automation.active && failures >= FAILURES_BEFORE_OFF;
@@ -299,15 +312,19 @@ async function recordOutcome(admin, run, status, message) {
       ...(turnOff ? { active: false, next_run_at: null } : {}),
     })
     .eq("id", run.automation_id);
-  if (failures !== 1 && !turnOff) return;
+  const { alert, alertEmail } = settingsOf(automation.published_graph);
+  const wanted = failures > 0 && (alert === "every" || (alert === "first" && failures === 1));
+  if (!wanted && !turnOff) return;
+  const notice = turnOff
+    ? `“${automation.name}” was turned off after failing ${failures} times in a row.`
+    : `“${automation.name}” failed. ${message}`.slice(0, 500);
   await admin.from("notifications").insert({
     user_id: run.user_id,
     created_by_id: run.user_id,
-    message: turnOff
-      ? `“${automation.name}” was turned off after failing ${failures} times in a row.`
-      : `“${automation.name}” failed. ${message}`.slice(0, 500),
+    message: notice,
     type: "error",
     read: false,
     link: `/automations/${run.automation_id}`,
   });
+  if (alertEmail) await emailAlert(run.user_id, alertEmail, automation.name, notice);
 }

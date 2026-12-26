@@ -1,21 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Check, Download, FolderOpen, Loader2, Search, Trash2, Upload, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Eye, FolderOpen, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
-import { KIND_META, createDoc, docPath, formatBytes, kindFromFile } from "@/lib/office";
-import { downloadPrivateFile } from "@/lib/download";
-import { isNotesFile } from "@/lib/meet-notes";
+import FileLogo from "@/components/apps/FileLogo";
+import EmptyState from "@/components/EmptyState";
+import ErrorState from "@/components/ErrorState";
+import FileRow from "@/components/files/FileRow";
+import SearchField from "@/components/files/SearchField";
+import Section from "@/components/files/Section";
+import useFileList from "@/components/files/useFileList";
+import LoadingState from "@/components/LoadingState";
 import { downloadFileAsPdf } from "@/components/meet/notes/notes-actions";
 import NotesViewer from "@/components/meet/notes/NotesViewer";
 import PdfButton from "@/components/meet/notes/PdfButton";
+import PageHero, { HERO_BUTTON } from "@/components/PageHero";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import useReflectIQStudio from "@/hooks/useReflectIQStudio";
-import LoadingState from "@/components/LoadingState";
-import ErrorState from "@/components/ErrorState";
-import EmptyState from "@/components/EmptyState";
-import FileLogo from "@/components/apps/FileLogo";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { isNotesFile } from "@/lib/meet-notes";
+import { KIND_META, createDoc, formatBytes, kindFromFile } from "@/lib/office";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/storage")({
@@ -26,6 +29,7 @@ export const Route = createFileRoute("/_authed/storage")({
 
 const FILTERS = [
   { id: "all", label: "Everything" },
+  { id: "starred", label: "Starred" },
   { id: "sheet", label: "Spreadsheets" },
   { id: "slides", label: "Presentations" },
   { id: "form", label: "Forms" },
@@ -35,29 +39,48 @@ const FILTERS = [
   { id: "upload", label: "Files" },
 ];
 
+const FEW = 8;
+const GLANCE = [
+  { kind: "sheet", label: "Spreadsheets" },
+  { kind: "slides", label: "Presentations" },
+  { kind: "form", label: "Forms" },
+  { kind: "pdf", label: "PDFs" },
+];
+
+const metaOf = (file) =>
+  [isNotesFile(file) ? "Meeting notes" : KIND_META[file.kind]?.label || "File", file.size_bytes ? formatBytes(file.size_bytes) : "", new Date(file.updated_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })]
+    .filter(Boolean)
+    .join(" · ");
+
+function UploadButton({ uploading, onUpload }) {
+  return (
+    <label className={cn(HERO_BUTTON, "inline-flex cursor-pointer items-center gap-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2", uploading && "opacity-60")}>
+      {uploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
+      {uploading ? "Uploading…" : "Upload files"}
+      <input type="file" multiple onChange={onUpload} className="sr-only" disabled={uploading} />
+    </label>
+  );
+}
+
 function StoragePage() {
-  const navigate = useNavigate();
-  const [files, setFiles] = useState(null);
-  const [error, setError] = useState(null);
+  const { files, setFiles, menu } = useFileList();
+  const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [folder, setFolder] = useState("");
+  const [all, setAll] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [confirming, setConfirming] = useState(null);
   const [viewing, setViewing] = useState(null);
 
-  const load = useCallback(() => {
+  useEffect(() => {
     let alive = true;
-    setFiles(null);
-    setError(null);
-    backend.entities.DocFile.list({ sort: "-updated_date", limit: 100 })
+    backend.entities.DocFile.list({ sort: "-updated_date", limit: 500 })
       .then((page) => alive && setFiles(page.items || []))
-      .catch((loadError) => alive && setError(loadError?.message || "We couldn't open your storage."));
+      .catch((problem) => alive && setError(problem?.message || "Try again in a moment."));
     return () => {
       alive = false;
     };
-  }, []);
-
-  useEffect(load, [load]);
+  }, [setFiles]);
 
   const upload = async (event) => {
     const chosen = Array.from(event.target.files || []);
@@ -83,23 +106,13 @@ function StoragePage() {
     }
   };
 
-  const remove = async (file) => {
-    setConfirming(null);
-    setFiles((current) => (current || []).filter((item) => item.id !== file.id));
-    try {
-      await backend.entities.DocFile.delete(file.id);
-      toast.success("File deleted");
-    } catch {
-      toast.error("We couldn't delete that file.");
-      load();
-    }
-  };
-
-  const visible = (files || []).filter((file) => {
-    if (filter === "notes" ? !isNotesFile(file) : filter !== "all" && file.kind !== filter) return false;
-    const term = query.trim().toLowerCase();
-    return !term || String(file.title || "").toLowerCase().includes(term);
+  const folders = [...new Set((files || []).map((file) => file.folder || "My files"))].sort();
+  const matching = (files || []).filter((file) => {
+    if (filter === "starred" ? !file.starred : filter === "notes" ? !isNotesFile(file) : filter !== "all" && file.kind !== filter) return false;
+    if (folder && (file.folder || "My files") !== folder) return false;
+    return (file.title || "").toLowerCase().includes(query.trim().toLowerCase());
   });
+  const shown = all || query ? matching : matching.slice(0, FEW);
 
   useReflectIQStudio({
     studio: "storage",
@@ -111,178 +124,72 @@ function StoragePage() {
         .join(", ")}`,
   });
 
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Storage</h1>
-          <p className="mt-1.5 text-sm text-ink-muted">
-            Every spreadsheet, presentation, form and PDF you create lands here, along with anything you upload.
-          </p>
-        </div>
-        <label className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-violet to-brand-button-end px-5 text-sm font-semibold text-white shadow-lg">
-          {uploading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
-          {uploading ? "Uploading…" : "Upload files"}
-          <input type="file" multiple onChange={upload} className="hidden" disabled={uploading} />
-        </label>
-      </div>
+  const row = (file) => {
+    const notes = isNotesFile(file);
+    return (
+      <FileRow
+        key={file.id}
+        file={file}
+        meta={metaOf(file)}
+        folders={folders}
+        onOpen={notes ? () => setViewing(file) : undefined}
+        actions={notes && <span className="hidden sm:block"><PdfButton make={() => downloadFileAsPdf(file)} label={`Download ${file.title} as PDF`} /></span>}
+        menuItems={notes && <DropdownMenuItem onSelect={() => setViewing(file)} className="rounded-xl"><Eye className="mr-2.5 h-4 w-4" strokeWidth={1.7} aria-hidden="true" />View notes</DropdownMenuItem>}
+        {...menu}
+      />
+    );
+  };
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="relative sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search your files"
-            aria-label="Search your files"
-            className="h-11 rounded-xl border-line pl-9"
-          />
-        </div>
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
-          {FILTERS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setFilter(item.id)}
-              className={cn(
-                "h-9 shrink-0 rounded-lg px-3 text-xs font-semibold transition-colors",
-                filter === item.id
-                  ? "bg-brand-violet/10 text-brand-violet"
-                  : "text-ink-muted hover:bg-muted hover:text-ink"
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </div>
+  return (
+    <div className="space-y-9">
+      <PageHero lead="Your" title="storage" subtitle="Every spreadsheet, presentation, form and PDF you create lands here, along with anything you upload.">
+        <UploadButton uploading={uploading} onUpload={upload} />
+      </PageHero>
 
       {error && <ErrorState title="We couldn't open your storage" message={error} />}
       {!error && files === null && <LoadingState rows={4} label="Loading your files" />}
-
-      {!error && files?.length === 0 && (
-        <EmptyState
-          icon={FolderOpen}
-          title="Your storage is empty"
-          description="Create a spreadsheet, presentation or form, or upload a file — everything you make is kept here."
-        >
-          <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
-            <label className="cursor-pointer">
-              Upload a file
-              <input type="file" multiple onChange={upload} className="hidden" />
-            </label>
-          </Button>
+      {files?.length === 0 && (
+        <EmptyState icon={FolderOpen} title="Your storage is empty" description="Create a spreadsheet, presentation or form, or upload a file. Everything you make is kept here.">
+          <UploadButton uploading={uploading} onUpload={upload} />
         </EmptyState>
       )}
 
-      {!error && files?.length > 0 && visible.length === 0 && (
-        <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-muted">
-          Nothing matches that search.
-        </p>
-      )}
-
-      {visible.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-          {visible.map((file) => {
-            const notes = isNotesFile(file);
-            const opens = ["sheet", "slides", "form", "pdf"].includes(file.kind);
-            return (
-              <li
-                key={file.id}
-                className={cn("flex items-center gap-x-3 gap-y-1 px-3 py-3 sm:px-4", notes && "flex-wrap sm:flex-nowrap")}
-              >
-                <FileLogo kind={file.kind} size={36} />
-                <div className={cn("min-w-0 flex-1", notes && "basis-[70%] sm:basis-0")}>
-                  {notes ? (
-                    <button
-                      type="button"
-                      onClick={() => setViewing(file)}
-                      className="block max-w-full truncate text-left text-sm font-semibold text-ink hover:text-brand-violet"
-                    >
-                      {file.title || "Meeting notes"}
-                    </button>
-                  ) : (
-                    <p className="truncate text-sm font-semibold text-ink">{file.title || "Untitled"}</p>
-                  )}
-                  <p className="text-[11px] text-ink-muted">
-                    {KIND_META[file.kind]?.label || "File"}
-                    {file.size_bytes ? ` · ${formatBytes(file.size_bytes)}` : ""}
-                    {` · ${new Date(file.updated_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
-                  </p>
-                </div>
-
-                {confirming === file.id ? (
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => remove(file)}
-                      className="flex h-8 items-center gap-1 rounded-lg bg-destructive/10 px-2 text-xs font-semibold text-destructive"
-                    >
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      Delete
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirming(null)}
-                      aria-label="Cancel"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-muted"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className={cn("flex items-center gap-1", notes && "ml-auto")}>
-                    {notes ? (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setViewing(file)}
-                          className="h-8 rounded-lg px-2 text-xs font-semibold text-brand-violet"
-                        >
-                          View
-                        </Button>
-                        <PdfButton make={() => downloadFileAsPdf(file)} label={`Download ${file.title} as PDF`} />
-                      </>
-                    ) : null}
-                    {opens ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => navigate({ to: docPath(file) })}
-                        className="h-8 rounded-lg px-2 text-xs font-semibold text-brand-violet"
-                      >
-                        Open
-                      </Button>
-                    ) : null}
-                    {file.file_uri && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          downloadPrivateFile(file.file_uri, file.title).catch(() =>
-                            toast.error("We couldn't download that file.")
-                          )
-                        }
-                        aria-label={`Download ${file.title}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-muted hover:text-ink"
-                      >
-                        <Download className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setConfirming(file.id)}
-                      aria-label={`Delete ${file.title}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-destructive/10 hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
+      {files?.length > 0 && (
+        <>
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4" aria-label="At a glance">
+            {GLANCE.map(({ kind, label }) => (
+              <li key={kind}>
+                <button type="button" onClick={() => setFilter(filter === kind ? "all" : kind)} aria-pressed={filter === kind} className="card-premium flex w-full items-center gap-3 p-4 text-left aria-pressed:border-ink/40">
+                  <FileLogo kind={kind} size={36} />
+                  <span className="min-w-0"><span className="block text-[20px] font-medium leading-none text-ink">{files.filter((file) => file.kind === kind).length}</span><span className="mt-1 block truncate text-[12.5px] text-ink-muted">{label}</span></span>
+                </button>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+
+          <Section title="All files" total={query ? 0 : matching.length} few={FEW} all={all} onAll={setAll} tools={<SearchField value={query} onChange={setQuery} label="Search your files" />}>
+            <div className="flex items-center gap-2">
+              <div role="group" aria-label="Kind of file" className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
+                {FILTERS.map((item) => (
+                  <button key={item.id} type="button" onClick={() => setFilter(item.id)} aria-pressed={filter === item.id} className="h-9 shrink-0 rounded-full px-3.5 text-[13px] text-ink-muted transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-surface">
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              {folders.length > 1 && (
+                <select value={folder} onChange={(event) => setFolder(event.target.value)} aria-label="Folder" className="h-9 max-w-[150px] shrink-0 rounded-full bg-surface px-3 text-[13px] text-ink ring-1 ring-line/70">
+                  <option value="">All folders</option>
+                  {folders.map((name) => <option key={name}>{name}</option>)}
+                </select>
+              )}
+            </div>
+            {shown.length ? (
+              <ul className="overflow-hidden rounded-3xl bg-surface shadow-soft ring-1 ring-line/60">{shown.map(row)}</ul>
+            ) : (
+              <p className="rounded-3xl bg-surface p-8 text-center text-[13.5px] text-ink-muted ring-1 ring-line/60">Nothing here matches. Clear the search or pick another kind.</p>
+            )}
+          </Section>
+        </>
       )}
 
       <NotesViewer file={viewing} onClose={() => setViewing(null)} />

@@ -17,7 +17,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "ReflectIQ Workspace — Documents, data, decks and design" },
       { name: "description", content: "ReflectIQ Workspace brings documents, spreadsheets, presentations, forms, design and PDFs into one workspace, with the ReflectIQ assistant built in." },
-      { name: "theme-color", content: "#1B4CE6" },
+      { name: "theme-color", content: "#D3D6F4" },
     ],
     // No icon link: the platform adds the app's logo when serving.
     links: [
@@ -26,7 +26,7 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@300..800&family=Outfit:wght@400..700&family=Lora:wght@400;600&family=Merriweather:wght@400;700&family=Playfair+Display:wght@400;600&family=Libre+Baskerville:wght@400;700&family=Crimson+Text:wght@400;600&family=DM+Serif+Display&family=Roboto+Slab:wght@400;600&family=Poppins:wght@400;600&family=Montserrat:wght@400;600&family=Source+Sans+3:wght@400;600&family=Nunito:wght@400;600&family=Work+Sans:wght@400;600&family=Roboto:wght@400;700&family=Open+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&family=Inter:wght@300..800&family=Outfit:wght@400..700&family=Lora:wght@400;600&family=Merriweather:wght@400;700&family=Playfair+Display:wght@400;600&family=Libre+Baskerville:wght@400;700&family=Crimson+Text:wght@400;600&family=DM+Serif+Display&family=Roboto+Slab:wght@400;600&family=Poppins:wght@400;600&family=Montserrat:wght@400;600&family=Source+Sans+3:wght@400;600&family=Nunito:wght@400;600&family=Work+Sans:wght@400;600&family=Roboto:wght@400;700&family=Open+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap",
       },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", href: BRAND_LOGO_URL },

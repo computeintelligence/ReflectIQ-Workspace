@@ -77,8 +77,8 @@ export default function WritingTools({ value, onChange, disabled }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-          <Sparkles className="h-3.5 w-3.5 text-brand-violet" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted">
+          <Sparkles className="h-3.5 w-3.5 text-brand-violet" strokeWidth={1.6} aria-hidden="true" />
           AI writing
         </span>
         <ToolButton onClick={runProofread} busy={busy === "proofread"} disabled={disabled || working} emphasis>
@@ -99,7 +99,7 @@ export default function WritingTools({ value, onChange, disabled }) {
       {error && <p className="mt-2 text-[12px] font-medium text-destructive">{error}</p>}
 
       {result?.kind === "text" && result.text && (
-        <div className="mt-2 rounded-xl border border-line bg-canvas/60 p-3">
+        <div className="mt-2 rounded-2xl border border-line/70 bg-canvas/60 p-3">
           <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-ink/90">
             {result.text}
           </p>
@@ -107,7 +107,7 @@ export default function WritingTools({ value, onChange, disabled }) {
             <button
               type="button"
               onClick={() => setResult(null)}
-              className="h-8 rounded-lg border border-line px-2.5 text-[12px] font-medium text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+              className="h-8 rounded-full border border-line px-3.5 text-[12px] font-medium text-ink-muted transition-colors hover:bg-surface hover:text-ink"
             >
               Keep mine
             </button>
@@ -117,7 +117,7 @@ export default function WritingTools({ value, onChange, disabled }) {
                 onChange(result.text);
                 setResult(null);
               }}
-              className="btn-brand inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-semibold"
+              className="btn-brand inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium"
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               Use this
@@ -127,9 +127,9 @@ export default function WritingTools({ value, onChange, disabled }) {
       )}
 
       {result?.kind === "issues" && (
-        <div className="mt-2 rounded-xl border border-line bg-canvas/60 p-3">
+        <div className="mt-2 rounded-2xl border border-line/70 bg-canvas/60 p-3">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-[12px] font-semibold text-ink">
+            <p className="text-[12px] font-medium text-ink">
               {result.issues.length
                 ? `${result.issues.length} ${result.issues.length === 1 ? "suggestion" : "suggestions"}`
                 : "No problems found — this reads clean."}
@@ -138,9 +138,9 @@ export default function WritingTools({ value, onChange, disabled }) {
               type="button"
               onClick={() => setResult(null)}
               aria-label="Close suggestions"
-              className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+              className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink"
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <X className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
             </button>
           </div>
 
@@ -150,7 +150,7 @@ export default function WritingTools({ value, onChange, disabled }) {
                 {result.issues.map((issue, index) => (
                   <li key={`${issue.original}-${index}`} className="text-[12px] leading-snug text-ink-muted">
                     <span className="text-ink/80 line-through decoration-destructive/60">{issue.original}</span>
-                    {issue.suggestion && <span className="ml-1.5 font-semibold text-ink">→ {issue.suggestion}</span>}
+                    {issue.suggestion && <span className="ml-1.5 font-medium text-ink">→ {issue.suggestion}</span>}
                     {issue.note && <span className="mt-0.5 block text-[11.5px]">{issue.note}</span>}
                   </li>
                 ))}
@@ -159,7 +159,7 @@ export default function WritingTools({ value, onChange, disabled }) {
                 <button
                   type="button"
                   onClick={applyFixes}
-                  className="btn-brand inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-semibold"
+                  className="btn-brand inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium"
                 >
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   Apply all fixes
@@ -180,8 +180,8 @@ function ToolButton({ children, onClick, busy, disabled, emphasis }) {
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11.5px] font-medium transition-colors",
-        emphasis ? "border-brand-violet/35 text-brand-violet hover:bg-brand-violet/10" : "border-line text-ink-muted hover:bg-canvas hover:text-ink",
+        "inline-flex h-7 items-center gap-1 rounded-full border bg-surface px-3 text-[11.5px] font-medium transition-colors",
+        emphasis ? "border-ink/25 text-ink hover:border-ink/50" : "border-line text-ink-muted hover:bg-canvas hover:text-ink",
         disabled && "cursor-not-allowed opacity-50"
       )}
     >
