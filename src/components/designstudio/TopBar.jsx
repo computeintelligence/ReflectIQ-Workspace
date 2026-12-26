@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import AiMark from "@/components/reflectiq/AiMark";
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronDown, Cloud, CloudOff, Film, ImageIcon, Loader2, PanelsTopLeft, Pencil, Share2, Upload } from "lucide-react";
+import { ChevronDown, Cloud, CloudOff, Film, ImageIcon, Loader2, PanelsTopLeft, Pencil, Share2, Upload } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import { IconButton } from "@/components/designstudio/ui";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -19,7 +18,7 @@ function ago(date, now) {
   return `${Math.round(hours / 24)} days ago`;
 }
 
-export default function TopBar({ name, onName, save, panels, onPanels, onShare, onExport, busy, still = false, motion = false, aiOpen = false, onAi }) {
+export default function TopBar({ name, onName, save, onRetrySave, panels, onPanels, onShare, onExport, busy, still = false, motion = false, aiOpen = false, onAi }) {
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -29,14 +28,6 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
 
   return (
     <header className="flex h-11 shrink-0 items-center gap-3">
-      <Link
-        to="/design"
-        search={{ tab: "projects" }}
-        aria-label="Back to your projects"
-        className="flex h-8 w-6 shrink-0 items-center justify-center text-[#141418] transition-opacity hover:opacity-60"
-      >
-        <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.75} />
-      </Link>
 
       <label className="group flex min-w-0 items-center gap-1.5">
         {/* The hidden copy sizes the field to the title, so the pencil sits beside it. */}
@@ -58,17 +49,20 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
 
       <div className="ml-auto flex items-center gap-3">
         <span className="hidden items-center gap-1.5 text-[12px] text-[#6f6f78] lg:flex" role="status">
+          {save.state === "error" ? (
+            <button type="button" onClick={onRetrySave} className="flex items-center gap-1.5 text-[#c0392b] underline-offset-2 hover:underline">
+              <CloudOff className="h-3.5 w-3.5" /> Couldn't save — retry
+            </button>
+          ) : null}
           {save.state === "saving" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : save.state === "error" ? (
-            <CloudOff className="h-3.5 w-3.5 text-[#c0392b]" />
-          ) : (
+          ) : save.state === "error" ? null : (
             <Cloud className="h-3.5 w-3.5" />
           )}
-          {save.state === "saving"
-            ? "Saving…"
-            : save.state === "error"
-              ? "Couldn't save — retrying"
+          {save.state === "error"
+            ? null
+            : save.state === "saving"
+              ? "Saving…"
               : save.state === "dirty"
                 ? "Unsaved changes"
                 : `Last saved ${ago(save.at, now)}`}

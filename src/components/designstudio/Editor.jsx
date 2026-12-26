@@ -12,6 +12,7 @@ import Stage from "@/components/designstudio/Stage";
 import StillBar from "@/components/designstudio/StillBar";
 import StudioRail from "@/components/designstudio/StudioRail";
 import StudioPages from "@/components/designstudio/StudioPages";
+import useDesignSave from "@/components/designstudio/useDesignSave";
 import Timeline from "@/components/designstudio/Timeline";
 import TopBar from "@/components/designstudio/TopBar";
 import useHistory from "@/components/designstudio/useHistory";
@@ -117,7 +118,7 @@ export default function Editor({ row, initialProject }) {
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [save, setSave] = useState({ state: "saved", at: row.updated_date ? new Date(row.updated_date) : new Date() });
+  const [save, retrySave] = useDesignSave({ id: row.id, owned: Boolean(row.design?.owned), project, at: row.updated_date });
 
   const projectRef = useRef(project);
   const timeRef = useRef(0);
@@ -179,26 +180,6 @@ export default function Editor({ row, initialProject }) {
   useEffect(() => {
     if (!playing) pool.pauseAll();
   }, [playing, pool]);
-
-  // — Autosave.
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return undefined;
-    }
-    setSave((current) => ({ ...current, state: "dirty" }));
-    const timer = setTimeout(async () => {
-      setSave((current) => ({ ...current, state: "saving" }));
-      try {
-        await saveDesign(row.id, project, Boolean(row.design?.owned));
-        setSave({ state: "saved", at: new Date() });
-      } catch {
-        setSave((current) => ({ ...current, state: "error" }));
-      }
-    }, 1400);
-    return () => clearTimeout(timer);
-  }, [project, row.id, row.design?.owned]);
 
   // — Selection and seeking.
   const select = useCallback((id, options = {}) => {
@@ -1104,6 +1085,7 @@ export default function Editor({ row, initialProject }) {
             name={project.name}
             onName={(name) => live((p) => ({ ...p, name }))}
             save={save}
+            onRetrySave={retrySave}
             panels={panels}
             onPanels={() => setPanels((value) => !value)}
             onShare={share}
