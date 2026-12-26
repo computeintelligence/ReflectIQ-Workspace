@@ -43,7 +43,7 @@ function draw(canvas, image, now, limit) {
   ctx.drawImage(image, sx, sy, sw, sh, (-sw * k) / 2, (-sh * k) / 2, sw * k, sh * k);
 }
 
-function PhotoEditor({ d }) {
+export function PhotoEditor({ d, place = "slide" }) {
   const el = d.one?.type === "image" ? d.one : null;
   const url = el ? (el.uri ? d.urls[el.uri] : el.url) : "";
   const [now, setNow] = useState(START);
@@ -63,7 +63,7 @@ function PhotoEditor({ d }) {
     return () => { live = false; };
   }, [url]);
   useEffect(() => { if (image && canvas.current) draw(canvas.current, image, now, 420); }, [image, now]);
-  if (!url) return <Box><p>Select a picture on the slide to edit it.</p></Box>;
+  if (!url) return <Box><p>Select a picture on the {place} to edit it.</p></Box>;
   const save = async () => {
     setBusy(true);
     try {
@@ -84,7 +84,7 @@ function PhotoEditor({ d }) {
       <div className="grid grid-cols-3 gap-1">{LOOKS.map(([name, look]) => <button key={name} type="button" className={cn(ghost, "h-7 px-1 text-[12px]")} onClick={() => setNow({ ...START, l: now.l, r: now.r, t: now.t, b: now.b, turn: now.turn, flipX: now.flipX, flipY: now.flipY, ...look })}>{name}</button>)}</div>
       <div className="grid grid-cols-3 gap-1"><button type="button" aria-label="Turn right" className={ghost} onClick={() => setNow({ ...now, turn: (now.turn + 90) % 360 })}><RotateCw className="h-4 w-4" /></button><button type="button" aria-label="Flip left to right" className={ghost} onClick={() => setNow({ ...now, flipX: !now.flipX })}><FlipHorizontal2 className="h-4 w-4" /></button><button type="button" aria-label="Flip top to bottom" className={ghost} onClick={() => setNow({ ...now, flipY: !now.flipY })}><FlipVertical2 className="h-4 w-4" /></button></div>
       {RANGES.map(([id, label, min, max]) => <label key={id} className="block"><span className="flex justify-between"><span>{label}</span><span>{now[id]}</span></span><input type="range" aria-label={label} min={min} max={max} value={now[id]} onChange={(event) => setNow({ ...now, [id]: Number(event.target.value) })} className="w-full accent-[#2b66d4]" /></label>)}
-      <button type="button" disabled={!image || busy} className={cn(solid, "w-full")} onClick={save}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Apply to slide</button>
+      <button type="button" disabled={!image || busy} className={cn(solid, "w-full")} onClick={save}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Apply to {place}</button>
     </Box>
   );
 }
@@ -151,7 +151,7 @@ function LanguageTool({ d }) {
   );
 }
 
-function Thesaurus({ ui }) {
+export function Thesaurus({ ui, place = "slide" }) {
   const [word, setWord] = useState("");
   const [found, setFound] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -173,8 +173,8 @@ function Thesaurus({ ui }) {
   return (
     <Box>
       <form className="flex gap-1" onSubmit={(event) => { event.preventDefault(); look(word); }}><input aria-label="Word" value={word} onChange={(event) => setWord(event.target.value)} placeholder="Type a word" className={field} /><button type="submit" className={solid} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Find"}</button></form>
-      <button type="button" className={cn(ghost, "w-full")} onMouseDown={(event) => event.preventDefault()} onClick={() => { const picked = ui.selectedText(); if (picked) look(picked); else toast("Select a word on the slide first"); }}>Look up the selected word</button>
-      <Small>Pick a word below to put it on the slide in place of the selected text.</Small>
+      <button type="button" className={cn(ghost, "w-full")} onMouseDown={(event) => event.preventDefault()} onClick={() => { const picked = ui.selectedText(); if (picked) look(picked); else toast(`Select a word on the ${place} first`); }}>Look up the selected word</button>
+      <Small>Pick a word below to put it on the {place} in place of the selected text.</Small>
       {found && !found.length && <p role="status">No matches for “{word}”.</p>}
       {found?.map(([name, list]) => <div key={name}><h3 className="mb-1 font-semibold">{name}</h3><div className="flex flex-wrap gap-1">{list.map((item) => <button key={item.word} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => ui.insertText(item.word)} className={cn(ghost, "h-6 px-2 text-[12px]")}>{item.word}</button>)}</div></div>)}
     </Box>

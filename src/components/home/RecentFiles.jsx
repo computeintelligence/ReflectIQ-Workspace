@@ -1,31 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { FileText, Search, X } from "lucide-react";
-import { KIND_META, docPath } from "@/lib/office";
-import FileLogo from "@/components/apps/FileLogo";
+import { KIND_META } from "@/lib/office";
+import FileCard from "@/components/files/FileCard";
 import { relativeTime } from "@/lib/format";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import LoadingState from "@/components/LoadingState";
-
-// One saved file, in the dashboard's small card shape: its app's logo, the
-// title, then the kind and when it was last touched.
-function FileCard({ file }) {
-  return (
-    <Link
-      to={docPath(file)}
-      className="card-premium group flex h-full flex-col p-4"
-    >
-      <FileLogo kind={file.kind} size={36} />
-      <span className="mt-3 line-clamp-2 text-[13px] font-semibold leading-snug text-ink transition-colors group-hover:text-brand-violet">
-        {file.title || "Untitled"}
-      </span>
-      <span className="mt-auto pt-2 text-[11px] text-ink-muted">
-        {KIND_META[file.kind]?.label || "File"}
-        {` · ${relativeTime(file.updated_date).toLowerCase()}`}
-      </span>
-    </Link>
-  );
-}
 
 // The left column: the six files touched most recently as cards, with a compact
 // search field that asks the backend for a title match.
@@ -38,14 +18,15 @@ export default function RecentFiles({
   searching,
   onCreateDocument,
   creating,
+  menu,
 }) {
   const empty = files !== null && files.length === 0;
 
   return (
-    <section aria-labelledby="recent-files-heading" className="rounded-3xl border border-line bg-surface p-5 shadow-soft">
+    <section aria-labelledby="recent-files-heading">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h2 id="recent-files-heading" className="font-display text-lg font-bold text-ink">
+          <h2 id="recent-files-heading" className="font-display text-[19px] font-medium text-ink">
             {searching ? "Search results" : "Recent files"}
           </h2>
           <p className="mt-0.5 text-[12px] text-ink-muted">
@@ -53,7 +34,7 @@ export default function RecentFiles({
           </p>
         </div>
 
-        <div className="flex w-full items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 py-1 sm:w-[240px]">
+        <div className="flex w-full items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 shadow-soft ring-1 ring-line/70 sm:w-[240px]">
           <Search className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
           <input
             type="search"
@@ -95,22 +76,22 @@ export default function RecentFiles({
               type="button"
               onClick={onCreateDocument}
               disabled={creating}
-              className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-70"
+              className="inline-flex h-11 items-center justify-center rounded-full btn-brand px-4 text-sm font-medium disabled:opacity-70"
             >
               {creating ? "Creating…" : "New document"}
             </button>
             <Link
               to="/storage"
-              className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas"
+              className="inline-flex h-11 items-center justify-center rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas"
             >
               Go to storage
             </Link>
           </EmptyState>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-3 xl:grid-cols-3">
             {files.map((file) => (
               <li key={file.id}>
-                <FileCard file={file} />
+                <FileCard file={file} meta={`${KIND_META[file.kind]?.label || "File"} · ${relativeTime(file.updated_date)}`} {...menu} />
               </li>
             ))}
           </ul>

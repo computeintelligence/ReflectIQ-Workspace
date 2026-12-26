@@ -1,5 +1,5 @@
 import { Bold, Check, Italic, Replace, Trash2 } from "lucide-react";
-import { DRAWN, INKS, MARKERS, TOOLS } from "@/components/pdf/tools";
+import { DRAWN, FILLABLE, INKS, MARKERS, TOOLS } from "@/components/pdf/tools";
 import { FONTS } from "@/lib/pdf/engine";
 import { cn } from "@/lib/utils";
 
@@ -62,18 +62,20 @@ export default function ContextBar({ tool, draft, selected, look, onLook, onStyl
         {!selected.nested && <button type="button" onClick={onDelete} className={cn(BUTTON, "text-destructive")}><Trash2 className="h-4 w-4" aria-hidden="true" />Delete</button>}
       </>
     );
-  } else if (tool === "text" || tool === "date") {
+  } else if (["text", "date", "name", "initials"].includes(tool)) {
     content = <TextStyle style={{ ...look, size: look.size }} onStyle={onLook} />;
   } else if (tool === "highlight") {
     content = <Swatches label="Highlighter" colors={MARKERS} value={look.marker} custom={false} onPick={(marker) => onLook({ marker })} />;
-  } else if (["check", "cross", "dot"].includes(tool)) {
+  } else if (["check", "cross", "dot", "underline", "strike"].includes(tool)) {
     content = <Swatches label="Colour" colors={INKS.slice(0, 5)} value={look.color} onPick={(color) => onLook({ color })} />;
   } else if (DRAWN.includes(tool)) {
     content = (
       <>
         <Swatches label="Line colour" colors={INKS.slice(0, 5)} value={look.color} onPick={(color) => onLook({ color })} />
         <select value={look.width} onChange={(event) => onLook({ width: Number(event.target.value) })} aria-label="Line width" className={SELECT}>{[0.75, 1, 1.5, 2, 3, 5, 8].map((width) => <option key={width} value={width}>{width} pt</option>)}</select>
-        {["rect", "ellipse"].includes(tool) && <><span className="pl-2 text-[13px] text-ink-muted">Fill</span><Swatches label="Fill" none colors={["#FFFFFF", ...MARKERS.slice(0, 3)]} value={look.fill} onPick={(fill) => onLook({ fill })} /></>}
+        <select value={look.dash ? "dashed" : "solid"} onChange={(event) => onLook({ dash: event.target.value === "dashed" })} aria-label="Line style" className={SELECT}><option value="solid">Solid</option><option value="dashed">Dashed</option></select>
+        <select value={look.opacity} onChange={(event) => onLook({ opacity: Number(event.target.value) })} aria-label="Opacity" className={SELECT}>{[1, 0.75, 0.5, 0.25].map((value) => <option key={value} value={value}>{value * 100}% opaque</option>)}</select>
+        {FILLABLE.includes(tool) && <><span className="pl-2 text-[13px] text-ink-muted">Fill</span><Swatches label="Fill" none colors={["#FFFFFF", ...MARKERS.slice(0, 3)]} value={look.fill} onPick={(fill) => onLook({ fill })} /></>}
       </>
     );
   }

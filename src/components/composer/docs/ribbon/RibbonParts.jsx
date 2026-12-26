@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
@@ -216,3 +217,39 @@ export function RibbonPanelRow({ children, note, checked, onSelect, className })
     </DropdownMenuItem>
   );
 }
+
+// Colour swatches with a free choice at the end. The free choice is applied when
+// the picker closes, so the page keeps its selection while someone browses.
+const COLOURS = ["#000000", "#1F2430", "#6B7280", "#C0392B", "#D92D20", "#ED7D31", "#F59E0B", "#2E9E6B", "#0F766E", "#0EA5E9", "#2B66D4", "#1E3A8A", "#6D4AFF", "#9333EA", "#EC4899", "#FFFFFF"];
+export const HIGHLIGHTS = ["#FFF3A3", "#C9F7D0", "#CFE8FF", "#FFD6E7", "#EADCFB", "#FDE2C8", "#A7F3D0", "#E5E7EB"];
+
+export function RibbonSwatches({ colours = COLOURS, onPick, none }) {
+  const custom = useRef(null);
+  useEffect(() => {
+    const input = custom.current;
+    const pick = () => onPick(input.value);
+    input?.addEventListener("change", pick);
+    return () => input?.removeEventListener("change", pick);
+  });
+  return (
+    <div className="w-[204px] p-2">
+      <div className="grid grid-cols-8 gap-1">
+        {colours.map((colour) => (
+          <DropdownMenuItem key={colour} onSelect={() => onPick(colour)} aria-label={`Colour ${colour}`} title={colour} className="h-5 w-5 cursor-pointer rounded-[3px] border border-black/15 p-0 focus:ring-2 focus:ring-[#2F5FB8]" style={{ backgroundColor: colour }} />
+        ))}
+      </div>
+      {none && <DropdownMenuItem onSelect={() => onPick(null)} className="mt-1.5 px-1 py-1 text-[12px]">{none}</DropdownMenuItem>}
+      <label className="mt-1 flex items-center gap-2 px-1 py-1 text-[12px]">
+        <input ref={custom} type="color" defaultValue="#2b66d4" aria-label="Custom colour" className="h-6 w-8 cursor-pointer" />
+        Custom colour
+      </label>
+    </div>
+  );
+}
+
+// The plain rows most menus are made of.
+export const menuItem = (label, onSelect, extra = {}) => (
+  <DropdownMenuItem key={label} onSelect={onSelect} className="rounded-none px-3 py-[5px] text-[12px] text-[#333] focus:bg-[#F0F0F0]" {...extra}>
+    {label}
+  </DropdownMenuItem>
+);

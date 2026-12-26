@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { FileText, FolderOpen, LogOut, Mail, Palette, Settings } from "lucide-react";
 import { backend } from "@/api/backend";
 import { useAuth } from "@/lib/AuthContext";
+import PageHero from "@/components/PageHero";
 import UserAvatar from "@/components/UserAvatar";
 import { Button } from "@/components/ui/button";
 
@@ -14,8 +15,8 @@ export const Route = createFileRoute("/_authed/profile")({
 
 function Stat({ label, value }) {
   return (
-    <div className="rounded-xl border border-line bg-canvas px-3 py-2.5">
-      <p className="text-lg font-bold tabular-nums text-ink">{value}</p>
+    <div className="rounded-2xl bg-canvas/60 px-4 py-3 ring-1 ring-line/60">
+      <p className="text-[22px] font-medium tracking-tight tabular-nums text-ink">{value}</p>
       <p className="text-[11px] font-medium text-ink-muted">{label}</p>
     </div>
   );
@@ -56,67 +57,70 @@ function ProfilePage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Profile</h1>
-        <p className="mt-1.5 text-sm text-ink-muted">Who you are in this workspace, and what you've made.</p>
-      </div>
+    <div className="w-full space-y-6">
+      <PageHero
+        lead="Your"
+        title="profile"
+        subtitle="Who you are in this workspace, and what you've made."
+      />
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <div className="flex items-center gap-4">
-          <UserAvatar user={user} size="lg" />
-          <div className="min-w-0">
-            <p className="truncate text-lg font-semibold text-ink">{user?.full_name || "Author"}</p>
-            <p className="flex items-center gap-1.5 truncate text-sm text-ink-muted">
-              <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {user?.email}
-            </p>
-            {memberSince && (
-              <p className="mt-1 text-xs text-ink-muted">Member since {memberSince}</p>
-            )}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <section className="xl:col-span-2 rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+          <div className="flex items-center gap-4">
+            <UserAvatar user={user} size="lg" />
+            <div className="min-w-0">
+              <p className="truncate text-lg font-medium text-ink">{user?.full_name || "Author"}</p>
+              <p className="flex items-center gap-1.5 truncate text-sm text-ink-muted">
+                <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+                {user?.email}
+              </p>
+              {memberSince && (
+                <p className="mt-1 text-xs text-ink-muted">Member since {memberSince}</p>
+              )}
+            </div>
           </div>
-        </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Stat label="Documents" value={books ? books.length : "—"} />
-          <Stat label="Words written" value={totalWords.toLocaleString("en-US")} />
-          <Stat label="Designs" value={(books || []).filter((book) => book.design).length} />
-        </div>
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Stat label="Documents" value={books ? books.length : "—"} />
+            <Stat label="Words written" value={totalWords.toLocaleString("en-US")} />
+            <Stat label="Designs" value={(books || []).filter((book) => book.design).length} />
+          </div>
 
-        <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-          Your name and email come from your sign-in and can't be edited here. The author name used on
-          designs is set per document in the design studio.
-        </p>
-      </section>
+          <p className="mt-4 text-xs leading-relaxed text-ink-muted">
+            Your name and email come from your sign-in and can't be edited here. The author name used on
+            designs is set per document in the design studio.
+          </p>
+        </section>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">Jump back in</h2>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {links.map(({ to, label, icon: Icon }) => (
-            <li key={to}>
-              <Link
-                to={to}
-                className="flex h-11 items-center gap-2.5 rounded-xl border border-line px-3 text-sm font-medium text-ink transition-colors hover:border-brand-violet/40 hover:text-brand-violet"
-              >
-                <Icon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+          <h2 className="text-[16px] font-medium tracking-tight text-ink">Jump back in</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {links.map(({ to, label, icon: Icon }) => (
+              <li key={to}>
+                <Link
+                  to={to}
+                  className="flex h-11 items-center gap-2.5 rounded-full border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-ink/25"
+                >
+                  <Icon className="h-4 w-4 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">Session</h2>
-        <Button
-          onClick={() => logout()}
-          variant="outline"
-          className="mt-4 h-11 rounded-xl border-line bg-surface px-4 text-sm font-semibold"
-        >
-          <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
-          Sign out
-        </Button>
-      </section>
+        <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+          <h2 className="text-[16px] font-medium tracking-tight text-ink">Session</h2>
+          <Button
+            onClick={() => logout()}
+            variant="outline"
+            className="mt-4 h-11 rounded-full border-line bg-surface px-4 text-sm font-medium"
+          >
+            <LogOut className="mr-2 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+            Sign out
+          </Button>
+        </section>
+      </div>
     </div>
   );
 }

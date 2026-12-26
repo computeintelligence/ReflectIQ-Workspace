@@ -4,6 +4,7 @@ import { BellOff, CheckCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { relativeTime } from "@/lib/format";
+import PageHero from "@/components/PageHero";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
 import EmptyState from "@/components/EmptyState";
@@ -61,30 +62,28 @@ function NotificationsPage() {
   const unreadCount = items?.filter((item) => !item.read).length || 0;
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Notifications</h1>
-          <p className="mt-1.5 text-sm text-ink-muted">
-            {unreadCount > 0 ? `${unreadCount} unread` : "You're up to date"}
-          </p>
-        </div>
+    <div className="w-full space-y-6">
+      <PageHero
+        lead="Your"
+        title="notifications"
+        subtitle={unreadCount > 0 ? `${unreadCount} unread` : "You're up to date"}
+      >
         {unreadCount > 0 && (
           <Button
             onClick={markAllRead}
             disabled={marking}
             variant="outline"
-            className="h-11 rounded-xl border-line bg-surface px-4 text-sm font-semibold"
+            className="h-11 rounded-full border-line bg-surface px-4 text-sm font-medium"
           >
             {marking ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              <CheckCheck className="mr-2 h-4 w-4" aria-hidden="true" />
+              <CheckCheck className="mr-2 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
             )}
             Mark all as read
           </Button>
         )}
-      </div>
+      </PageHero>
 
       {error ? (
         <ErrorState
@@ -100,7 +99,7 @@ function NotificationsPage() {
           title="Nothing to read yet"
           description="Creating a document or importing a file leaves a note here."
         >
-          <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
+          <Button asChild className="btn-brand h-11 rounded-full px-4 text-sm font-medium">
             <Link to="/composer">Open documents</Link>
           </Button>
         </EmptyState>
@@ -111,7 +110,7 @@ function NotificationsPage() {
               <>
                 <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", TYPE_DOTS[item.type] || "bg-ink-muted")} />
                 <span className="min-w-0 flex-1">
-                  <span className={cn("block text-sm", item.read ? "text-ink-muted" : "font-semibold text-ink")}>
+                  <span className={cn("block text-sm", item.read ? "text-ink-muted" : "font-medium text-ink")}>
                     {item.message}
                   </span>
                   <span className="mt-0.5 block text-xs text-ink-muted">
@@ -126,12 +125,12 @@ function NotificationsPage() {
                 {item.link ? (
                   <Link
                     to={item.link}
-                    className="flex min-h-[60px] gap-3 rounded-2xl border border-line bg-surface p-4 shadow-soft transition-colors hover:border-brand-violet/35"
+                    className="card-premium flex min-h-[60px] gap-3 p-4"
                   >
                     {content}
                   </Link>
                 ) : (
-                  <div className="flex min-h-[60px] gap-3 rounded-2xl border border-line bg-surface p-4 shadow-soft">
+                  <div className="flex min-h-[60px] gap-3 rounded-[20px] bg-surface p-4 shadow-soft ring-1 ring-line/60">
                     {content}
                   </div>
                 )}

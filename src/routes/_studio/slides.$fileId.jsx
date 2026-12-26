@@ -59,7 +59,7 @@ function SlidePage() {
       {state.status === "error" && <ErrorState title="We couldn't open that presentation" message={state.message || "Check your connection and try again."} />}
       {state.status === "missing" && (
         <EmptyState icon={Presentation} title="That presentation isn't here" description="It may have been deleted, or its owner stopped sharing it.">
-          <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold"><Link to="/slides">Back to presentations</Link></Button>
+          <Button asChild className="btn-brand h-11 rounded-full px-4 text-sm font-semibold"><Link to="/slides">Back to presentations</Link></Button>
         </EmptyState>
       )}
     </div>

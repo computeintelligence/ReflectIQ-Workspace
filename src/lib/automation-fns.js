@@ -1,11 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
+import isEqual from "lodash/isEqual";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { listTools, getTool } from "@/lib/composio.server";
 import { getServiceClient } from "@/lib/supabase-admin.server";
-import { STEPS } from "@/lib/automations/catalog";
-import { checkGraph, MAX_STEPS, storedGraph, triggerOf } from "@/lib/automations/graph";
+import { draftFromPrompt } from "@/lib/automations/draft.server";
+import { checkGraph, storedGraph, triggerOf } from "@/lib/automations/graph";
 import { executeRun } from "@/lib/automations/engine.server";
+import { GraphSchema } from "@/lib/automations/schema";
+import { SettingsSchema } from "@/lib/automations/settings";
 import { nextCheck } from "@/lib/automations/scheduler.server";
 import { sampleTrigger } from "@/lib/automations/triggers.server";
 
@@ -13,32 +16,11 @@ import { sampleTrigger } from "@/lib/automations/triggers.server";
 // call first shows that the automation belongs to the person asking.
 
 const Id = z.string().uuid();
-const NodeId = z.string().min(1).max(60);
 const Slug = z.string().min(1).max(120).regex(/^[a-zA-Z0-9_-]+$/);
-
-const Graph = z.object({
-  nodes: z
-    .array(
-      z.object({
-        id: NodeId,
-        position: z.object({ x: z.number().finite(), y: z.number().finite() }),
-        data: z.object({
-          kind: z.enum(Object.keys(STEPS)),
-          key: z.string().max(60).regex(/^[a-z][a-z0-9_]*$/),
-          label: z.string().max(80),
-          config: z.record(z.string(), z.any()),
-          disabled: z.boolean().optional(),
-          retries: z.number().int().min(0).max(3).optional(),
-          onError: z.enum(["stop", "continue"]).optional(),
-        }),
-      })
-    )
-    .max(MAX_STEPS),
-  edges: z.array(z.object({ id: z.string().max(200), source: NodeId, target: NodeId, sourceHandle: z.string().max(60).nullish() })).max(200),
-});
 
 const HOURLY_MANUAL_RUNS = 120;
 const RUN_BUDGET_MS = 50000;
+const KEPT_VERSIONS = 30;
 
 async function ownAutomation(admin, id, userId) {
   const { data, error } = await admin.from("automations").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
@@ -52,6 +34,31 @@ function requireValid(graph) {
   if (!problems.length) return;
   const label = graph.nodes.find((node) => node.id === problems[0].nodeId)?.data.label;
   throw new Error(label ? `${label}: ${problems[0].message}` : problems[0].message);
+}
+
+// Remembers what went live. The automation is already running by then, so a
+// version that can't be stored is logged rather than reported as a failure.
+async function recordVersion(admin, automation, { nodes, edges }) {
+  try {
+    const { data: latest, error } = await admin
+      .from("automation_versions")
+      .select("number, graph")
+      .eq("automation_id", automation.id)
+      .order("number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    // Settings are left out: bringing back old steps shouldn't change who is alerted.
+    const graph = JSON.parse(JSON.stringify({ nodes, edges }));
+    if (isEqual(latest?.graph, graph)) return;
+    const number = (latest?.number || 0) + 1;
+    const added = await admin.from("automation_versions").insert({ automation_id: automation.id, user_id: automation.user_id, number, graph });
+    if (added.error) throw added.error;
+    const pruned = await admin.from("automation_versions").delete().eq("automation_id", automation.id).lte("number", number - KEPT_VERSIONS);
+    if (pruned.error) throw pruned.error;
+  } catch (error) {
+    console.error("automation version not stored", error);
+  }
 }
 
 async function goLive(admin, automation, graph) {
@@ -71,15 +78,17 @@ async function goLive(admin, automation, graph) {
     })
     .eq("id", automation.id);
   if (error) throw new Error(error.message);
+  await recordVersion(admin, automation, graph);
 }
 
 export const publishAutomation = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ id: Id, graph: Graph }))
+  .validator(z.object({ id: Id, graph: GraphSchema }))
   .handler(async ({ data, context }) => {
     const admin = await getServiceClient();
     const automation = await ownAutomation(admin, data.id, context.user.id);
-    const graph = storedGraph(data.graph);
+    // An editor left open may hold older settings than the ones saved since.
+    const graph = storedGraph({ ...data.graph, settings: automation.published_graph?.settings || data.graph.settings });
     await goLive(admin, automation, graph);
     const { error } = await admin.from("automations").update({ graph }).eq("id", automation.id);
     if (error) throw new Error(error.message);
@@ -100,6 +109,33 @@ export const setAutomationActive = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+export const saveAutomationSettings = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: Id, settings: SettingsSchema }))
+  .handler(async ({ data: { id, settings }, context }) => {
+    const admin = await getServiceClient();
+    // The editor may be saving steps at this moment, so the write only lands on
+    // the version that was read; otherwise it reads again.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const { graph, published_graph, updated_date } = await ownAutomation(admin, id, context.user.id);
+      const { data: saved, error } = await admin
+        .from("automations")
+        .update({ graph: { ...graph, settings }, ...(published_graph ? { published_graph: { ...published_graph, settings } } : {}) })
+        .eq("id", id)
+        .eq("updated_date", updated_date)
+        .select("id");
+      if (error) throw new Error(error.message);
+      if (saved.length) return { ok: true };
+    }
+    throw new Error("This automation was being changed at the same time. Try again.");
+  });
+
+// Only a draft: it is handed back to the page, and nothing is stored or run.
+export const draftAutomation = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ prompt: z.string().trim().min(8).max(1200), timezone: z.string().max(60).optional() }))
+  .handler(({ data }) => draftFromPrompt(data.prompt, data.timezone));
 
 // Runs the workflow now and stays with it. The page supplies the run's id so it
 // can follow each step while this call is still working.
@@ -139,7 +175,7 @@ async function runNow({ admin, automation, runId, graph, triggerData, isTest }) 
 
 export const runAutomation = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ id: Id, runId: Id, graph: Graph.optional() }))
+  .validator(z.object({ id: Id, runId: Id, graph: GraphSchema.optional() }))
   .handler(async ({ data, context }) => {
     const admin = await getServiceClient();
     const automation = await ownAutomation(admin, data.id, context.user.id);

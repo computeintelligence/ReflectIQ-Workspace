@@ -1,6 +1,7 @@
 import { useState } from "react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronDown, Clapperboard, Loader2, Send, Sparkles, Timer, Wand2 } from "lucide-react";
+import { ChevronDown, Clapperboard, Loader2, Send, Timer, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Field, IconButton, PillButton, inputClass } from "@/components/designstudio/ui";
 import { generateIllustration } from "@/lib/studio-fns";
@@ -139,7 +140,7 @@ export function TextToVideo({ project, onRatio, onResult }) {
           {scenes} scenes · adds to the timeline
         </span>
         <PillButton dark onClick={generate} disabled={busy || prompt.trim().length < 8} className="h-9 px-4">
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <AiMark className="h-3.5 w-3.5" />}
           {busy ? "Building…" : "Generate"}
         </PillButton>
       </div>
@@ -225,7 +226,7 @@ export function TextToImage({ onAdd }) {
       </div>
       <div className="mt-3 flex shrink-0 justify-end border-t border-[#eeeef0] pt-3">
         <PillButton dark onClick={generate} disabled={busy || prompt.trim().length < 8} className="h-9 px-4">
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <AiMark className="h-3.5 w-3.5" />}
           {busy ? "Painting…" : "Generate"}
         </PillButton>
       </div>

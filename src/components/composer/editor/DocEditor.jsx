@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import StyledTable from "@/components/composer/editor/StyledTable";
 import ResizableImage from "@/components/composer/editor/ResizableImage";
@@ -10,10 +11,15 @@ import InkStyle from "@/components/composer/editor/InkStyle";
 import ShapeNode from "@/components/composer/editor/ShapeNode";
 import ProofMarks, { proofKey } from "@/components/composer/editor/ProofMarks";
 import { Indent, Subscript, Superscript } from "@/components/composer/editor/ScriptMarks";
+import FigureNode from "@/components/composer/editor/FigureNode";
+import { BlockStyle, CommentMark, FillCell, FillHeader, NoteRef, PageBreak, Toc } from "@/components/composer/editor/PageBlocks";
+import { Deleted, Inserted, TrackChanges } from "@/components/composer/editor/TrackChanges";
+import { commentsOf, documentTools } from "@/lib/doc-tools";
+import { LOOK_CSS } from "@/lib/doc-looks";
 import TextAlign from "@tiptap/extension-text-align";
 import { Fragment } from "@tiptap/pm/model";
 import { shapeAttrs } from "@/lib/shapes";
-import { docToMd, mdToDoc, resolveDoc } from "@/lib/doc-model";
+import { docToMd, resolveDoc } from "@/lib/doc-model";
 import { buildMatcher, matchesWhole } from "@/lib/find";
 import { DOCS_FONTS, fontStack } from "@/lib/docs-editor";
 
@@ -34,17 +40,21 @@ function readState(editor) {
       kind: "image",
       width: selection.node.attrs.width || null,
       align: selection.node.attrs.align || "left",
+      wrap: selection.node.attrs.wrap || null,
+      src: selection.node.attrs.src,
+      alt: selection.node.attrs.alt || "",
     };
   } else {
     const { $from } = selection;
     for (let depth = $from.depth; depth > 0; depth -= 1) {
       if ($from.node(depth).type.name === "table") {
-        media = { kind: "table" };
+        media = { kind: "table", style: $from.node(depth).attrs.tableStyle };
         break;
       }
     }
   }
 
+  const block = selection.$from.parent.attrs;
   const shapeNow = editor.isActive("shape") ? editor.getAttributes("shape") : null;
   const textAlign =
     editor.getAttributes("paragraph").textAlign || editor.getAttributes("heading").textAlign || "left";
@@ -65,6 +75,12 @@ function readState(editor) {
     highlight: ink.highlight || null,
     media,
     shape: shapeNow,
+    figure: selection.node?.type.name === "figure" ? selection.node.attrs : null,
+    look: block.look || null,
+    lineHeight: block.lineHeight || null,
+    rtl: block.dir === "rtl",
+    comments: commentsOf(editor.state.doc),
+    comment: editor.isActive("comment") ? editor.getAttributes("comment").id : null,
     // What the author has highlighted, so the AI tools can work on that alone.
     selected: !selection.empty,
     selectionText: selection.empty
@@ -82,6 +98,7 @@ function readState(editor) {
 export default function DocEditor({
   content,
   initialDoc,
+  json,
   prefs,
   placeholder,
   commandRef,
@@ -92,6 +109,7 @@ export default function DocEditor({
   onShortcut,
   issues,
   onPickIssue,
+  onPoint,
 }) {
   // The document the page opens with: the saved structure when it still matches
   // the chapter, otherwise the chapter converted fresh.
@@ -104,12 +122,14 @@ export default function DocEditor({
   const emitDoc = useRef(onDocChange);
   const donePaint = useRef(onPaintDone);
   const pickIssue = useRef(onPickIssue);
+  const pickPoint = useRef(onPoint);
 
   shortcut.current = onShortcut;
   report.current = onStateChange;
   emitDoc.current = onDocChange;
   donePaint.current = onPaintDone;
   pickIssue.current = onPickIssue;
+  pickPoint.current = onPoint;
 
   function pushState(instance) {
     if (!instance) return;
@@ -143,10 +163,21 @@ export default function DocEditor({
       }),
       StyledTable,
       TableRow,
-      TableHeader,
-      TableCell,
+      FillHeader,
+      FillCell,
       ResizableImage,
       ShapeNode,
+      FigureNode.configure({ onPoint: (index) => pickPoint.current?.(index) }),
+      TaskList,
+      TaskItem.configure({ nested: true }),
+      BlockStyle,
+      PageBreak,
+      Toc,
+      NoteRef,
+      CommentMark,
+      Inserted,
+      Deleted,
+      TrackChanges,
       TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right", "justify"] }),
       Superscript,
       Subscript,
@@ -160,6 +191,14 @@ export default function DocEditor({
     editable: !prefs?.protected,
     editorProps: {
       attributes: { class: "doc-surface doc-prose", spellcheck: "true", "aria-label": "Chapter text" },
+      // A cross-reference is a link into this page, so a click follows it.
+      handleClick: (_view, _pos, event) => {
+        const href = event.target.closest?.("a[href^='#']")?.getAttribute("href");
+        if (!href) return false;
+        event.preventDefault();
+        commandRef?.current?.jumpToText(decodeURIComponent(href.slice(1)));
+        return true;
+      },
       handleKeyDown: (view, event) => {
         if (!(event.metaKey || event.ctrlKey)) return false;
         const key = event.key.toLowerCase();
@@ -192,8 +231,8 @@ export default function DocEditor({
     const incoming = String(content || "");
     if (incoming === lastEmitted.current) return;
     lastEmitted.current = incoming;
-    editor.commands.setContent(mdToDoc(incoming), { emitUpdate: false });
-  }, [content, editor]);
+    editor.commands.setContent(resolveDoc(incoming, json), { emitUpdate: false });
+  }, [content, json, editor]);
 
   useEffect(() => {
     if (!paintArmed) paintRecipe.current = null;
@@ -203,6 +242,10 @@ export default function DocEditor({
   useEffect(() => {
     if (editor) editor.setEditable(!prefs?.protected);
   }, [editor, prefs?.protected]);
+
+  useEffect(() => {
+    if (editor) editor.storage.trackChanges.on = Boolean(prefs?.trackChanges);
+  }, [editor, prefs?.trackChanges]);
 
   // The proofreading bot's highlights, kept in step with what it last found.
   useEffect(() => {
@@ -345,7 +388,8 @@ export default function DocEditor({
       return { node, index };
     };
 
-    return {
+    const api = {
+      ...documentTools(editor),
       bold: () => chain().toggleBold().run(),
       italic: () => chain().toggleItalic().run(),
       underline: () => chain().toggleUnderline().run(),
@@ -356,6 +400,8 @@ export default function DocEditor({
       // The paragraph indent rides on the paragraph, so a block indented here is
       // still indented when the document is opened again.
       indent: (delta) => {
+        const list = editor.isActive("taskItem") ? "taskItem" : editor.isActive("listItem") ? "listItem" : null;
+        if (list) return delta > 0 ? chain().sinkListItem(list).run() : chain().liftListItem(list).run();
         const { state } = editor;
         const tr = state.tr;
         let changed = false;
@@ -372,20 +418,36 @@ export default function DocEditor({
       },
       // Change case and sort work on the highlighted words, and say so when
       // nothing is highlighted.
-      changeCase: () => {
-        const { from, to, empty } = editor.state.selection;
+      changeCase: (mode = "upper") => {
+        const { state } = editor;
+        const { from, to, empty } = state.selection;
         if (empty) return false;
-        const text = editor.state.doc.textBetween(from, to, " ");
-        const next = text === text.toUpperCase() ? text.toLowerCase() : text.toUpperCase();
-        editor.chain().focus().insertContentAt({ from, to }, next).run();
+        const cases = {
+          upper: (text) => text.toUpperCase(),
+          lower: (text) => text.toLowerCase(),
+          title: (text) => text.toLowerCase().replace(/(^|[\s(“"-])(\p{L})/gu, (_, gap, letter) => gap + letter.toUpperCase()),
+          sentence: (text) => text.toLowerCase().replace(/(^\s*|[.!?]\s+)(\p{L})/gu, (_, gap, letter) => gap + letter.toUpperCase()),
+        };
+        // Run by run, so bold words stay bold and paragraphs stay apart.
+        const runs = [];
+        state.doc.nodesBetween(from, to, (node, pos) => {
+          if (node.isText) runs.push({ from: Math.max(from, pos), to: Math.min(to, pos + node.nodeSize), marks: node.marks });
+        });
+        const tr = state.tr;
+        runs.reverse().forEach((run) => tr.replaceWith(run.from, run.to, state.schema.text(cases[mode](state.doc.textBetween(run.from, run.to)), run.marks)));
+        editor.view.dispatch(tr);
         return true;
       },
+      // Sorts whole paragraphs or list items, each keeping its own formatting.
       sort: () => {
-        const { from, to, empty } = editor.state.selection;
-        if (empty) return false;
-        const lines = editor.state.doc.textBetween(from, to, "\n").split("\n").filter(Boolean);
-        if (lines.length < 2) return false;
-        editor.chain().focus().insertContentAt({ from, to }, [...lines].sort((a, b) => a.localeCompare(b)).join("\n")).run();
+        const { state } = editor;
+        const { $from, $to } = state.selection;
+        const range = $from.blockRange($to, (node) => ["doc", "bulletList", "orderedList"].includes(node.type.name));
+        if (!range || range.endIndex - range.startIndex < 2) return false;
+        const blocks = [];
+        for (let i = range.startIndex; i < range.endIndex; i += 1) blocks.push(range.parent.child(i));
+        blocks.sort((a, b) => a.textContent.localeCompare(b.textContent, "en", { numeric: true }));
+        editor.view.dispatch(state.tr.replaceWith(range.start, range.end, blocks));
         return true;
       },
       code: () => chain().toggleCode().run(),
@@ -400,16 +462,18 @@ export default function DocEditor({
           chain().setParagraph().run();
         }
       },
-      hr: () => chain().setHorizontalRule().run(),
+      hr: () => api.insertBlock({ type: "horizontalRule" }),
       hardBreak: () => chain().setHardBreak().run(),
       clear: () => chain().unsetAllMarks().clearNodes().run(),
       undo: () => editor.chain().focus().undo().run(),
       redo: () => editor.chain().focus().redo().run(),
       selectAll: () => chain().selectAll().run(),
       insert: (html) => chain().insertContent(html).run(),
-      insertImage: (src, alt) => chain().setImage({ src, alt: alt || "" }).run(),
+      insertImage: (src, alt) => chain().setTextSelection(editor.state.selection.to).setImage({ src, alt: alt || "" }).run(),
       insertTable: (rows, cols, style) =>
+        // After the paragraph the caret is in, so selected words are never replaced.
         chain()
+          .setTextSelection(editor.state.selection.$to.parent.inlineContent ? editor.state.selection.$to.end() : editor.state.selection.to)
           .insertTable({ rows, cols, withHeaderRow: true })
           .updateAttributes("table", { tableStyle: style || "grid" })
           .run(),
@@ -463,7 +527,7 @@ export default function DocEditor({
         const max = editor.view.dom.clientWidth || 720;
         const current = node.attrs.width || max;
         const next = value === "full" ? Math.round(max) : Math.min(max, Math.max(80, Math.round(current + value)));
-        editor.chain().focus().updateAttributes("image", { width: next }).run();
+        api.imageUpdate({ width: next });
       },
       mediaTable: (action) => {
         const commands = {
@@ -491,7 +555,7 @@ export default function DocEditor({
       },
       // Shapes and rules: drop one at the caret, restyle the selected one, move
       // it past its neighbour, copy it, take it out of the page.
-      insertShape: (kind) => chain().insertContent({ type: "shape", attrs: shapeAttrs(kind) }).run(),
+      insertShape: (kind) => api.insertBlock({ type: "shape", attrs: shapeAttrs(kind) }),
       shapeUpdate: (patch) => updateShape(patch),
       shapeDuplicate: () => {
         const { state } = editor;
@@ -522,8 +586,7 @@ export default function DocEditor({
       alignSelection: (value) => {
         if (editor.isActive("shape")) return updateShape({ align: value });
         if (editor.state.selection.node?.type.name === "image") {
-          editor.chain().focus().updateAttributes("image", { align: value }).run();
-          return true;
+          return api.imageUpdate({ align: value });
         }
         if (typeof editor.commands.setTextAlign === "function") {
           return editor.chain().focus().setTextAlign(value).run();
@@ -569,6 +632,7 @@ export default function DocEditor({
       jumpToHeading,
       focus: () => editor.commands.focus(),
     };
+    return api;
   }, [editor]);
 
   useEffect(() => {
@@ -578,6 +642,8 @@ export default function DocEditor({
   const fontSize = Math.round((prefs.size || 16) * ((prefs.zoom || 100) / 100));
 
   return (
+    <>
+    <style>{LOOK_CSS}</style>
     <EditorContent
       editor={editor}
       className={prefs?.showMarks ? "doc-marks" : undefined}
@@ -588,5 +654,6 @@ export default function DocEditor({
         textAlign: prefs.align,
       }}
     />
+    </>
   );
 }

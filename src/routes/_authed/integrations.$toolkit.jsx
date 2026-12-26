@@ -23,6 +23,7 @@ import {
   startComposioConnection,
 } from "@/lib/composio-fns";
 import { prettyCategoryName } from "@/lib/integration-categories";
+import PageHero from "@/components/PageHero";
 import IntegrationLogo from "@/components/integrations/IntegrationLogo";
 import PermissionControls from "@/components/integrations/PermissionControls";
 import {
@@ -175,18 +176,17 @@ function IntegrationDetailPage() {
 
   if (appError) {
     return (
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="w-full">
         <Link
           to="/integrations"
-          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted transition hover:text-ink"
+          className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-muted transition-colors hover:text-ink"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
           Integrations
         </Link>
-        <div className="mt-3 rounded-[24px] border border-line bg-surface p-6 shadow-soft">
-          <h1 className="text-lg font-semibold text-ink">We couldn't open that integration</h1>
-          <p className="mt-1.5 text-sm text-ink-muted">{appError}</p>
-          <Button asChild className="mt-4 h-10 rounded-xl px-4 text-xs font-semibold">
+        <div className="mt-3 rounded-3xl bg-surface p-6 shadow-soft ring-1 ring-line/60">
+          <PageHero lead="We couldn't open" title="that integration" subtitle={appError} />
+          <Button asChild className="mt-4 h-10 rounded-full px-4 text-xs font-medium">
             <Link to="/integrations">Back to integrations</Link>
           </Button>
         </div>
@@ -196,7 +196,7 @@ function IntegrationDetailPage() {
 
   if (!app) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl items-center gap-2 text-xs text-ink-muted">
+      <div className="flex w-full items-center gap-2 text-xs text-ink-muted">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         Loading integration…
       </div>
@@ -207,101 +207,94 @@ function IntegrationDetailPage() {
   const visibleTools = showAllTools ? tools : tools.slice(0, TOOLS_PREVIEW);
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
+    <div className="w-full space-y-6">
       <Link
         to="/integrations"
-        className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted transition hover:text-ink"
+        className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-muted transition-colors hover:text-ink"
       >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
         Integrations
       </Link>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <div className="flex flex-wrap items-start gap-4">
-          <IntegrationLogo app={app} className="h-14 w-14 rounded-2xl" imageClassName="h-7 w-7" />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{app.name}</h1>
-              {activeConnection && (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-700">
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  Connected
-                </span>
-              )}
-              {pendingConnection && !activeConnection && (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500/10 px-2 py-1 text-[11px] font-semibold text-amber-700">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  Waiting for authorization
-                </span>
-              )}
-              {isCustom && (
-                <span className="rounded-lg bg-canvas px-2 py-1 text-[11px] font-semibold text-ink-muted">
-                  Custom · workspace
-                </span>
-              )}
-            </div>
-            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{app.description || "No description yet."}</p>
-
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              {(app.categories || []).map((category) => (
-                <Link
-                  key={category.id || category.name}
-                  to="/integrations/browse"
-                  search={{ category: category.id }}
-                  className="rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-ink-muted transition hover:border-brand-violet/30 hover:text-ink"
-                >
-                  {prettyCategoryName(category.name || category.id)}
-                </Link>
-              ))}
-              {app.appUrl && (
-                <a
-                  href={app.appUrl}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-ink-muted transition hover:border-brand-violet/30 hover:text-ink"
-                >
-                  Website
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              )}
-              {app.docsUrl && (
-                <a
-                  href={app.docsUrl}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-ink-muted transition hover:border-brand-violet/30 hover:text-ink"
-                >
-                  Docs
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              )}
-            </div>
-          </div>
+      <div>
+        <IntegrationLogo app={app} className="mb-1 mt-1 h-14 w-14 rounded-full bg-surface shadow-soft" imageClassName="h-7 w-7" />
+        <PageHero title={app.name} subtitle={app.description || "No description yet."}>
+          {activeConnection && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              Connected
+            </span>
+          )}
+          {pendingConnection && !activeConnection && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              Waiting for authorization
+            </span>
+          )}
+          {isCustom && (
+            <span className="rounded-full bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink-muted">
+              Custom · workspace
+            </span>
+          )}
+        </PageHero>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {(app.categories || []).map((category) => (
+            <Link
+              key={category.id || category.name}
+              to="/integrations/browse"
+              search={{ category: category.id }}
+              className="rounded-full border border-line bg-surface px-3 py-1.5 text-[11.5px] font-medium text-ink-muted transition hover:border-ink/25 hover:text-ink"
+            >
+              {prettyCategoryName(category.name || category.id)}
+            </Link>
+          ))}
+          {app.appUrl && (
+            <a
+              href={app.appUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-[11.5px] font-medium text-ink-muted transition hover:border-ink/25 hover:text-ink"
+            >
+              Website
+              <ExternalLink className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
+            </a>
+          )}
+          {app.docsUrl && (
+            <a
+              href={app.docsUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-[11.5px] font-medium text-ink-muted transition hover:border-ink/25 hover:text-ink"
+            >
+              Docs
+              <ExternalLink className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
+            </a>
+          )}
         </div>
+      </div>
 
-        <dl className="mt-5 grid gap-2.5 sm:grid-cols-3">
-          <div className="rounded-2xl border border-line bg-canvas/40 p-3">
-            <dt className="text-[11px] font-medium text-ink-muted">Tools</dt>
-            <dd className="mt-0.5 text-lg font-semibold text-ink">{app.toolsCount}</dd>
-          </div>
-          <div className="rounded-2xl border border-line bg-canvas/40 p-3">
-            <dt className="text-[11px] font-medium text-ink-muted">Triggers</dt>
-            <dd className="mt-0.5 text-lg font-semibold text-ink">{app.triggersCount}</dd>
-          </div>
-          <div className="rounded-2xl border border-line bg-canvas/40 p-3">
-            <dt className="text-[11px] font-medium text-ink-muted">Authentication</dt>
-            <dd className="mt-0.5 truncate text-sm font-semibold text-ink">
-              {app.noAuth ? "No account needed" : app.authScheme || "Composio-managed"}
-            </dd>
-          </div>
-        </dl>
-      </section>
+      <dl className="grid gap-2.5 sm:grid-cols-3">
+        <div className="rounded-2xl bg-surface p-4 shadow-soft ring-1 ring-line/60">
+          <dt className="text-[11px] font-medium text-ink-muted">Tools</dt>
+          <dd className="mt-0.5 text-lg font-medium text-ink">{app.toolsCount}</dd>
+        </div>
+        <div className="rounded-2xl bg-surface p-4 shadow-soft ring-1 ring-line/60">
+          <dt className="text-[11px] font-medium text-ink-muted">Triggers</dt>
+          <dd className="mt-0.5 text-lg font-medium text-ink">{app.triggersCount}</dd>
+        </div>
+        <div className="rounded-2xl bg-surface p-4 shadow-soft ring-1 ring-line/60">
+          <dt className="text-[11px] font-medium text-ink-muted">Authentication</dt>
+          <dd className="mt-0.5 truncate text-sm font-medium text-ink">
+            {app.noAuth ? "No account needed" : app.authScheme || "Composio-managed"}
+          </dd>
+        </div>
+      </dl>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
+      <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
         <div className="flex items-start gap-2">
-          <ShieldCheck className="mt-0.5 h-4 w-4 text-ink-muted" aria-hidden="true" />
+          <ShieldCheck className="mt-0.5 h-4 w-4 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
           <div>
-            <h2 className="text-sm font-semibold text-ink">Permissions</h2>
+            <h2 className="text-[16px] font-medium tracking-tight text-ink">Permissions</h2>
             <p className="mt-1 text-xs text-ink-muted">
               What ReflectIQ may do with {app.name}. This applies to the assistant only — it never widens the
               access your own account already has.
@@ -313,17 +306,17 @@ function IntegrationDetailPage() {
         </div>
       </section>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
-        <h2 className="text-sm font-semibold text-ink">Connection</h2>
+      <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+        <h2 className="text-[16px] font-medium tracking-tight text-ink">Connection</h2>
         {activeConnection ? (
           <div className="mt-3 space-y-2.5">
             {connections.map((connection) => (
               <div
                 key={connection.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-canvas/40 p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-canvas/60 p-3.5 ring-1 ring-line/60"
               >
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
                     {connection.status === "ACTIVE" ? (
                       <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                     ) : (
@@ -340,17 +333,17 @@ function IntegrationDetailPage() {
                     <Button
                       variant="outline"
                       disabled={disconnecting === connection.id}
-                      className="h-9 rounded-xl border-destructive/30 px-3 text-xs font-semibold text-destructive hover:bg-destructive/5"
+                      className="h-9 rounded-full border-destructive/30 px-3 text-xs font-medium text-destructive hover:bg-destructive/5"
                     >
                       {disconnecting === connection.id ? (
                         <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                       ) : (
-                        <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        <Trash2 className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
                       )}
                       Disconnect
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent className="rounded-[24px]">
+                  <AlertDialogContent className="rounded-3xl">
                     <AlertDialogHeader>
                       <AlertDialogTitle>Disconnect {app.name}?</AlertDialogTitle>
                       <AlertDialogDescription>
@@ -359,10 +352,10 @@ function IntegrationDetailPage() {
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel className="h-10 rounded-xl">Keep connected</AlertDialogCancel>
+                      <AlertDialogCancel className="h-10 rounded-full">Keep connected</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={() => runDisconnect(connection)}
-                        className="h-10 rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        className="h-10 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
                       >
                         Disconnect
                       </AlertDialogAction>
@@ -375,7 +368,7 @@ function IntegrationDetailPage() {
               onClick={startConnect}
               disabled={connecting}
               variant="outline"
-              className="h-10 rounded-xl border-line bg-surface px-4 text-xs font-semibold text-ink"
+              className="h-10 rounded-full border-line bg-surface px-4 text-xs font-medium text-ink"
             >
               {connecting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               Reconnect a different account
@@ -386,7 +379,7 @@ function IntegrationDetailPage() {
             <p className="text-xs text-ink-muted">
               This app is waiting for you to finish signing in. Complete the provider's page, or start again.
             </p>
-            <Button onClick={startConnect} disabled={connecting} className="h-10 rounded-xl px-4 text-xs font-semibold">
+            <Button onClick={startConnect} disabled={connecting} className="h-10 rounded-full px-4 text-xs font-medium">
               {connecting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               Finish connecting
             </Button>
@@ -396,7 +389,7 @@ function IntegrationDetailPage() {
             <p className="text-xs text-ink-muted">
               Connect your account and ReflectIQ can start using {app.name} for you.
             </p>
-            <Button onClick={startConnect} disabled={connecting} className="mt-2.5 h-10 rounded-xl px-4 text-xs font-semibold">
+            <Button onClick={startConnect} disabled={connecting} className="mt-2.5 h-10 rounded-full px-4 text-xs font-medium">
               {connecting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               {connecting ? "Opening…" : `Connect ${app.name}`}
             </Button>
@@ -409,12 +402,12 @@ function IntegrationDetailPage() {
         )}
       </section>
 
-      <section className="rounded-[24px] border border-line bg-surface p-5 shadow-soft sm:p-6">
+      <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-start gap-2">
-            <Wrench className="mt-0.5 h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <Wrench className="mt-0.5 h-4 w-4 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
             <div>
-              <h2 className="text-sm font-semibold text-ink">What ReflectIQ can do</h2>
+              <h2 className="text-[16px] font-medium tracking-tight text-ink">What ReflectIQ can do</h2>
               <p className="mt-1 text-xs text-ink-muted">
                 {tools.length > 0
                   ? `The actions this app exposes — ${tools.length} available.`
@@ -426,10 +419,10 @@ function IntegrationDetailPage() {
             <button
               type="button"
               onClick={() => setShowAllTools((current) => !current)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-violet hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-ink underline-offset-4 hover:underline"
             >
               {showAllTools ? "Show fewer" : `Show all ${tools.length}`}
-              <ArrowUpRight className={cn("h-3 w-3 transition", showAllTools && "rotate-90")} aria-hidden="true" />
+              <ArrowUpRight className={cn("h-3 w-3 transition", showAllTools && "rotate-90")} strokeWidth={1.6} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -437,8 +430,8 @@ function IntegrationDetailPage() {
         {tools.length > 0 && (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {visibleTools.map((tool) => (
-              <li key={tool.slug} className="rounded-2xl border border-line bg-canvas/40 p-3">
-                <p className="truncate text-[11px] font-semibold text-ink">{tool.name}</p>
+              <li key={tool.slug} className="rounded-2xl bg-canvas/60 p-3.5 ring-1 ring-line/60">
+                <p className="truncate text-[11px] font-medium text-ink">{tool.name}</p>
                 <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-muted">
                   {tool.description || tool.slug}
                 </p>
@@ -449,8 +442,8 @@ function IntegrationDetailPage() {
       </section>
 
       {isCustom && (
-        <section className="rounded-[24px] border border-destructive/25 bg-surface p-5 shadow-soft sm:p-6">
-          <h2 className="text-sm font-semibold text-ink">Remove this integration</h2>
+        <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-destructive/25 sm:p-6">
+          <h2 className="text-[16px] font-medium tracking-tight text-ink">Remove this integration</h2>
           <p className="mt-1 text-xs text-ink-muted">
             Deleting removes this custom integration from the workspace and disconnects your account from it.
             This can't be undone.
@@ -460,17 +453,17 @@ function IntegrationDetailPage() {
               <Button
                 variant="outline"
                 disabled={removing}
-                className="mt-3 h-10 rounded-xl border-destructive/30 px-4 text-xs font-semibold text-destructive hover:bg-destructive/5"
+                className="mt-3 h-10 rounded-full border-destructive/30 px-4 text-xs font-medium text-destructive hover:bg-destructive/5"
               >
                 {removing ? (
                   <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  <Trash2 className="mr-1.5 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                 )}
                 Remove integration
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-[24px]">
+            <AlertDialogContent className="rounded-3xl">
               <AlertDialogHeader>
                 <AlertDialogTitle>Remove {app.name}?</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -479,10 +472,10 @@ function IntegrationDetailPage() {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel className="h-10 rounded-xl">Keep it</AlertDialogCancel>
+                <AlertDialogCancel className="h-10 rounded-full">Keep it</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={runRemove}
-                  className="h-10 rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  className="h-10 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
                   Remove
                 </AlertDialogAction>

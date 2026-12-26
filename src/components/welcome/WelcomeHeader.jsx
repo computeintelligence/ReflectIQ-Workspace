@@ -13,15 +13,15 @@ export default function WelcomeHeader({ signedIn, enter }) {
           <Button
             asChild
             variant="ghost"
-            className="h-10 rounded-xl px-3 text-sm font-medium text-ink hover:bg-surface/70 sm:px-4"
+            className="h-10 rounded-full px-3 text-sm font-medium text-ink hover:bg-surface/70 sm:px-4"
           >
             <Link to="/login">Log in</Link>
           </Button>
         )}
-        <Button asChild className="btn-brand h-10 rounded-xl px-4 text-sm font-semibold">
+        <Button asChild className="btn-brand h-10 rounded-full px-4 text-sm font-medium">
           <Link to={enter}>
             {signedIn ? "Open workspace" : "Get started"}
-            <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="ml-1.5 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
           </Link>
         </Button>
       </div>

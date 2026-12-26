@@ -5,7 +5,7 @@ import { PenLine, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { countWords } from "@/lib/chapters";
-import { mdToDoc } from "@/lib/doc-model";
+import { docToMd, mdToDoc, resolveDoc } from "@/lib/doc-model";
 import { convertDocumentToMarkdown } from "@/lib/ai-fns";
 import { baseNameOf, readDocumentAsMarkdown } from "@/lib/import-document";
 import StudioFrame from "@/components/studio/StudioFrame";
@@ -395,11 +395,11 @@ export default function ChapterComposer({ bookId, chapterId }) {
   };
 
   const insertImage = (markdown) =>
-    setDraft((current) => ({
-      ...current,
-      content: `${current.content.trimEnd()}\n\n${markdown}\n`,
-      content_json: null,
-    }));
+    setDraft((current) => {
+      const doc = resolveDoc(current.content, current.content_json);
+      const content_json = { ...doc, content: [...doc.content, ...mdToDoc(markdown).content] };
+      return { ...current, content: docToMd(content_json), content_json, content_format: "doc" };
+    });
 
   // A document with no chapter yet opens straight into its first one.
   useEffect(() => {
@@ -417,7 +417,7 @@ export default function ChapterComposer({ bookId, chapterId }) {
           title="This chapter isn't here"
           description="It may have been deleted, or it belongs to another document."
         >
-          <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold">
+          <Button asChild className="btn-brand h-11 rounded-full px-4 text-sm font-semibold">
             <Link to="/composer/$bookId" params={{ bookId }}>
               Back to the composer
             </Link>

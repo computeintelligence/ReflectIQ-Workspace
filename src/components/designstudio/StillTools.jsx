@@ -188,6 +188,7 @@ export function StillTools({ project, clip, brand, onPatch, onMark, actions }) {
             </PillButton>
           </Section>
 
+          <div data-crop-controls>
           <Section title="Crop & position">
             <Row label="Zoom" value={`${crop.zoom.toFixed(2)}×`}>
               <Range label="Crop zoom" min={1} max={4} step={0.01} value={crop.zoom} onStart={onMark} onChange={(zoom) => live({ crop: { ...crop, zoom } })} />
@@ -200,6 +201,7 @@ export function StillTools({ project, clip, brand, onPatch, onMark, actions }) {
             </Row>
             <p className="text-[11px] leading-snug text-[#8a8a93]">Resize the frame on the canvas to crop; zoom and move to choose what stays inside it.</p>
           </Section>
+          </div>
         </>
       )}
 

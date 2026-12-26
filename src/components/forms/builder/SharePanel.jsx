@@ -39,7 +39,7 @@ export default function SharePanel({ url, title, closed }) {
       <Card icon={Link2} title="Link" text="Anyone with this link can answer. They don't need an account.">
         <div className="flex flex-wrap gap-2">
           <input readOnly value={url} onFocus={(event) => event.target.select()} aria-label="Form link" className="h-11 min-w-0 flex-1 basis-60 rounded-xl border border-line bg-canvas px-3 text-[13px] text-ink outline-none" />
-          <Button onClick={() => copy(url, "Link")} className="btn-brand h-11 rounded-xl px-4"><Copy className="mr-1.5 h-4 w-4" aria-hidden="true" />Copy</Button>
+          <Button onClick={() => copy(url, "Link")} className="btn-brand h-11 rounded-full px-4"><Copy className="mr-1.5 h-4 w-4" aria-hidden="true" />Copy</Button>
           <Button asChild variant="outline" className="h-11 rounded-xl border-line"><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1.5 h-4 w-4" aria-hidden="true" />Open</a></Button>
         </div>
       </Card>

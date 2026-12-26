@@ -96,7 +96,7 @@ export default function ProofPanel({ open, onClose, mode = "docx", issues = [], 
                     type="button"
                     size="sm"
                     onClick={() => onFix?.(issue)}
-                    className="btn-brand h-7 rounded-lg px-2.5 text-[11px] font-semibold"
+                    className="btn-brand h-7 rounded-full px-2.5 text-[11px] font-semibold"
                   >
                     <Check className="mr-1 h-3 w-3" aria-hidden="true" />
                     Fix

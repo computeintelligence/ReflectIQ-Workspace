@@ -1,6 +1,7 @@
 import { useState } from "react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Loader2, SpellCheck, Sparkles, Wand2 } from "lucide-react";
+import { Check, Loader2, SpellCheck, Wand2 } from "lucide-react";
 import { checkChapterText, polishChapterText, reviewChapterText } from "@/lib/ai-fns";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,8 @@ export default function WritingTools({
   tab: controlledTab,
   onTabChange,
   scopeLabel = null,
+  onFixIssue,
+  onRewrite,
 }) {
   const check = useServerFn(checkChapterText);
   const review = useServerFn(reviewChapterText);
@@ -90,6 +93,11 @@ export default function WritingTools({
   };
 
   const applyIssue = (issue, index) => {
+    if (onFixIssue) {
+      if (onFixIssue(issue)) setApplied((prev) => [...prev, index]);
+      else setError("That phrase has already changed — run the check again.");
+      return;
+    }
     const at = text.indexOf(issue.original);
     if (at === -1) {
       setError("That phrase has already changed — run the check again.");
@@ -100,6 +108,10 @@ export default function WritingTools({
   };
 
   const applyAll = () => {
+    if (onFixIssue) {
+      setApplied(checks.map((_, index) => index).filter((index) => applied.includes(index) || onFixIssue(checks[index])));
+      return;
+    }
     let next = text;
     const done = [...applied];
     checks.forEach((issue, index) => {
@@ -127,6 +139,11 @@ export default function WritingTools({
   };
 
   const runPolish = async () => {
+    if (onRewrite) {
+      setOpen(false);
+      onRewrite();
+      return;
+    }
     setBusy("polish");
     setError(null);
     setPolished(null);
@@ -158,7 +175,7 @@ export default function WritingTools({
             variant="outline"
             className="h-10 rounded-xl border-line bg-surface px-3 text-xs font-semibold text-ink"
           >
-            <Sparkles className="mr-1.5 h-4 w-4 text-brand-violet" aria-hidden="true" />
+            <AiMark className="mr-1.5 h-4 w-4 text-brand-violet" aria-hidden="true" />
             Writing tools
           </Button>
         </DialogTrigger>
@@ -209,7 +226,7 @@ export default function WritingTools({
                 type="button"
                 onClick={runCheck}
                 disabled={tooShort || Boolean(busy)}
-                className="btn-brand h-11 w-full rounded-xl px-4 text-sm font-semibold"
+                className="btn-brand h-11 w-full rounded-full px-4 text-sm font-semibold"
               >
                 {busy === "check" ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -276,7 +293,7 @@ export default function WritingTools({
                     type="button"
                     onClick={applyAll}
                     disabled={pending === 0}
-                    className="btn-brand h-10 flex-1 rounded-xl px-3 text-xs font-semibold"
+                    className="btn-brand h-10 flex-1 rounded-full px-3 text-xs font-semibold"
                   >
                     <Check className="mr-2 h-4 w-4" aria-hidden="true" />
                     Apply {pending} fix{pending === 1 ? "" : "es"}
@@ -301,12 +318,12 @@ export default function WritingTools({
                 type="button"
                 onClick={runReview}
                 disabled={tooShort || Boolean(busy)}
-                className="btn-brand h-11 w-full rounded-xl px-4 text-sm font-semibold"
+                className="btn-brand h-11 w-full rounded-full px-4 text-sm font-semibold"
               >
                 {busy === "review" ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
+                  <AiMark className="mr-2 h-4 w-4" aria-hidden="true" />
                 )}
                 Review this chapter
               </Button>
@@ -362,7 +379,7 @@ export default function WritingTools({
                 type="button"
                 onClick={runPolish}
                 disabled={tooShort || Boolean(busy)}
-                className="btn-brand h-11 w-full rounded-xl px-4 text-sm font-semibold"
+                className="btn-brand h-11 w-full rounded-full px-4 text-sm font-semibold"
               >
                 {busy === "polish" ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
@@ -386,7 +403,7 @@ export default function WritingTools({
                       setPolished(null);
                       setOpen(false);
                     }}
-                    className="btn-brand h-11 flex-1 rounded-xl px-4 text-sm font-semibold"
+                    className="btn-brand h-11 flex-1 rounded-full px-4 text-sm font-semibold"
                   >
                     <Check className="mr-2 h-4 w-4" aria-hidden="true" />
                     Use this version

@@ -32,8 +32,8 @@ export default function ChartDialog({ open, kind, initial, onClose, onInsert }) 
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-4xl [&>*]:min-w-0">
         <DialogHeader>
-          <DialogTitle>Insert a chart</DialogTitle>
-          <DialogDescription>Type your own numbers — the chart redraws as you go and drops into the page as a picture.</DialogDescription>
+          <DialogTitle>{initial ? "Edit the chart" : "Insert a chart"}</DialogTitle>
+          <DialogDescription>Type your own numbers — the chart redraws as you go and stays editable on the page.</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -180,7 +180,7 @@ export default function ChartDialog({ open, kind, initial, onClose, onInsert }) 
                 }}
                 className="rounded-lg bg-[#2F5FB8] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#264E9B]"
               >
-                Insert chart
+                {initial ? "Update chart" : "Insert chart"}
               </button>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Maximize2, Sparkles } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
+import { Maximize2 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useReflectIQ } from "@/components/reflectiq/reflectiq-context";
 import ReflectIQChat from "@/components/reflectiq/ReflectIQChat";
@@ -18,7 +19,7 @@ export default function ReflectIQPanel() {
         <header className="flex items-center gap-2.5 border-b border-line bg-surface py-3 pl-4 pr-10">
           <SheetTitle className="sr-only">ReflectIQ assistant</SheetTitle>
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <AiMark className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold leading-tight text-ink">ReflectIQ</p>
@@ -37,7 +38,7 @@ export default function ReflectIQPanel() {
           </Link>
         </header>
 
-        <ReflectIQChat variant="panel" />
+        <ReflectIQChat />
       </SheetContent>
     </Sheet>
   );

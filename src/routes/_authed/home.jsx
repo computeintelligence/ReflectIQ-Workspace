@@ -7,6 +7,7 @@ import { createDocument as createDocumentRecord } from "@/lib/documents";
 import AiHero from "@/components/home/AiHero";
 import AppsGrid from "@/components/home/AppsGrid";
 import ActivityChart from "@/components/home/ActivityChart";
+import useFileList from "@/components/files/useFileList";
 import RecentFiles from "@/components/home/RecentFiles";
 import ActivityList from "@/components/home/ActivityList";
 
@@ -28,7 +29,7 @@ function HomePage() {
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState(null);
   const [counts, setCounts] = useState(null);
-  const [recent, setRecent] = useState(null);
+  const { files: recent, setFiles: setRecent, menu } = useFileList();
   const [recentError, setRecentError] = useState(null);
   const [notifications, setNotifications] = useState(null);
   const [notificationsError, setNotificationsError] = useState(null);
@@ -65,7 +66,7 @@ function HomePage() {
     return () => {
       alive = false;
     };
-  }, [debouncedQuery, reloadKey]);
+  }, [debouncedQuery, reloadKey, setRecent]);
 
   useEffect(() => {
     let alive = true;
@@ -148,7 +149,7 @@ function HomePage() {
   };
 
   return (
-    <div className="space-y-5 pb-2">
+    <div className="space-y-7 pb-2">
       <AiHero user={user} />
 
       <AppsGrid counts={counts} />
@@ -157,6 +158,7 @@ function HomePage() {
         <div className="lg:col-span-2">
           <RecentFiles
             files={recent}
+            menu={menu}
             error={recentError}
             onRetry={retry}
             query={query}
@@ -173,7 +175,7 @@ function HomePage() {
       </div>
 
       {statsError ? (
-        <p className="rounded-2xl border border-line bg-surface px-4 py-3 text-[12px] text-ink-muted">
+        <p className="rounded-[20px] bg-surface px-5 py-4 shadow-soft ring-1 ring-line/60 text-[12px] text-ink-muted">
           {statsError}
         </p>
       ) : (

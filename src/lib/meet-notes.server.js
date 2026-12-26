@@ -1,5 +1,5 @@
 import { getServiceClient } from "@/lib/supabase-admin.server";
-import { languageLabel } from "@/lib/meet";
+import { NOTES_FOLDER, notesMarkdown } from "@/lib/meet-notes";
 
 // Where a meeting's live transcript ends up: a Markdown file in the workspace's
 // own storage, listed with everything else the team keeps. Saving again during
@@ -7,41 +7,15 @@ import { languageLabel } from "@/lib/meet";
 // notes. The caller has already established who is signed in.
 
 const NOTES_BUCKET = "files";
-const NOTES_FOLDER = "Meeting notes";
-
-function stamp(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-}
-
-export function notesMarkdown(data) {
-  const started = new Date(data.startedAt);
-  const ended = new Date(data.endedAt);
-  const minutes = Math.max(1, Math.round((ended.getTime() - started.getTime()) / 60000));
-  const head = [
-    `# Meeting notes — ${data.title || data.roomId}`,
-    "",
-    `Room ${data.roomId} · ${minutes} min · language: ${languageLabel(data.language)} · transcribed live by ReflectIQ AI`,
-    "",
-  ].join("\n");
-
-  const body = data.lines
-    .map((line) => {
-      const who = String(line.author || "").replace(/\s+/g, " ").trim();
-      return `**${stamp(line.at)}${who ? ` · ${who}` : ""}** — ${String(line.text).replace(/\s+/g, " ").trim()}`;
-    })
-    .join("\n\n");
-
-  return `${head}\n${body}\n`;
-}
 
 export async function saveMeetingNotes({ user, backend, data }) {
   const text = notesMarkdown(data);
   const bytes = new TextEncoder().encode(text);
   const started = new Date(data.startedAt);
   const key = Number.isNaN(started.getTime()) ? Date.now() : started.getTime();
-  const path = `${user.id}/meetings/${data.roomId}-${key}.md`;
+  // The room comes from the address bar, so it never gets to shape the path.
+  const room = data.roomId.replace(/[^a-zA-Z0-9-]+/g, "-");
+  const path = `${user.id}/meetings/${room}-${key}.md`;
 
   const admin = await getServiceClient();
   const { error } = await admin.storage.from(NOTES_BUCKET).upload(path, bytes, {

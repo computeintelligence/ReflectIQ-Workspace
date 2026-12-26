@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowUp, Sparkles } from "lucide-react";
-import { greeting, firstName } from "@/lib/format";
+import { ArrowUp } from "lucide-react";
+import { firstName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
@@ -45,8 +45,8 @@ const SUGGESTIONS = {
   ],
 };
 
-// The home page opens with the assistant: a soft panel, one big prompt field,
-// suggestions that fill it, and the categories that swap them.
+// The home page opens with a quiet greeting and the assistant's composer: one
+// prompt field, the categories inside it, and the suggestions that fill it.
 export default function AiHero({ user }) {
   const navigate = useNavigate();
   const [category, setCategory] = useState("all");
@@ -65,90 +65,75 @@ export default function AiHero({ user }) {
   };
 
   return (
-    <section
-      aria-labelledby="ai-hero-heading"
-      className="hero-gradient relative overflow-hidden rounded-[28px] px-5 py-8 text-center sm:px-8 sm:py-12"
-    >
-      <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-16 h-52 w-52 rounded-full border-[30px] border-white/10" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -right-8 h-56 w-56 rotate-12 rounded-[48px] bg-white/10" />
+    <section aria-labelledby="ai-hero-heading" className="mx-auto w-full max-w-3xl pb-2 pt-6 sm:pt-12">
+      <h1
+        id="ai-hero-heading"
+        className="break-words text-center font-display text-[30px] font-medium leading-[1.1] tracking-[-0.025em] text-ink sm:text-[42px]"
+      >
+        <span className="block text-ink-muted">Hi {firstName(user)},</span>
+        what shall we make today?
+      </h1>
+      <p className="mx-auto mt-3 max-w-md text-center text-[14px] leading-relaxed text-ink-muted">
+        Describe what you need and ReflectIQ writes it, designs it and saves it to your workspace.
+      </p>
 
-      <div className="relative mx-auto max-w-2xl">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold backdrop-blur">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          ReflectIQ AI
-        </span>
-
-        <h1
-          id="ai-hero-heading"
-          className="mt-4 font-display text-[30px] font-bold leading-tight tracking-tight sm:text-[42px]"
-        >
-          Start with AI
-        </h1>
-        <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-white/85">
-          {greeting()}, {firstName(user)}. Describe what you need and ReflectIQ writes it, designs it and
-          saves it to your workspace.
-        </p>
-
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            ask(prompt);
-          }}
-          className="mx-auto mt-5 flex max-w-xl items-center gap-2 rounded-full bg-surface py-2 pl-5 pr-2 shadow-[0_24px_50px_-20px_rgba(10,6,50,0.55)] focus-within:ring-4 focus-within:ring-white/35"
-        >
-          <input
-            aria-label="How can I help you"
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="How can I help you?"
-            className="h-9 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
-          />
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          ask(prompt);
+        }}
+        className="mt-7 rounded-[24px] bg-surface p-3 shadow-soft ring-1 ring-line/70 transition-shadow focus-within:ring-ink/25"
+      >
+        <input
+          aria-label="How can I help you"
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+          placeholder="How can I help you?"
+          className="h-14 w-full min-w-0 rounded-2xl bg-transparent px-3 text-[16px] text-ink outline-none placeholder:text-ink-muted"
+        />
+        <div className="flex items-end justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+            {CATEGORIES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setCategory(item.id)}
+                aria-pressed={category === item.id}
+                className={cn(
+                  "h-8 shrink-0 rounded-full px-3 text-[12.5px] transition-colors",
+                  category === item.id ? "bg-canvas font-medium text-ink ring-1 ring-line" : "text-ink-muted hover:text-ink"
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           <button
             type="submit"
             aria-label="Ask ReflectIQ"
-            className="btn-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+            className="btn-brand grid h-10 w-10 shrink-0 place-items-center rounded-full"
           >
-            <ArrowUp className="h-4 w-4" aria-hidden="true" />
+            <ArrowUp className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
           </button>
-        </form>
+        </div>
+      </form>
 
-        <ul className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {SUGGESTIONS[category].map((suggestion) => (
-            <li key={suggestion}>
-              <button
-                type="button"
-                onClick={() => setPrompt(suggestion)}
-                className={cn(
-                  "rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[12px] text-white backdrop-blur transition-colors",
-                  "hover:bg-white/25",
-                  prompt === suggestion && "bg-white/30"
-                )}
-              >
-                {suggestion}
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-          {CATEGORIES.map((item) => (
+      <ul className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        {SUGGESTIONS[category].map((suggestion) => (
+          <li key={suggestion}>
             <button
-              key={item.id}
               type="button"
-              onClick={() => setCategory(item.id)}
-              aria-pressed={category === item.id}
+              onClick={() => setPrompt(suggestion)}
               className={cn(
-                "shrink-0 rounded-full px-3.5 py-1.5 text-[12px] transition-colors",
-                category === item.id
-                  ? "bg-white font-bold text-[#4327b8]"
-                  : "font-medium text-white/85 hover:bg-white/15"
+                "rounded-full bg-surface/80 px-3.5 py-2 text-left text-[12.5px] ring-1 transition-colors hover:text-ink",
+                prompt === suggestion ? "text-ink ring-ink/30" : "text-ink-muted ring-line/80"
               )}
             >
-              {item.label}
+              {suggestion}
             </button>
-          ))}
-        </div>
-      </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

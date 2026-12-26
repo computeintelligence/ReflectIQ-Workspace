@@ -28,7 +28,7 @@ function WelcomePage() {
 
   return (
     <div className="relative min-h-[100svh] overflow-hidden bg-canvas">
-      <div aria-hidden="true" className="lavender-wash pointer-events-none absolute inset-0" />
+      <div aria-hidden="true" className="shell-page pointer-events-none absolute inset-0" />
 
       <WelcomeHeader signedIn={signedIn} enter={enter} />
 

@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Clapperboard, Music2, Sparkles, Type, Upload, Wand2 } from "lucide-react";
+import { Clapperboard, LayoutTemplate, Music2, Shapes, Sparkles, Type, Upload, Wand2 } from "lucide-react";
+import CreateTools from "@/components/designstudio/CreateTools";
+import TemplatesPanel from "@/components/designstudio/TemplatesPanel";
 import MediaPanel from "@/components/designstudio/MediaPanel";
 import UploadsPanel from "@/components/designstudio/UploadsPanel";
 import { Panel, TabStrip } from "@/components/designstudio/ui";
@@ -7,10 +9,12 @@ import { EFFECTS, FONTS, SHAPES, TEXT_PRESETS, TRANSITIONS } from "@/lib/studio/
 import { cn } from "@/lib/utils";
 
 const TABS = [
+  { id: "templates", label: "Templates", icon: LayoutTemplate },
   { id: "media", label: "Media", icon: Clapperboard },
   { id: "audio", label: "Audio", icon: Music2 },
   { id: "uploads", label: "Uploads", icon: Upload },
   { id: "text", label: "Text", icon: Type },
+  { id: "elements", label: "Elements", icon: Shapes },
   { id: "effects", label: "Effects", icon: Sparkles },
   { id: "transitions", label: "Transitions", icon: Wand2 },
 ];
@@ -156,6 +160,7 @@ export default function LeftPanel({ project, selected, uploading, actions, tab, 
   return (
     <Panel className="flex h-full min-h-0 w-full flex-col p-2.5">
       <TabStrip tabs={TABS} value={tab} onChange={onTab} className="mb-3 [&_button]:px-2 max-lg:[&_svg]:hidden" />
+      {tab === "templates" && <TemplatesPanel onApply={actions.applyTemplate} />}
       {tab === "media" && (
         <MediaPanel uploads={project.uploads || []} uploading={uploading} onAdd={actions.addMedia} onImport={actions.importFile} />
       )}
@@ -164,6 +169,11 @@ export default function LeftPanel({ project, selected, uploading, actions, tab, 
       )}
       {tab === "uploads" && <UploadsPanel uploads={project.uploads || []} uploading={uploading} onAdd={actions.addMedia} onImport={actions.importFile} />}
       {tab === "text" && <TextPanel onText={actions.addText} onShape={actions.addShape} />}
+      {tab === "elements" && (
+        <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+          <CreateTools actions={actions} />
+        </div>
+      )}
       {tab === "effects" && <EffectsPanel onEffect={actions.addEffect} selected={selected} />}
       {tab === "transitions" && <TransitionsPanel onTransition={actions.applyTransition} selected={selected} />}
     </Panel>

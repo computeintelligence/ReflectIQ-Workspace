@@ -4,6 +4,7 @@
 // the page shows real formatted text. An image's width rides along in the
 // Markdown title, so a resized picture keeps its size: ![alt](url "w:320").
 
+import { parseFigureMarker } from "@/lib/doc-figures";
 import { parseShapeMarker, shapeHtml } from "@/lib/shapes";
 
 const BLOCK_TAGS = new Set([
@@ -76,7 +77,7 @@ function tableHtml(rows, style = "grid") {
   return `<table data-style="${style}"><thead>${headRow}</thead><tbody>${bodyRows}</tbody></table>`;
 }
 
-const BLOCK_START = /^(\s*#{1,6}\s|\s*>|\s*[-*+]\s|\s*\d+[.)]\s|```|\s*\|.*\||\s*<!--\s*(?:table|shape):|(---|\*\*\*|___)\s*$)/;
+const BLOCK_START = /^(\s*#{1,6}\s|\s*>|\s*[-*+]\s|\s*\d+[.)]\s|```|\s*\|.*\||\s*<!--\s*(?:(?:table|shape|align|look|figure):|toc|pagebreak)|(---|\*\*\*|___)\s*$)/;
 
 // Markdown → the HTML the page edits.
 export function mdToHtml(markdown = "") {
@@ -97,6 +98,21 @@ export function mdToHtml(markdown = "") {
     const marker = /^<!--\s*table:([a-z]+)\s*-->\s*$/.exec(line);
     if (marker) {
       tableStyle = marker[1];
+      index += 1;
+      continue;
+    }
+
+    // Figures, contents and page breaks go in as the blocks the editor reads back.
+    const figure = parseFigureMarker(line);
+    if (figure) {
+      out.push(`<div data-figure="${attr(escapeHtml(JSON.stringify(figure)))}"></div>`);
+      index += 1;
+      continue;
+    }
+    const single = /^<!--\s*(toc|pagebreak|(?:look|align):[a-z0-9]+)\s*-->\s*$/.exec(line);
+    if (single) {
+      if (single[1] === "toc") out.push("<div data-toc></div>");
+      if (single[1] === "pagebreak") out.push("<div data-page-break></div>");
       index += 1;
       continue;
     }

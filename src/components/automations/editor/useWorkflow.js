@@ -21,7 +21,10 @@ export function useWorkflow(automation) {
   current.current = { nodes, edges };
   const burst = useRef({ key: "", at: 0 });
 
-  const graph = useMemo(() => storedGraph({ nodes, edges }), [nodes, edges]);
+  // Settings are changed outside the editor, so they follow the stored ones and
+  // aren't part of undo; saving only passes them along.
+  const { settings } = automation.graph;
+  const graph = useMemo(() => storedGraph({ nodes, edges, settings }), [nodes, edges, settings]);
   const problems = useMemo(() => checkGraph(graph), [graph]);
 
   const saved = useRef({ graph, name: automation.name });
@@ -243,6 +246,16 @@ export function useWorkflow(automation) {
     [remember]
   );
 
+  // Puts another workflow, such as an earlier version, in place of this one.
+  const replaceGraph = useCallback(
+    (next) => {
+      remember();
+      setNodes(next.nodes);
+      setEdges(next.edges);
+    },
+    [remember]
+  );
+
   const tidy = useCallback(() => {
     remember();
     setNodes((list) => arrange(list, current.current.edges));
@@ -264,7 +277,7 @@ export function useWorkflow(automation) {
   return {
     nodes, edges, graph, problems, name, setName, saveState, flush,
     onNodesChange, onEdgesChange, canConnect, connect, remember,
-    addStep, removeSteps, removeEdge, duplicateStep, updateStep, renameKey, tidy, select, nextOpening,
+    addStep, removeSteps, removeEdge, duplicateStep, updateStep, renameKey, replaceGraph, tidy, select, nextOpening,
     undo, redo, canUndo: history.past.length > 0, canRedo: history.future.length > 0,
   };
 }

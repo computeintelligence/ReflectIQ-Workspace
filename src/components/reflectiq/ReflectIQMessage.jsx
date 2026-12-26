@@ -1,4 +1,5 @@
-import { Check, Copy, Paperclip, Sparkles, Wand2 } from "lucide-react";
+import { Check, Copy, Paperclip, Wand2 } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { toast } from "sonner";
 import ReflectIQMarkdown from "@/components/reflectiq/ReflectIQMarkdown";
 import AssistantAvatar from "@/components/reflectiq/AssistantAvatar";
@@ -72,7 +73,7 @@ export default function ReflectIQMessage({ message, onInsert, insertLabel, onApp
                 {message.inserted ? (
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <AiMark className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
                 {message.inserted ? "Added" : insertLabel}
               </button>

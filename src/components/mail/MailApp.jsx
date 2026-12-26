@@ -182,7 +182,7 @@ export default function MailApp({ connected }) {
   const folderLabel = MAIL_FOLDERS.find((item) => item.id === folder)?.label || "Mail";
 
   return (
-    <div className="flex h-[100svh] flex-col overflow-hidden bg-canvas">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <MailHeader
         accounts={active}
         account={account}
@@ -204,7 +204,7 @@ export default function MailApp({ connected }) {
       {!accountsLoading && !account && (
         <div className="min-h-0 flex-1 overflow-y-auto">
           {accountsError && (
-            <p className="mx-auto mt-6 max-w-3xl rounded-xl border border-line bg-surface p-3 text-[12.5px] text-ink-muted">
+            <p className="mx-auto mt-6 max-w-3xl rounded-2xl bg-surface p-4 shadow-soft ring-1 ring-line/60 text-[12.5px] text-ink-muted">
               {accountsError}
             </p>
           )}
@@ -221,7 +221,7 @@ export default function MailApp({ connected }) {
         <div className="flex min-h-0 flex-1">
           <div
             className={cn(
-              "min-h-0 w-full flex-col border-r border-line bg-surface md:flex md:w-[350px] lg:w-[400px]",
+              "min-h-0 w-full flex-col border-line/70 md:flex md:w-[300px] md:shrink-0 md:border-r lg:w-[330px] xl:w-[390px]",
               selectedId ? "hidden md:flex" : "flex"
             )}
           >
@@ -238,7 +238,7 @@ export default function MailApp({ connected }) {
             />
           </div>
 
-          <div className={cn("min-h-0 min-w-0 flex-1 bg-surface md:flex", selectedId ? "flex" : "hidden md:flex")}>
+          <div className={cn("min-h-0 min-w-0 flex-1 md:flex", selectedId ? "flex" : "hidden md:flex")}>
             <MailMessageView
               message={detail}
               loading={detailLoading}
@@ -264,7 +264,7 @@ export default function MailApp({ connected }) {
       />
 
       <Dialog open={connectOpen} onOpenChange={setConnectOpen}>
-        <DialogContent className="max-h-[92svh] overflow-y-auto rounded-2xl border-line bg-surface p-0 sm:max-w-3xl">
+        <DialogContent className="max-h-[92svh] overflow-y-auto rounded-3xl border-line bg-surface p-0 sm:max-w-3xl">
           <DialogHeader className="sr-only">
             <DialogTitle>Connect another email app</DialogTitle>
           </DialogHeader>

@@ -40,9 +40,9 @@ export default function EventDialog({ open, onOpenChange, draft, onSave, saving 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92svh] overflow-y-auto rounded-2xl border-line bg-surface p-0 sm:max-w-xl">
+      <DialogContent className="max-h-[92svh] overflow-y-auto rounded-3xl border-line bg-surface p-0 sm:max-w-xl">
         <DialogHeader className="border-b border-line px-5 py-4 text-left">
-          <DialogTitle className="text-[15px] font-bold text-ink">
+          <DialogTitle className="text-[17px] font-medium tracking-tight text-ink">
             {editing ? "Edit event" : "New event"}
           </DialogTitle>
           <DialogDescription className="text-[12px] text-ink-muted">
@@ -52,76 +52,76 @@ export default function EventDialog({ open, onOpenChange, draft, onSave, saving 
 
         <form onSubmit={submit} className="space-y-3 px-5 py-4">
           <label className="block">
-            <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">Title</span>
+            <span className="text-[11.5px] font-medium text-ink-muted">Title</span>
             <input
               value={form.title || ""}
               onChange={update("title")}
               placeholder="What's happening?"
               autoFocus
-              className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas/50 px-2.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
+              className="mt-1 h-9 w-full rounded-full border border-line bg-canvas/50 px-3.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
             />
           </label>
 
           <div className="grid gap-2.5 sm:grid-cols-3">
             <label className="block">
-              <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">Day</span>
+              <span className="text-[11.5px] font-medium text-ink-muted">Day</span>
               <input
                 type="date"
                 value={form.date || ""}
                 onChange={update("date")}
-                className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas/50 px-2 text-[12.5px] text-ink outline-none focus:border-brand-violet/40"
+                className="mt-1 h-9 w-full rounded-full border border-line bg-canvas/50 px-3.5 text-[12.5px] text-ink outline-none focus:border-brand-violet/40"
               />
             </label>
             <label className="block">
-              <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">Starts</span>
+              <span className="text-[11.5px] font-medium text-ink-muted">Starts</span>
               <input
                 type="time"
                 value={form.start || "09:00"}
                 onChange={update("start")}
-                className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas/50 px-2 text-[12.5px] text-ink outline-none focus:border-brand-violet/40"
+                className="mt-1 h-9 w-full rounded-full border border-line bg-canvas/50 px-3.5 text-[12.5px] text-ink outline-none focus:border-brand-violet/40"
               />
             </label>
             <label className="block">
-              <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">Ends</span>
+              <span className="text-[11.5px] font-medium text-ink-muted">Ends</span>
               <input
                 type="time"
                 value={form.end || "10:00"}
                 onChange={update("end")}
-                className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas/50 px-2 text-[12.5px] text-ink outline-none focus:border-brand-violet/40"
+                className="mt-1 h-9 w-full rounded-full border border-line bg-canvas/50 px-3.5 text-[12.5px] text-ink outline-none focus:border-brand-violet/40"
               />
             </label>
           </div>
 
           <label className="block">
-            <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">Location</span>
+            <span className="text-[11.5px] font-medium text-ink-muted">Location</span>
             <input
               value={form.location || ""}
               onChange={update("location")}
               placeholder="Room, address or a link"
-              className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas/50 px-2.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
+              className="mt-1 h-9 w-full rounded-full border border-line bg-canvas/50 px-3.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
             />
           </label>
 
           <label className="block">
-            <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">
-              Guests <span className="font-normal normal-case tracking-normal">(comma separated)</span>
+            <span className="text-[11.5px] font-medium text-ink-muted">
+              Guests <span className="font-normal">(comma separated)</span>
             </span>
             <input
               value={form.attendees || ""}
               onChange={update("attendees")}
               placeholder="name@example.com, other@example.com"
-              className="mt-1 h-9 w-full rounded-lg border border-line bg-canvas/50 px-2.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
+              className="mt-1 h-9 w-full rounded-full border border-line bg-canvas/50 px-3.5 text-[13px] text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
             />
           </label>
 
           <label className="block">
-            <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-muted">Notes</span>
+            <span className="text-[11.5px] font-medium text-ink-muted">Notes</span>
             <textarea
               value={form.description || ""}
               onChange={update("description")}
               rows={4}
               placeholder="Anything to remember about it…"
-              className="mt-1 w-full resize-y rounded-xl border border-line bg-canvas/50 p-2.5 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
+              className="mt-1 w-full resize-y rounded-2xl border border-line bg-canvas/50 p-3.5 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-muted/80 focus:border-brand-violet/40"
             />
           </label>
 
@@ -131,7 +131,7 @@ export default function EventDialog({ open, onOpenChange, draft, onSave, saving 
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="h-9 rounded-lg border border-line px-3 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
+              className="h-9 rounded-full border border-line px-3 text-[13px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
             >
               Cancel
             </button>
@@ -139,7 +139,7 @@ export default function EventDialog({ open, onOpenChange, draft, onSave, saving 
               type="submit"
               disabled={saving}
               className={cn(
-                "btn-brand inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold",
+                "btn-brand inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium",
                 saving && "opacity-70"
               )}
             >

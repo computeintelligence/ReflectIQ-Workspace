@@ -1,8 +1,5 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { cloudflare } from "@cloudflare/vite-plugin";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 // Every runtime dependency is bundled at startup, for the browser and the SSR worker: one first imported
@@ -26,31 +23,54 @@ const BROWSER_PREBUNDLE = [
 // proxy's Host header answers every request with "Blocked request. This host ... is not allowed." A build is unaffected.
 const SANDBOX_HOST = process.env.BASE44_SANDBOX_HOST_DOMAIN;
 
+// Netlify sets NETLIFY=true for the builds it runs (NETLIFY_BUILD_BASE is the fallback
+// for older images). Only one builder may own the SSR environment, so a Netlify build
+// uses the Netlify plugin and every other build (local dev and the Cloudflare build the
+// Base44 publish reads) keeps Cloudflare.
+const ON_NETLIFY = Boolean(process.env.NETLIFY || process.env.NETLIFY_BUILD_BASE);
+
 // The Worker sandbox does not inherit the dev server's process.env, so the three server-side secrets the app
 // reads at runtime are handed to it as Worker vars while developing. Nothing is written to a file, and a build
 // never includes them: there the Worker's own bindings supply them.
 const SERVER_SECRETS = ["SUPABASE_SERVICE_ROLE_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_AI_TOKEN", "COMPOSIO_API_KEY"];
 const DEV_SERVER_VARS = Object.fromEntries(SERVER_SECRETS.flatMap((name) => (process.env[name] ? [[name, process.env[name]]] : [])));
 
-export default defineConfig(({ command }) => ({
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  server: command === "serve" ? { allowedHosts: SANDBOX_HOST ? [`.${SANDBOX_HOST}`] : true } : undefined,
-  optimizeDeps: { include: [...PREBUNDLE, ...BROWSER_PREBUNDLE] },
-  environments: {
-    ssr: {
-      optimizeDeps: { include: PREBUNDLE },
-      // Source maps for the Worker only, never served. Without the sources, so the app's code isn't copied into them.
-      build: { sourcemap: true, rolldownOptions: { output: { sourcemapExcludeSources: true } } },
+// The plugins are imported on demand: a Netlify build only installs what it needs, and a
+// missing plugin must fail on the branch that uses it rather than on every build.
+export default defineConfig(async ({ command }) => {
+  const [start, reactPlugin, cloudflarePlugin, netlifyPlugin] = await Promise.all([
+    import("@tanstack/react-start/plugin/vite"),
+    import("@vitejs/plugin-react"),
+    ON_NETLIFY ? Promise.resolve(null) : import("@cloudflare/vite-plugin"),
+    ON_NETLIFY ? import("@netlify/vite-plugin-tanstack-start") : Promise.resolve(null),
+  ]);
+  const tanstackStart = start.tanstackStart;
+  const react = reactPlugin.default;
+  const cloudflare = cloudflarePlugin?.cloudflare;
+  const netlify = netlifyPlugin?.default;
+  return {
+    resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+    server: command === "serve" ? { allowedHosts: SANDBOX_HOST ? [`.${SANDBOX_HOST}`] : true } : undefined,
+    optimizeDeps: { include: [...PREBUNDLE, ...BROWSER_PREBUNDLE] },
+    environments: {
+      ssr: {
+        optimizeDeps: { include: PREBUNDLE },
+        // Source maps for the Worker only, never served. Without the sources, so the app's code isn't copied into them.
+        build: { sourcemap: true, rolldownOptions: { output: { sourcemapExcludeSources: true } } },
+      },
     },
-  },
-  plugins: [
-    // No inspector: a restarted dev server would race the old one for port 9229 and crash.
-    cloudflare({
-      viteEnvironment: { name: "ssr" },
-      inspectorPort: false,
-      ...(command === "serve" && Object.keys(DEV_SERVER_VARS).length ? { config: { vars: DEV_SERVER_VARS } } : {}),
-    }),
-    tanstackStart({ srcDirectory: "src" }),
-    react(),
-  ],
-}));
+    plugins: [
+      ...(ON_NETLIFY ? [] : [
+        // No inspector: a restarted dev server would race the old one for port 9229 and crash.
+        cloudflare({
+          viteEnvironment: { name: "ssr" },
+          inspectorPort: false,
+          ...(command === "serve" && Object.keys(DEV_SERVER_VARS).length ? { config: { vars: DEV_SERVER_VARS } } : {}),
+        }),
+      ]),
+      tanstackStart({ srcDirectory: "src" }),
+      react(),
+      ...(ON_NETLIFY ? [netlify()] : []),
+    ],
+  };
+});

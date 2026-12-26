@@ -9,6 +9,8 @@
 // its size: ![alt](url "w:320"). A table's design travels above it as a comment:
 // <!--table:striped-->.
 
+import { figureMarker, parseFigureMarker } from "@/lib/doc-figures";
+import { isLook } from "@/lib/doc-looks";
 import { parseShapeMarker, shapeMarker } from "@/lib/shapes";
 
 export const EMPTY_DOC = { type: "doc", content: [{ type: "paragraph" }] };
@@ -16,15 +18,17 @@ export const EMPTY_DOC = { type: "doc", content: [{ type: "paragraph" }] };
 const HEADING_MAX = 3;
 
 const BLOCK_START =
-  /^(\s*#{1,6}\s|\s*>|\s*[-*+]\s|\s*\d+[.)]\s|```|\s*\|.*\||\s*<!--\s*(?:table|shape|align):|(---|\*\*\*|___)\s*$)/;
+  /^(\s*#{1,6}\s|\s*>|\s*[-*+]\s|\s*\d+[.)]\s|```|\s*\|.*\||\s*<!--\s*(?:(?:table|shape|align|look|figure):|toc|pagebreak)|(---|\*\*\*|___)\s*$)/;
 
 const WIDTH = /(?:^|\s)w:(\d+)/;
 
 const escapeMd = (text) => String(text).replace(/([\\`*_[\]~])/g, "\\$1");
 
-const paragraph = (inline, textAlign) => ({
+const paragraph = (inline, textAlign, look) => ({
   type: "paragraph",
-  ...(textAlign && textAlign !== "left" ? { attrs: { textAlign } } : {}),
+  ...((textAlign && textAlign !== "left") || look
+    ? { attrs: { ...(textAlign && textAlign !== "left" ? { textAlign } : {}), ...(look ? { look } : {}) } }
+    : {}),
   ...(inline.length ? { content: inline } : {}),
 });
 
@@ -162,14 +166,15 @@ function parseInline(src, marks = []) {
 function buildList(items, level) {
   const head = items.find((item) => item.indent >= level) || items[0];
   const ordered = head.ordered;
-  const list = { type: ordered ? "orderedList" : "bulletList", content: [] };
+  const tasks = !ordered && items.every((item) => item.ordered || /^\[[ xX]\](\s|$)/.test(item.text));
+  const list = { type: tasks ? "taskList" : ordered ? "orderedList" : "bulletList", content: [] };
   let index = 0;
 
   while (index < items.length) {
     const item = items[index];
     if (item.indent < level) break;
 
-    const children = [paragraph(parseInline(item.text))];
+    const children = [paragraph(parseInline(tasks ? item.text.slice(3).trim() : item.text))];
     index += 1;
 
     const nested = [];
@@ -179,7 +184,7 @@ function buildList(items, level) {
     }
     if (nested.length) children.push(buildList(nested, nested[0].indent));
 
-    list.content.push({ type: "listItem", content: children });
+    list.content.push(tasks ? { type: "taskItem", attrs: { checked: /^\[x/i.test(item.text) }, content: children } : { type: "listItem", content: children });
   }
 
   return list;
@@ -221,6 +226,7 @@ export function mdToDoc(markdown = "") {
   let index = 0;
   let tableStyle = "grid";
   let currentAlign = "left";
+  let look = null;
 
   while (index < lines.length) {
     const line = lines[index];
@@ -241,6 +247,28 @@ export function mdToDoc(markdown = "") {
     const aligned = /^<!--\s*align:([a-z]+)\s*-->\s*$/.exec(line);
     if (aligned) {
       currentAlign = ALIGNS.includes(aligned[1]) ? aligned[1] : "left";
+      index += 1;
+      continue;
+    }
+
+    // The design of the one paragraph below it.
+    const looked = /^<!--\s*look:([a-z0-9]+)\s*-->\s*$/.exec(line);
+    if (looked) {
+      look = isLook(looked[1]) ? looked[1] : null;
+      index += 1;
+      continue;
+    }
+
+    const figure = parseFigureMarker(line);
+    if (figure) {
+      content.push({ type: "figure", attrs: figure });
+      index += 1;
+      continue;
+    }
+
+    const single = /^<!--\s*(toc|pagebreak)\s*-->\s*$/.exec(line);
+    if (single) {
+      content.push({ type: single[1] === "toc" ? "toc" : "pageBreak" });
       index += 1;
       continue;
     }
@@ -280,9 +308,10 @@ export function mdToDoc(markdown = "") {
       const inline = parseInline(heading[2]);
       content.push({
         type: "heading",
-        attrs: { level, ...(currentAlign !== "left" ? { textAlign: currentAlign } : {}) },
+        attrs: { level, ...(currentAlign !== "left" ? { textAlign: currentAlign } : {}), ...(look ? { look } : {}) },
         ...(inline.length ? { content: inline } : {}),
       });
+      look = null;
       index += 1;
       continue;
     }
@@ -344,7 +373,8 @@ export function mdToDoc(markdown = "") {
       index += 1;
       continue;
     }
-    content.push(paragraph(parseInline(prose.join(" ")), currentAlign));
+    content.push(paragraph(parseInline(prose.join(" ")), currentAlign, look));
+    look = null;
   }
 
   return content.length ? { type: "doc", content } : EMPTY_DOC;
@@ -354,8 +384,12 @@ export function mdToDoc(markdown = "") {
 // Document → Markdown
 // ---------------------------------------------------------------------------
 
+const raised = (number) => [...String(number)].map((digit) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[digit]).join("");
+
 function textMd(text, marks) {
   const find = (type) => marks.find((mark) => mark.type === type);
+  // Words crossed out by change tracking are on their way out of the document.
+  if (find("deleted")) return "";
   if (find("code")) return `\`${text}\``;
 
   let out = escapeMd(text);
@@ -387,6 +421,7 @@ function inlineMd(nodes = []) {
       if (node.type === "text") return textMd(node.text || "", node.marks || []);
       if (node.type === "hardBreak") return "\n";
       if (node.type === "image") return imageMd(node.attrs);
+      if (node.type === "noteRef") return raised(node.attrs?.number || 1);
       return inlineMd(node.content);
     })
     .join("");
@@ -397,14 +432,15 @@ function listMd(list, ordered, depth = 0) {
 
   (list.content || []).forEach((item, index) => {
     const children = item.content || [];
-    const nested = children.filter((child) => child.type === "bulletList" || child.type === "orderedList");
+    const isList = (child) => ["bulletList", "orderedList", "taskList"].includes(child.type);
+    const nested = children.filter(isList);
     const text = children
-      .filter((child) => child.type !== "bulletList" && child.type !== "orderedList")
+      .filter((child) => !isList(child))
       .map(blockMd)
       .filter(Boolean)
       .join(" ");
 
-    lines.push(`${"  ".repeat(depth)}${ordered ? `${index + 1}. ` : "- "}${text}`);
+    lines.push(`${"  ".repeat(depth)}${ordered ? `${index + 1}. ` : "- "}${item.type === "taskItem" ? `[${item.attrs?.checked ? "x" : " "}] ` : ""}${text}`);
     nested.forEach((sub) => lines.push(listMd(sub, sub.type === "orderedList", depth + 1)));
   });
 
@@ -441,8 +477,10 @@ function tableMd(table) {
 
 function blockMd(node) {
   switch (node.type) {
-    case "paragraph":
-      return inlineMd(node.content).trim();
+    case "paragraph": {
+      const text = inlineMd(node.content).trim();
+      return node.attrs?.noteNumber ? `${raised(node.attrs.noteNumber)} ${text}`.trim() : text;
+    }
     case "heading":
       return `${"#".repeat(node.attrs?.level || 1)} ${inlineMd(node.content).trim()}`;
     case "blockquote": {
@@ -453,6 +491,7 @@ function blockMd(node) {
         .join("\n");
     }
     case "bulletList":
+    case "taskList":
       return listMd(node, false);
     case "orderedList":
       return listMd(node, true);
@@ -464,6 +503,12 @@ function blockMd(node) {
       return imageMd(node.attrs);
     case "shape":
       return shapeMarker(node.attrs);
+    case "figure":
+      return figureMarker(node.attrs);
+    case "toc":
+      return "<!--toc-->";
+    case "pageBreak":
+      return "<!--pagebreak-->";
     case "table":
       return tableMd(node);
     default:
@@ -486,6 +531,7 @@ export function docToMd(doc) {
       parts.push(`<!--align:${next}-->`);
       align = next;
     }
+    if (node.attrs?.look) parts.push(`<!--look:${node.attrs.look}-->`);
     parts.push(md);
   });
 

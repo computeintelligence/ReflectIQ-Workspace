@@ -135,7 +135,7 @@ export default function OpenDialog({ open, onClose, bookId, onImportFile }) {
             type="button"
             onClick={runImport}
             disabled={!file || busy}
-            className="btn-brand h-11 w-full rounded-xl px-4 text-sm font-semibold"
+            className="btn-brand h-11 w-full rounded-full px-4 text-sm font-semibold"
           >
             {busy ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />

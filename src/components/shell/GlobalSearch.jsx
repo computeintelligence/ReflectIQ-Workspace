@@ -6,7 +6,7 @@ import { KIND_META, docPath } from "@/lib/office";
 import { cn } from "@/lib/utils";
 
 // The workspace search in the top bar: every saved file, opened from one field.
-export default function GlobalSearch({ className }) {
+export default function GlobalSearch({ className, autoFocus = false, onOpened }) {
   const navigate = useNavigate();
   const [term, setTerm] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -57,6 +57,7 @@ export default function GlobalSearch({ className }) {
     setResults([]);
     setFocused(false);
     navigate({ to: result.to });
+    onOpened?.();
   };
 
   const showResults = focused && debounced.length >= 2;
@@ -69,6 +70,7 @@ export default function GlobalSearch({ className }) {
       />
       <input
         type="search"
+        autoFocus={autoFocus}
         value={term}
         onChange={(event) => setTerm(event.target.value)}
         onFocus={() => setFocused(true)}
@@ -79,11 +81,11 @@ export default function GlobalSearch({ className }) {
         }}
         placeholder="Search your workspace"
         aria-label="Search your workspace"
-        className="h-9 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted/80 focus:border-primary/60 focus:bg-surface focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 w-full rounded-full border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted/80 focus:border-primary/60 focus:bg-surface focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
 
       {showResults && (
-        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-lg border border-line bg-surface shadow-soft">
+        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-2xl border border-line bg-surface shadow-lift">
           {loading && results.length === 0 ? (
             <p className="flex items-center gap-2 px-3 py-3 text-xs text-ink-muted">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

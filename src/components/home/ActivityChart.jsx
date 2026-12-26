@@ -103,10 +103,10 @@ export default function ActivityChart({ documents = EMPTY, files = EMPTY }) {
   const ticks = Array.from({ length: 5 }, (_, index) => index * step);
 
   return (
-    <section aria-labelledby="activity-chart-heading" className="rounded-3xl border border-line bg-surface p-5 shadow-soft">
+    <section aria-labelledby="activity-chart-heading" className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="activity-chart-heading" className="font-display text-lg font-bold text-ink">
+          <h2 id="activity-chart-heading" className="font-display text-[17px] font-medium tracking-tight text-ink">
             Workspace activity
           </h2>
           <p className="mt-0.5 text-[12px] text-ink-muted">
@@ -207,15 +207,15 @@ export default function ActivityChart({ documents = EMPTY, files = EMPTY }) {
         </svg>
 
         <div
-          className="pointer-events-none absolute z-10 -translate-x-[92%] -translate-y-[118%] rounded-lg border border-line bg-surface px-2.5 py-2 shadow-lift"
+          className="pointer-events-none absolute z-10 -translate-x-[92%] -translate-y-[118%] rounded-2xl border border-line/70 bg-surface px-3 py-2 shadow-soft"
           style={{ left: `${tooltipLeft}%`, top: `${tooltipTop}%` }}
         >
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">{latest.label}</p>
-          <p className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-ink">
+          <p className="text-[10px] font-medium text-ink-muted">{latest.label}</p>
+          <p className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-ink">
             <LegendDot tone="bg-chart-1" />
             Documents {latest.documents}
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold text-ink">
+          <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-ink">
             <LegendDot tone="bg-chart-2" />
             Files {latest.files}
           </p>

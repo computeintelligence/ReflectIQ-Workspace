@@ -15,6 +15,8 @@ export function getRouter() {
     defaultErrorComponent: DefaultCatchBoundary,
     defaultNotFoundComponent: () => <NotFound />,
     scrollRestoration: true,
+    // Workspace pages scroll inside the window, not with the document.
+    scrollToTopSelectors: ["#page-scroll"],
   });
   // Provides QueryClientProvider and ships queries fetched during SSR to the browser cache.
   setupRouterSsrQueryIntegration({ router, queryClient });

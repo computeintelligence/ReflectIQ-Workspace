@@ -4,50 +4,50 @@
 
 @layer base {
   :root {
-    --background: 240 33% 98%;
-    --foreground: 222 45% 13%;
+    --background: 232 60% 98%;
+    --foreground: 244 33% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 222 45% 13%;
+    --card-foreground: 244 33% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 20% 12%;
-    --primary: 256 84% 58%;
+    --popover-foreground: 244 33% 14%;
+    --primary: 244 33% 14%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 25% 95%;
-    --secondary-foreground: 224 50% 30%;
-    --muted: 220 22% 95%;
-    --muted-foreground: 220 12% 45%;
-    --accent: 256 90% 96%;
-    --accent-foreground: 256 62% 38%;
+    --secondary: 232 40% 96%;
+    --secondary-foreground: 244 33% 18%;
+    --muted: 232 36% 95%;
+    --muted-foreground: 228 11% 43%;
+    --accent: 232 60% 96%;
+    --accent-foreground: 244 33% 18%;
     --destructive: 0 68% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 16% 90%;
-    --input: 220 16% 86%;
-    --ring: 256 84% 58%;
-    --radius: 0.875rem;
+    --border: 230 30% 91%;
+    --input: 230 24% 87%;
+    --ring: 236 62% 60%;
+    --radius: 1rem;
 
     /* ReflectIQ Workspace tokens: neutral surfaces, one confident accent */
-    --brand-violet: 258 82% 57%;
-    --brand-blue: 215 92% 55%;
+    --brand-violet: 238 58% 57%;
+    --brand-blue: 222 82% 60%;
     --brand-pink: 322 82% 58%;
-    --brand-ink: 222 47% 13%;
-    --brand-ink-muted: 220 12% 45%;
-    --brand-line: 240 22% 91%;
+    --brand-ink: 244 33% 14%;
+    --brand-ink-muted: 228 11% 43%;
+    --brand-line: 230 32% 92%;
     --brand-surface: 0 0% 100%;
-    --brand-canvas: 240 33% 98%;
+    --brand-canvas: 232 60% 98%;
     /* deeper ends so white text and gradient text stay AA-legible */
-    --brand-gradient-end: 258 82% 52%;
-    --brand-button-end: 258 82% 55%;
+    --brand-gradient-end: 238 58% 52%;
+    --brand-button-end: 244 33% 20%;
 
     --frost-bg: rgba(255, 255, 255, 0.72);
     --frost-border: rgba(15, 23, 42, 0.06);
 
-    --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-body: "Google Sans", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-heading: var(--font-body);
-    --font-display: "Outfit", var(--font-body);
+    --font-display: var(--font-body);
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
-    --chart-1: 224 85% 50%;
-    --chart-2: 258 82% 57%;
+    --chart-1: 236 62% 62%;
+    --chart-2: 222 82% 66%;
     --chart-3: 199 90% 52%;
     --chart-4: 160 55% 40%;
     --chart-5: 30 80% 52%;
@@ -69,8 +69,8 @@
     --card-foreground: 220 20% 96%;
     --popover: 222 20% 11%;
     --popover-foreground: 220 20% 96%;
-    --primary: 256 90% 72%;
-    --primary-foreground: 222 40% 10%;
+    --primary: 230 40% 96%;
+    --primary-foreground: 244 33% 12%;
     --secondary: 220 14% 16%;
     --secondary-foreground: 220 20% 94%;
     --muted: 220 14% 16%;
@@ -81,7 +81,7 @@
     --destructive-foreground: 0 0% 100%;
     --border: 220 12% 20%;
     --input: 220 12% 22%;
-    --ring: 256 90% 72%;
+    --ring: 232 80% 74%;
 
     --brand-ink: 220 20% 96%;
     --brand-ink-muted: 220 10% 68%;
@@ -145,49 +145,76 @@
     color: transparent;
   }
 
+  /* The one dark pill every main action wears. */
   .btn-brand {
-    background-image: linear-gradient(115deg, hsl(188 85% 40%) -30%, hsl(228 85% 58%) 30%, hsl(262 80% 56%) 100%);
+    background-color: hsl(244 33% 14%);
     color: #ffffff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 24px -12px hsl(256 84% 55% / 0.75);
-    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    border-radius: 9999px;
+    transition: transform 160ms ease, background-color 160ms ease;
   }
 
   .btn-brand:hover {
-    filter: brightness(1.08);
+    background-color: hsl(244 30% 22%);
     transform: translateY(-1px);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 16px 30px -14px hsl(256 84% 55% / 0.85);
   }
 
   .btn-brand:active {
-    filter: brightness(0.96);
     transform: translateY(0);
   }
 
-  /* The vivid banner that opens the home page and every app page. */
-  .hero-gradient {
-    color: #ffffff;
-    background-color: hsl(250 70% 50%);
-    background-image:
-      radial-gradient(60% 90% at 0% 0%, hsl(188 90% 45% / 0.95), transparent 62%),
-      radial-gradient(55% 90% at 100% 0%, hsl(322 82% 60% / 0.85), transparent 65%),
-      linear-gradient(120deg, hsl(225 82% 50%), hsl(262 76% 52%));
-    box-shadow: 0 30px 60px -36px hsl(256 80% 45% / 0.8);
+  .dark .btn-brand {
+    background-color: hsl(230 40% 96%);
+    color: hsl(244 33% 12%);
   }
 
-  /* Premium surface: white card, hairline edge, soft lift on hover. */
+  /* A soft wash of light for a banner sitting on the page. */
+  .hero-gradient {
+    color: hsl(var(--brand-ink));
+    background-color: hsl(var(--brand-surface));
+    background-image:
+      radial-gradient(40% 90% at 96% 0%, hsl(40 90% 90% / 0.9), transparent 70%),
+      radial-gradient(46% 110% at 88% 90%, hsl(224 86% 84% / 0.85), transparent 70%),
+      radial-gradient(60% 90% at 10% 110%, hsl(226 90% 94%), transparent 72%);
+    box-shadow: 0 1px 2px rgba(35, 38, 90, 0.04), 0 24px 48px -36px rgba(35, 38, 90, 0.4);
+  }
+
+  .dark .hero-gradient {
+    background-image:
+      radial-gradient(46% 110% at 88% 90%, hsl(232 50% 34% / 0.6), transparent 70%),
+      radial-gradient(60% 90% at 10% 110%, hsl(232 40% 22%), transparent 72%);
+  }
+
+  /* Premium surface: a white card that floats on the page's light. */
   .card-premium {
     position: relative;
     border-radius: 1.25rem;
-    border: 1px solid hsl(var(--brand-line));
+    border: 1px solid hsl(var(--brand-line) / 0.8);
     background: hsl(var(--brand-surface));
-    box-shadow: 0 1px 2px rgba(30, 27, 75, 0.04), 0 14px 32px -26px rgba(30, 27, 75, 0.35);
+    box-shadow: 0 1px 2px rgba(35, 38, 90, 0.03), 0 18px 36px -30px rgba(35, 38, 90, 0.4);
     transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
   }
 
   .card-premium:hover {
-    transform: translateY(-4px);
-    border-color: hsl(var(--brand-violet) / 0.4);
-    box-shadow: 0 1px 2px rgba(30, 27, 75, 0.05), 0 30px 50px -28px hsl(var(--brand-violet) / 0.5);
+    transform: translateY(-3px);
+    border-color: hsl(var(--brand-violet) / 0.28);
+    box-shadow: 0 1px 2px rgba(35, 38, 90, 0.04), 0 30px 46px -30px hsl(var(--brand-violet) / 0.5);
+  }
+
+  /* The round white button used in the menu, the top bar and on cards. */
+  .round-button {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: hsl(var(--brand-surface));
+    color: hsl(var(--brand-ink-muted));
+    border: 1px solid hsl(var(--brand-line) / 0.8);
+    transition: color 160ms ease, transform 160ms ease;
+  }
+
+  .round-button:hover {
+    color: hsl(var(--brand-ink));
+    transform: translateY(-1px);
   }
 
   .brand-mesh {
@@ -490,6 +517,105 @@
     z-index: 2;
   }
 
+  .doc-prose .doc-page-break {
+    border-top: 1px dashed hsl(var(--brand-ink-muted) / 0.6);
+    color: hsl(var(--brand-ink-muted));
+    cursor: pointer;
+    font-family: Inter, sans-serif;
+    font-size: 11px;
+    line-height: 1;
+    margin: 1.8em 0;
+    text-align: center;
+  }
+
+  .doc-prose .doc-page-break::after {
+    background: var(--paper, hsl(var(--card)));
+    content: "Page break";
+    padding: 0 10px;
+    position: relative;
+    top: -6px;
+  }
+
+  .doc-prose .doc-page-break.ProseMirror-selectednode {
+    border-top: 2px solid hsl(var(--brand-violet));
+  }
+
+  .doc-prose .doc-toc {
+    border-bottom: 1px solid hsl(var(--border));
+    border-top: 1px solid hsl(var(--border));
+    margin: 1em 0;
+    padding: 0.7em 0;
+  }
+
+  .doc-prose .doc-toc-title {
+    font-weight: 700;
+    margin: 0 0 0.4em;
+  }
+
+  .doc-prose .doc-toc button {
+    display: block;
+    line-height: 1.7;
+    text-align: left;
+    width: 100%;
+  }
+
+  .doc-prose .doc-toc button:hover {
+    text-decoration: underline;
+  }
+
+  .doc-prose ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 0.2em;
+  }
+
+  .doc-prose ul[data-type="taskList"] li {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.55em;
+  }
+
+  .doc-prose ul[data-type="taskList"] li > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .doc-prose ul[data-type="taskList"] p {
+    margin: 0;
+  }
+
+  .doc-prose li[data-checked="true"] > div > p {
+    opacity: 0.6;
+    text-decoration: line-through;
+  }
+
+  .doc-prose [data-n]::before {
+    content: attr(data-n) ". ";
+    font-weight: 600;
+  }
+
+  .doc-prose [data-note-ref] {
+    color: hsl(var(--brand-violet));
+    font-weight: 600;
+  }
+
+  .doc-prose .doc-comment {
+    background: hsl(45 100% 80% / 0.65);
+    border-bottom: 2px solid hsl(40 95% 52%);
+    color: inherit;
+  }
+
+  .doc-prose ins[data-change] {
+    background: hsl(145 60% 88%);
+    color: hsl(150 70% 24%);
+    text-decoration: underline;
+  }
+
+  .doc-prose del[data-change] {
+    background: hsl(0 80% 95%);
+    color: hsl(0 65% 42%);
+    text-decoration: line-through;
+  }
+
   .doc-prose .ProseMirror-selectednode {
     outline: none;
   }
@@ -723,16 +849,46 @@
     padding: 0.6em 0.8em;
   }
 
-  .lavender-wash {
+  /* The desk the window sits on: soft lavender with a few drawn curves. */
+  .shell-backdrop {
+    background-color: hsl(236 58% 87%);
     background-image:
-      radial-gradient(58% 56% at 10% 4%, hsl(var(--brand-blue) / 0.14) 0%, transparent 68%),
-      radial-gradient(50% 50% at 90% 10%, hsl(var(--brand-violet) / 0.16) 0%, transparent 70%),
-      radial-gradient(62% 60% at 68% 96%, hsl(var(--brand-violet) / 0.10) 0%, transparent 72%);
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 768' preserveAspectRatio='none' fill='none' stroke='%236f9be6' stroke-opacity='.45' stroke-width='1'%3E%3Cpath d='M0 508C30 494 60 488 96 470M0 548C26 536 50 530 80 512M474 0C480 20 484 38 490 58M1024 66C1008 96 992 112 966 142M386 698C398 722 402 744 406 768M430 698C444 724 446 748 440 768M462 698C470 724 468 748 466 768'/%3E%3C/svg%3E"),
+      radial-gradient(46% 40% at 88% 0%, hsl(24 28% 89%) 0%, transparent 72%),
+      radial-gradient(40% 60% at 0% 78%, hsl(240 60% 83%) 0%, transparent 74%),
+      radial-gradient(44% 60% at 100% 76%, hsl(238 58% 84%) 0%, transparent 74%);
+    background-size: 100% 100%;
   }
 
-  /* The desk the workspace panel sits on: a deep blue field behind the app. */
-  .shell-backdrop {
-    background-image: linear-gradient(165deg, hsl(222 78% 19%) 0%, hsl(222 76% 30%) 46%, hsl(220 65% 49%) 100%);
+  /* The window: a pane of frosted glass that holds the menu and the page. */
+  .shell-window {
+    background: rgba(240, 241, 252, 0.62);
+    box-shadow: 0 50px 60px -44px rgba(48, 44, 96, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.35);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+  }
+
+  /* The page itself: white, lit cream from the top corner and blue from the side. */
+  .shell-page {
+    background-color: #ffffff;
+    background-image:
+      radial-gradient(26% 30% at 90% 6%, hsl(42 92% 90%) 0%, transparent 100%),
+      radial-gradient(24% 38% at 98% 52%, hsl(226 84% 84%) 0%, transparent 100%),
+      radial-gradient(40% 26% at 36% 62%, hsl(224 90% 94%) 0%, transparent 100%),
+      radial-gradient(60% 40% at 70% 20%, hsl(222 80% 97%) 0%, transparent 100%);
+  }
+
+  .dark .shell-window {
+    background: rgba(24, 26, 44, 0.66);
+    box-shadow: 0 50px 60px -44px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  }
+
+  .dark .shell-page {
+    background-color: hsl(236 26% 9%);
+    background-image:
+      radial-gradient(26% 30% at 90% 6%, hsl(36 24% 17%) 0%, transparent 100%),
+      radial-gradient(24% 38% at 98% 52%, hsl(230 48% 25%) 0%, transparent 100%),
+      radial-gradient(40% 26% at 36% 62%, hsl(230 34% 15%) 0%, transparent 100%);
   }
 
   /* The home hero band, tinted like a sky rather than a flat block. */
@@ -750,7 +906,8 @@
   }
 
   .dark .shell-backdrop {
-    background-image: linear-gradient(160deg, hsl(224 60% 16%) 0%, hsl(222 50% 20%) 50%, hsl(220 45% 24%) 100%);
+    background-color: hsl(236 34% 14%);
+    background-image: linear-gradient(160deg, hsl(236 40% 18%) 0%, hsl(240 34% 12%) 60%, hsl(230 36% 18%) 100%);
   }
 
   .dark .home-hero {
@@ -895,3 +1052,12 @@
 .deck-text[data-list="bullet"] p::before { content: "•"; position: absolute; left: 0.12em; }
 .deck-text[data-list="number"] p { counter-increment: deck-n; padding-left: 1.4em; }
 .deck-text[data-list="number"] p::before { content: counter(deck-n) "."; position: absolute; left: 0; }
+
+/* The spreadsheet's interface themes. Dark turns the light chrome over and keeps
+   its hues; the cells stay white unless "Switch background" is on. */
+.sheet-app { font-family: "Segoe UI", "Open Sans", system-ui, sans-serif; }
+.sheet-app[data-look="white"] [data-chrome] { background-color: #ffffff; }
+.sheet-app[data-look="dark"] { background-color: #1e1e1e; }
+.sheet-app[data-look="dark"] [data-chrome],
+.sheet-app[data-look="dark"] aside,
+.sheet-app[data-look="dark"][data-dark-cells] [data-cells] { filter: invert(0.88) hue-rotate(180deg); }

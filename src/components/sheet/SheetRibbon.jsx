@@ -1,212 +1,69 @@
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  Bold,
-  Copy,
-  Italic,
-  PaintBucket,
-  Sigma,
-  Type,
-  Underline,
-} from "lucide-react";
-import { FORMATS } from "@/lib/sheet";
+import { useEffect, useRef, useState } from "react";
+import { Redo2, Search, Star, Undo2, UsersRound } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Sym } from "./ribbon/art";
+import DrawTab from "./ribbon/DrawTab";
+import FormulaTab from "./ribbon/FormulaTab";
+import HomeTab from "./ribbon/HomeTab";
+import InsertTab from "./ribbon/InsertTab";
+import LayoutTab from "./ribbon/LayoutTab";
+import { AiTab, CollaborationTab, DataTab, PluginsTab, ProtectionTab, ViewTab } from "./ribbon/MoreTabs";
+import { ClipGroup } from "./ribbon/shared";
 
-const FONTS = ["DM Sans", "Arial", "Georgia", "Courier New", "Verdana", "Trebuchet MS"];
-const SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32];
+const BODIES = { Home: HomeTab, Insert: InsertTab, Draw: DrawTab, Layout: LayoutTab, Formula: FormulaTab, Data: DataTab, Collaboration: CollaborationTab, Protection: ProtectionTab, View: ViewTab, Plugins: PluginsTab, "AI Tools": AiTab };
+// The width the template was drawn at. Between a tablet and this, the whole
+// ribbon is drawn smaller so every group stays in reach, as in the template.
+const FULL = 1400;
+const LEAST = 0.74;
 
-function Btn({ label, active, onClick, children, className }) {
+export default function SheetRibbon({ x, tab, onTab, onFile, people }) {
+  const [zoom, setZoom] = useState(1);
+  const [peek, setPeek] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    const read = () => { const width = box.current?.clientWidth || FULL; setZoom(width < 768 ? 1 : Math.max(LEAST, Math.min(1, width / FULL))); };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+  const Body = BODIES[tab];
+  const fixed = x.view.toolbar !== false;
+  const shown = fixed || peek;
+  const icon = "flex h-8 w-9 shrink-0 items-center justify-center rounded-md hover:bg-[#e4e4e4] outline-none focus-visible:ring-2 focus-visible:ring-[#217346]";
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={active ? true : undefined}
-      onClick={onClick}
-      className={cn(
-        "flex h-7 w-7 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-muted hover:text-ink",
-        active && "bg-brand-violet/10 text-brand-violet",
-        className
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function TextBtn({ children, onClick, label }) {
-  return (
-    <button
-      type="button"
-      title={label}
-      onClick={onClick}
-      className="h-7 rounded-md px-1.5 text-[10px] font-semibold text-ink-muted transition-colors hover:bg-muted hover:text-ink"
-    >
-      {children}
-    </button>
-  );
-}
-
-function Group({ label, children }) {
-  return (
-    <div className="flex shrink-0 flex-col gap-0.5 border-r border-line px-1.5">
-      <div className="flex items-center gap-0.5">{children}</div>
-      <span className="text-center text-[9px] font-medium uppercase tracking-wider text-ink-muted">{label}</span>
-    </div>
-  );
-}
-
-// The spreadsheet ribbon: font, alignment, number formats, cells and formulas.
-export default function SheetRibbon({ onCommand, style = {}, format }) {
-  const setStyle = (key, value) => onCommand("style", { key, value });
-
-  return (
-    <div className="flex flex-nowrap items-stretch overflow-x-auto border-b border-line bg-surface px-1 py-1">
-      <Group label="Clipboard">
-        <Btn label="Copy" onClick={() => onCommand("copy")}>
-          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-        </Btn>
-        <TextBtn label="Paste from clipboard" onClick={() => onCommand("paste")}>
-          Paste
-        </TextBtn>
-      </Group>
-
-      <Group label="Font">
-        <select
-          value={style.font || "DM Sans"}
-          onChange={(event) => setStyle("font", event.target.value)}
-          aria-label="Font"
-          className="h-7 w-24 rounded-md border border-line bg-surface px-1 text-[11px] text-ink"
-        >
-          {FONTS.map((font) => (
-            <option key={font} value={font}>
-              {font}
-            </option>
-          ))}
-        </select>
-        <select
-          value={style.size || 11}
-          onChange={(event) => setStyle("size", Number(event.target.value))}
-          aria-label="Font size"
-          className="h-7 w-12 rounded-md border border-line bg-surface px-1 text-[11px] text-ink"
-        >
-          {SIZES.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-        <Btn label="Bold" active={style.b} onClick={() => onCommand("toggle", "b")}>
-          <Bold className="h-3.5 w-3.5" aria-hidden="true" />
-        </Btn>
-        <Btn label="Italic" active={style.i} onClick={() => onCommand("toggle", "i")}>
-          <Italic className="h-3.5 w-3.5" aria-hidden="true" />
-        </Btn>
-        <Btn label="Underline" active={style.u} onClick={() => onCommand("toggle", "u")}>
-          <Underline className="h-3.5 w-3.5" aria-hidden="true" />
-        </Btn>
-        <label
-          title="Text colour"
-          className="relative flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-muted hover:text-ink"
-        >
-          <Type className="h-3.5 w-3.5" aria-hidden="true" />
-          <span
-            className="absolute bottom-0.5 h-[3px] w-3.5 rounded-full"
-            style={{ background: style.color || "#1a1a1f" }}
-          />
-          <input
-            type="color"
-            value={style.color || "#1a1a1f"}
-            onChange={(event) => setStyle("color", event.target.value)}
-            aria-label="Text colour"
-            className="absolute inset-0 cursor-pointer opacity-0"
-          />
-        </label>
-        <label
-          title="Fill colour"
-          className="relative flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-ink-muted hover:bg-muted hover:text-ink"
-        >
-          <PaintBucket className="h-3.5 w-3.5" aria-hidden="true" />
-          <span
-            className="absolute bottom-0.5 h-[3px] w-3.5 rounded-full"
-            style={{ background: style.bg || "#ffffff" }}
-          />
-          <input
-            type="color"
-            value={style.bg || "#ffffff"}
-            onChange={(event) => setStyle("bg", event.target.value)}
-            aria-label="Fill colour"
-            className="absolute inset-0 cursor-pointer opacity-0"
-          />
-        </label>
-      </Group>
-
-      <Group label="Alignment">
-        <Btn label="Align left" active={style.align === "left"} onClick={() => setStyle("align", "left")}>
-          <AlignLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        </Btn>
-        <Btn label="Align centre" active={style.align === "center"} onClick={() => setStyle("align", "center")}>
-          <AlignCenter className="h-3.5 w-3.5" aria-hidden="true" />
-        </Btn>
-        <Btn label="Align right" active={style.align === "right"} onClick={() => setStyle("align", "right")}>
-          <AlignRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Btn>
-      </Group>
-
-      <Group label="Number">
-        <select
-          value={format || "general"}
-          onChange={(event) => onCommand("format", event.target.value)}
-          aria-label="Number format"
-          className="h-7 w-24 rounded-md border border-line bg-surface px-1 text-[11px] text-ink"
-        >
-          {FORMATS.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-        <TextBtn label="Clear formatting" onClick={() => onCommand("clearStyle")}>
-          Clear
-        </TextBtn>
-      </Group>
-
-      <Group label="Cells">
-        <TextBtn label="Insert row above" onClick={() => onCommand("insertRow", "above")}>
-          Row ↑
-        </TextBtn>
-        <TextBtn label="Insert row below" onClick={() => onCommand("insertRow", "below")}>
-          Row ↓
-        </TextBtn>
-        <TextBtn label="Insert column left" onClick={() => onCommand("insertCol", "left")}>
-          Col ←
-        </TextBtn>
-        <TextBtn label="Insert column right" onClick={() => onCommand("insertCol", "right")}>
-          Col →
-        </TextBtn>
-        <TextBtn label="Delete row" onClick={() => onCommand("deleteRow")}>
-          −Row
-        </TextBtn>
-        <TextBtn label="Delete column" onClick={() => onCommand("deleteCol")}>
-          −Col
-        </TextBtn>
-        <TextBtn label="Clear the selected cells" onClick={() => onCommand("clear")}>
-          Clear
-        </TextBtn>
-      </Group>
-
-      <Group label="Formulas">
-        <Btn label="Sum the selected column" onClick={() => onCommand("autoSum", "SUM")}>
-          <Sigma className="h-3.5 w-3.5" aria-hidden="true" />
-        </Btn>
-        <TextBtn label="Average the selected cells" onClick={() => onCommand("autoSum", "AVERAGE")}>
-          Average
-        </TextBtn>
-        <TextBtn label="Count the selected numbers" onClick={() => onCommand("autoSum", "COUNT")}>
-          Count
-        </TextBtn>
-      </Group>
+    <div ref={box} data-chrome className="shrink-0 select-none bg-[#f1f1f1] text-[#262626]">
+      <div style={{ zoom }}>
+        <div className="flex h-[30px] items-stretch pl-3 pr-2 max-md:h-11 max-md:pl-1">
+          <div role="tablist" aria-label="Tools" className="flex min-w-0 flex-1 items-stretch overflow-x-auto no-scrollbar">
+            {["File", ...Object.keys(BODIES)].map((name) => {
+              const on = tab === name;
+              return (
+                <button key={name} type="button" role="tab" aria-selected={on} onMouseDown={(event) => event.preventDefault()} onClick={() => { if (name === "File") { onFile(); return; } onTab(name); setPeek(fixed ? false : !(peek && on)); }} className="group relative flex shrink-0 items-center whitespace-nowrap px-[13px] text-[13.5px] outline-none hover:bg-[#e4e4e4] focus-visible:bg-[#e4e4e4]">
+                  {name}
+                  {on && <i className="absolute inset-x-[7px] bottom-0 h-[3px] bg-[#217346]" />}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex shrink-0 items-center gap-1 pl-2">
+            {people.length > 1 && <span className="flex -space-x-1.5 pr-1" title={people.map((person) => person.name).join(", ")}>{people.slice(0, 4).map((person) => <b key={person.id} className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#f1f1f1] text-[10px] text-white" style={{ background: person.color }}>{person.name[0]?.toUpperCase()}</b>)}</span>}
+            {[["undo", "Undo (Ctrl+Z)", Undo2, x.canUndo], ["redo", "Redo (Ctrl+Y)", Redo2, x.canRedo]].map(([name, label, Icon, on]) => <button key={name} type="button" className={cn(icon, "w-8 disabled:text-[#b0b0b0]")} aria-label={label} title={label} disabled={!on} onMouseDown={(event) => event.preventDefault()} onClick={() => x.run(name)}><Icon className="h-[17px] w-[17px]" strokeWidth={1.4} aria-hidden="true" /></button>)}
+            <button type="button" onClick={() => x.run("panel", "share")} className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-[#e4e4e4]"><UsersRound className="h-[17px] w-[17px]" strokeWidth={1.4} aria-hidden="true" /><span className="max-md:sr-only">Share</span></button>
+            <button type="button" className={cn(icon, "max-md:hidden")} aria-label="Open file location" title="Open file location" onClick={x.leave}><Sym id="folderGo" size={19} /></button>
+            <button type="button" className={cn(icon, "max-md:hidden")} aria-label={x.starred ? "Remove from favourites" : "Add to favourites"} title={x.starred ? "Remove from favourites" : "Add to favourites"} aria-pressed={x.starred} onClick={x.star}><Star className={cn("h-[18px] w-[18px]", x.starred && "fill-[#f5b301] text-[#f5b301]")} strokeWidth={1.4} aria-hidden="true" /></button>
+            <button type="button" className={icon} aria-label="Search commands" title="Search commands (Ctrl+K)" onClick={x.search}><Search className="h-[18px] w-[18px]" strokeWidth={1.4} aria-hidden="true" /></button>
+          </div>
+        </div>
+        {shown && (
+          <div className="px-2.5 max-md:px-0">
+            <div role="tabpanel" aria-label={tab} style={tab === "View" ? { zoom: 0.95, height: 88 } : undefined} className="flex h-[84px] items-stretch gap-0.5 overflow-x-auto overflow-y-hidden rounded-b-[10px] rounded-t-[4px] bg-white px-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.22)] no-scrollbar max-md:rounded-none">
+              <ClipGroup x={x} />
+              <Body x={x} />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

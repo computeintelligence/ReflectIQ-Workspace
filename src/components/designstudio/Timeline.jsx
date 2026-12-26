@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
+  X,
   Bookmark,
   ChevronDown,
   Columns2,
@@ -123,6 +124,7 @@ function Ruler({ duration, pps, markers, onSeek, onSeekStart }) {
 
 // The editing timeline: a toolbar, a ruler, and a lane for each kind of layer.
 export default function Timeline({
+  onClose,
   project,
   time,
   selectedId,
@@ -332,6 +334,11 @@ export default function Timeline({
           <IconButton label="Zoom in" onClick={() => setPps((value) => Math.min(300, value * 1.25))}>
             <ZoomIn className="h-4 w-4" />
           </IconButton>
+          {onClose && (
+            <IconButton label="Close the video editor" onClick={onClose}>
+              <X className="h-4 w-4" />
+            </IconButton>
+          )}
         </div>
       </div>
 

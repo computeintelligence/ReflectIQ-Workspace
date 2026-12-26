@@ -23,7 +23,7 @@ function ImageView({ node, editor, updateAttributes, selected }) {
       Math.max(80, Math.min(max, Math.round(startWidth + (clientX - startX))));
 
     const move = (moveEvent) => {
-      frame.style.width = `${widthAt(moveEvent.clientX)}px`;
+      (node.attrs.wrap ? frame.parentElement : frame).style.width = `${widthAt(moveEvent.clientX)}px`;
     };
 
     const stop = (upEvent) => {
@@ -38,20 +38,26 @@ function ImageView({ node, editor, updateAttributes, selected }) {
 
   const width = node.attrs.width;
   const align = node.attrs.align || "left";
+  const wrap = node.attrs.wrap;
 
   return (
     <NodeViewWrapper
       as="span"
       className="doc-image"
       data-selected={selected ? "true" : "false"}
-      style={{ display: "block", textAlign: align }}
+      style={
+        // A wrapped picture stands beside the text instead of on its own line.
+        wrap
+          ? { float: wrap, width: width ? `${width}px` : "45%", maxWidth: "70%", margin: wrap === "left" ? "4px 18px 8px 0" : "4px 0 8px 18px" }
+          : { display: "block", textAlign: align }
+      }
     >
       <span
         className="doc-image-frame"
         style={{
           display: "inline-block",
           position: "relative",
-          width: width ? `${width}px` : "100%",
+          width: width && !wrap ? `${width}px` : "100%",
           maxWidth: "100%",
           verticalAlign: "bottom",
         }}
@@ -95,6 +101,11 @@ const ResizableImage = Image.extend({
         default: "left",
         parseHTML: (element) => element.getAttribute("data-align") || "left",
         renderHTML: (attributes) => (attributes.align ? { "data-align": attributes.align } : {}),
+      },
+      wrap: {
+        default: null,
+        parseHTML: (element) => (["left", "right"].includes(element.getAttribute("data-wrap")) ? element.getAttribute("data-wrap") : null),
+        renderHTML: ({ wrap }) => (wrap ? { "data-wrap": wrap } : {}),
       },
     };
   },

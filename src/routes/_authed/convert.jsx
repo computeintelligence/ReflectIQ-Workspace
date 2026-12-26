@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeftRight, Download, FileUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { htmlToPdf, imageToPdf, readImage, reencodeImage, targetsFor, textOf, textToPdf } from "@/lib/convert";
+import PageHero from "@/components/PageHero";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -81,20 +82,18 @@ function ConvertPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Converter</h1>
-        <p className="mt-1.5 text-sm text-ink-muted">
-          Turn a document, text file or image into another format. Everything runs in your browser, so nothing
-          leaves the app.
-        </p>
-      </div>
+      <PageHero
+        lead="Convert"
+        title="any file"
+        subtitle="Turn a document, text file or image into another format. Everything runs in your browser, so nothing leaves the app."
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-3 rounded-2xl border border-line bg-surface p-5">
-          <p className="text-sm font-semibold text-ink">1. Choose a file</p>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-canvas/60 px-4 py-8 text-center">
-            <FileUp className="h-6 w-6 text-brand-violet" aria-hidden="true" />
-            <span className="text-sm font-semibold text-ink">
+        <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60">
+          <p className="text-sm font-medium text-ink">1. Choose a file</p>
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] border border-dashed border-ink/20 bg-canvas/60 px-4 py-10 transition-colors hover:border-ink/40 text-center">
+            <FileUp className="h-6 w-6 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
+            <span className="max-w-full break-words text-sm font-medium text-ink">
               {file ? file.name : "Markdown, text, HTML or an image"}
             </span>
             <span className="text-[11px] text-ink-muted">
@@ -103,7 +102,7 @@ function ConvertPage() {
             <input type="file" onChange={pick} className="hidden" />
           </label>
 
-          <p className="pt-2 text-sm font-semibold text-ink">2. Convert to</p>
+          <p className="pt-2 text-sm font-medium text-ink">2. Convert to</p>
           {targets.length === 0 ? (
             <p className="text-xs text-ink-muted">Pick a file first and the formats will appear here.</p>
           ) : (
@@ -114,10 +113,10 @@ function ConvertPage() {
                   type="button"
                   onClick={() => setTarget(option)}
                   className={cn(
-                    "h-10 rounded-xl px-4 text-sm font-semibold transition-colors",
+                    "h-10 rounded-full px-4 text-sm font-medium transition-colors",
                     target === option
-                      ? "bg-brand-violet/10 text-brand-violet"
-                      : "bg-muted text-ink-muted hover:text-ink"
+                      ? "bg-ink text-surface"
+                      : "bg-surface text-ink-muted ring-1 ring-line hover:text-ink"
                   )}
                 >
                   {LABELS[option] || option.toUpperCase()}
@@ -129,7 +128,7 @@ function ConvertPage() {
           <Button
             onClick={convert}
             disabled={!file || !target || busy}
-            className="btn-brand mt-2 h-11 w-full rounded-xl text-sm font-semibold"
+            className="btn-brand mt-2 h-11 w-full rounded-full text-sm font-medium"
           >
             {busy ? (
               <>
@@ -138,16 +137,16 @@ function ConvertPage() {
               </>
             ) : (
               <>
-                <ArrowLeftRight className="mr-2 h-4 w-4" aria-hidden="true" />
+                <ArrowLeftRight className="mr-2 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                 Convert
               </>
             )}
           </Button>
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5">
+        <div className="flex flex-col justify-between gap-4 rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60">
           <div>
-            <p className="text-sm font-semibold text-ink">3. Your new file</p>
+            <p className="text-sm font-medium text-ink">3. Your new file</p>
             {result ? (
               <p className="mt-2 text-sm text-ink-muted">
                 {result.name} · {Math.max(1, Math.round(result.blob.size / 1024))} KB
@@ -162,9 +161,9 @@ function ConvertPage() {
             onClick={download}
             disabled={!result}
             variant="outline"
-            className="h-11 rounded-xl border-line text-sm font-semibold"
+            className="h-11 rounded-full border-line text-sm font-medium"
           >
-            <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Download className="mr-2 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
             Download
           </Button>
         </div>

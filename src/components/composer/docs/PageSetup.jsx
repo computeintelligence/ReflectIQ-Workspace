@@ -327,7 +327,7 @@ export default function PageSetup({ open, onClose, prefs, onUpdate }) {
             >
               Cancel
             </Button>
-            <Button type="button" onClick={save} className="btn-brand h-9 rounded-lg px-4 text-xs font-semibold">
+            <Button type="button" onClick={save} className="btn-brand h-9 rounded-full px-4 text-xs font-semibold">
               Save page setup
             </Button>
           </div>

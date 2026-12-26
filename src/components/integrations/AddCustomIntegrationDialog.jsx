@@ -73,14 +73,14 @@ export default function AddCustomIntegrationDialog({ onCreated }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" className="h-10 rounded-xl border-line bg-surface px-3.5 text-xs font-semibold text-ink">
-          <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+        <Button variant="outline" className="h-10 rounded-full border-line bg-surface px-3.5 text-xs font-medium text-ink">
+          <Plus className="mr-1.5 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
           Add custom integration
         </Button>
       </DialogTrigger>
-      <DialogContent className="rounded-[24px] border-line bg-surface sm:max-w-md">
+      <DialogContent className="rounded-3xl border-line bg-surface sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-base font-semibold text-ink">Add a custom integration</DialogTitle>
+          <DialogTitle className="text-[17px] font-medium tracking-tight text-ink">Add a custom integration</DialogTitle>
           <DialogDescription className="text-xs leading-relaxed text-ink-muted">
             Point ReflectIQ at a remote MCP server. Its tools join the catalog for this workspace, and each
             person connects their own account.
@@ -89,7 +89,7 @@ export default function AddCustomIntegrationDialog({ onCreated }) {
 
         <form onSubmit={submit} className="space-y-3.5">
           <div className="space-y-1.5">
-            <Label htmlFor="custom-name" className="text-xs font-semibold text-ink">
+            <Label htmlFor="custom-name" className="text-xs font-medium text-ink">
               Name
             </Label>
             <Input
@@ -100,12 +100,12 @@ export default function AddCustomIntegrationDialog({ onCreated }) {
               required
               minLength={2}
               maxLength={60}
-              className="h-10 rounded-xl border-line bg-surface text-sm"
+              className="h-10 rounded-full border-line bg-surface text-sm"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="custom-url" className="text-xs font-semibold text-ink">
+            <Label htmlFor="custom-url" className="text-xs font-medium text-ink">
               MCP server URL
             </Label>
             <Input
@@ -115,20 +115,20 @@ export default function AddCustomIntegrationDialog({ onCreated }) {
               onChange={(event) => setMcpUrl(event.target.value)}
               placeholder="https://mcp.acme.com/mcp"
               required
-              className="h-10 rounded-xl border-line bg-surface text-sm"
+              className="h-10 rounded-full border-line bg-surface text-sm"
             />
             <p className="text-[11px] text-ink-muted">The final HTTPS endpoint, with no redirects.</p>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="custom-auth" className="text-xs font-semibold text-ink">
+            <Label htmlFor="custom-auth" className="text-xs font-medium text-ink">
               Authentication
             </Label>
             <select
               id="custom-auth"
               value={authMode}
               onChange={(event) => setAuthMode(event.target.value)}
-              className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink"
+              className="h-10 w-full rounded-full border border-line bg-surface px-3 text-sm text-ink"
             >
               <option value="none">No authentication</option>
               <option value="api_key">API key (each person connects their own)</option>
@@ -138,7 +138,7 @@ export default function AddCustomIntegrationDialog({ onCreated }) {
 
           {authMode === "oauth" && (
             <div className="space-y-1.5">
-              <Label htmlFor="custom-discovery" className="text-xs font-semibold text-ink">
+              <Label htmlFor="custom-discovery" className="text-xs font-medium text-ink">
                 OAuth discovery URL
               </Label>
               <Input
@@ -148,7 +148,7 @@ export default function AddCustomIntegrationDialog({ onCreated }) {
                 onChange={(event) => setDiscoveryUrl(event.target.value)}
                 placeholder="https://mcp.acme.com/.well-known/oauth-authorization-server"
                 required
-                className="h-10 rounded-xl border-line bg-surface text-sm"
+                className="h-10 rounded-full border-line bg-surface text-sm"
               />
             </div>
           )}
@@ -164,11 +164,11 @@ export default function AddCustomIntegrationDialog({ onCreated }) {
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              className="h-10 rounded-xl border-line text-xs font-semibold"
+              className="h-10 rounded-full border-line text-xs font-medium"
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={saving} className="h-10 rounded-xl text-xs font-semibold">
+            <Button type="submit" disabled={saving} className="h-10 rounded-full text-xs font-medium">
               {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               {saving ? "Adding…" : "Add integration"}
             </Button>

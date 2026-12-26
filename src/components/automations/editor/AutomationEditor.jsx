@@ -12,6 +12,7 @@ import RunPanel from "@/components/automations/editor/RunPanel";
 import StepEdge from "@/components/automations/editor/StepEdge";
 import StepList from "@/components/automations/editor/StepList";
 import StepNode from "@/components/automations/editor/StepNode";
+import VersionsDialog from "@/components/automations/editor/VersionsDialog";
 import { EditorContext } from "@/components/automations/editor/editor-context";
 import { hasEffect, useWorkflow } from "@/components/automations/editor/useWorkflow";
 import { lastOutputs } from "@/components/automations/editor/variables";
@@ -52,6 +53,7 @@ function Editor({ automation, initialRun }) {
   const [testing, setTesting] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [confirmTest, setConfirmTest] = useState(false);
+  const [showVersions, setShowVersions] = useState(false);
 
   const { data: runs, isError: runsError } = useQuery({
     queryKey: keys.runs(automation.id),
@@ -174,6 +176,12 @@ function Editor({ automation, initialRun }) {
       await publishCall({ data: { id: automation.id, graph } });
     }, automation.published_graph ? "Your changes are live." : "This automation is live.");
   };
+  const restore = (version) => {
+    workflow.replaceGraph(version.graph);
+    setShowVersions(false);
+    setTimeout(() => flow.fitView({ padding: 0.25, maxZoom: 1, duration: 250 }), 80);
+    toast.success(`Version ${version.number} is in your draft. Publish to make it live.`);
+  };
   const setActive = (active) => change(() => activeCall({ data: { id: automation.id, active } }), active ? "Turned on." : "Turned off.");
 
   useEffect(() => {
@@ -223,6 +231,7 @@ function Editor({ automation, initialRun }) {
           publishing={publishing}
           showRuns={showRuns}
           onToggleRuns={() => setShowRuns((open) => !open)}
+          onVersions={() => setShowVersions(true)}
           onTest={askToTest}
           onPublish={publish}
           onActive={setActive}
@@ -349,6 +358,8 @@ function Editor({ automation, initialRun }) {
           <StepList groups={ACTION_GROUPS} autoFocus onPick={(kind) => place(kind, picker)} />
         </DialogContent>
       </Dialog>
+
+      <VersionsDialog automationId={automation.id} open={showVersions} onOpenChange={setShowVersions} onRestore={restore} />
 
       <AlertDialog open={confirmTest} onOpenChange={setConfirmTest}>
         <AlertDialogContent className="rounded-3xl">

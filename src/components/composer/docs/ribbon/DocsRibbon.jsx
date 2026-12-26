@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Folder, Search, Star } from "lucide-react";
+import { Folder, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import HomeTab from "./tabs/HomeTab";
 import InsertTab from "./tabs/InsertTab";
@@ -57,13 +57,14 @@ export default function DocsRibbon({
   paint,
   preview,
   tools,
+  ...rest
 }) {
   const [tab, setTab] = useState("Home");
   const Body = TAB_BODIES[tab] || HomeTab;
 
   return (
     <div className="shrink-0 select-none">
-      <div className="flex h-10 items-center gap-2 border-b border-[#E7E9EE] bg-white px-2.5">
+      <div className="flex min-h-10 items-center gap-x-2 border-b border-[#E7E9EE] bg-white px-2.5 max-sm:flex-wrap max-sm:justify-end max-sm:py-1">
         <div className="hidden min-w-0 max-w-[190px] shrink-0 items-center gap-2 sm:flex">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-[#4F7BD9] to-[#2F5FB8] text-[11px] font-bold text-white shadow-sm">
             W
@@ -75,13 +76,17 @@ export default function DocsRibbon({
 
         <span className="hidden h-5 w-px shrink-0 bg-[#E7E9EE] sm:block" aria-hidden="true" />
 
-        <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar max-sm:order-last max-sm:basis-full">
           {TABS.map((name) => (
             <button
               key={name}
               type="button"
               data-ribbon-tab={name}
-              onClick={() => setTab(name)}
+              onClick={() => {
+                // Leaving the Draw tab puts the pen down, so clicks select again.
+                if (tab === "Draw" && name !== "Draw") onCommand("pen", null);
+                setTab(name);
+              }}
               aria-current={tab === name ? "page" : undefined}
               className={cn(
                 "h-7 shrink-0 whitespace-nowrap rounded-md px-2.5 text-[12px] transition-colors",
@@ -105,14 +110,6 @@ export default function DocsRibbon({
             className="hidden h-7 w-7 items-center justify-center rounded-md text-[#4B5262] transition-colors hover:bg-[#F1F3F7] sm:flex"
           >
             <Folder className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label="Star this document"
-            title="Star this document"
-            className="hidden h-7 w-7 items-center justify-center rounded-md text-[#4B5262] transition-colors hover:bg-[#F1F3F7] sm:flex"
-          >
-            <Star className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -144,6 +141,7 @@ export default function DocsRibbon({
           preview={preview}
           status={status}
           title={title}
+          {...rest}
         />
       </div>
     </div>

@@ -1,4 +1,5 @@
 // Small helpers shared by the Meet lobby and the meeting room.
+import { SPOKEN_LANGUAGES, WRITTEN_ONLY } from "./meet-languages.js";
 
 const LETTERS = "abcdefghijkmnopqrstuvwxyz";
 
@@ -32,31 +33,20 @@ export function meetingDateLabel(date = new Date()) {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
-// The languages the meeting notes are written in. An empty code asks the model
-// to work out the language from the audio itself, so any language is understood.
-export const TRANSCRIPT_LANGUAGES = [
-  { code: "", label: "Auto-detect" },
-  { code: "en", label: "English" },
-  { code: "fr", label: "French" },
-  { code: "es", label: "Spanish" },
-  { code: "pt", label: "Portuguese" },
-  { code: "de", label: "German" },
-  { code: "it", label: "Italian" },
-  { code: "nl", label: "Dutch" },
-  { code: "ar", label: "Arabic" },
-  { code: "hi", label: "Hindi" },
-  { code: "sw", label: "Swahili" },
-  { code: "yo", label: "Yoruba" },
-  { code: "ig", label: "Igbo" },
-  { code: "ha", label: "Hausa" },
-  { code: "zu", label: "Zulu" },
-  { code: "af", label: "Afrikaans" },
-  { code: "zh", label: "Chinese" },
-  { code: "ja", label: "Japanese" },
+// What people speak in the call. An empty code asks the model to work it out
+// from the audio itself.
+export const TRANSCRIPT_LANGUAGES = [{ code: "", label: "Auto-detect" }, ...SPOKEN_LANGUAGES];
+
+// What the notes are written in. An empty code keeps the words exactly as they
+// were said, with no translation.
+export const NOTES_LANGUAGES = [
+  { code: "", label: "As spoken" },
+  ...[...SPOKEN_LANGUAGES, ...WRITTEN_ONLY].sort((a, b) => a.label.localeCompare(b.label, "en")),
 ];
 
 export function languageLabel(code) {
-  return TRANSCRIPT_LANGUAGES.find((item) => item.code === (code || ""))?.label || "Auto-detect";
+  if (!code) return "Auto-detect";
+  return NOTES_LANGUAGES.find((item) => item.code === code)?.label || "Auto-detect";
 }
 
 // The name the saved notes carry in Storage.

@@ -96,6 +96,7 @@ export default function RunPanel({ runs, runsError, run, steps, onChoose, onSele
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           {run?.status === "waiting" && run.resume_at && <p className="px-3 pt-3 text-[12.5px] text-ink-muted">Waiting until {moment(run.resume_at)}.</p>}
           {run?.status === "failed" && run.error && !steps?.some((step) => step.status === "failed") && <p className="px-3 pt-3 text-[12.5px] text-destructive">{run.error}</p>}
+          {run?.status === "cancelled" && run.error && <p className="px-3 pt-3 text-[12.5px] text-ink-muted">{run.error}</p>}
           {run && !steps && <p className="flex items-center gap-2 p-3 text-[12.5px] text-ink-muted"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Loading steps…</p>}
           {run && steps && (
             <ol>

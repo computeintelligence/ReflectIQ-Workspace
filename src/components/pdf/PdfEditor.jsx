@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  ArrowLeft, Check, CloudOff, Download, FileImage, FileLock2, FilePlus2, FileText, History, Loader2, Lock, Minus, PanelLeft, Plus, Printer, Redo2, Save, Search, Undo2,
+  ArrowLeft, Check, CloudOff, Download, FileImage, FileLock2, FilePlus2, FileText, Hash, History, Loader2, Lock, Minus, PanelLeft, Plus, Printer, Redo2, Save, Search, Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
 import ContextBar from "@/components/pdf/ContextBar";
@@ -9,12 +9,14 @@ import FindPanel from "@/components/pdf/FindPanel";
 import PageView from "@/components/pdf/PageView";
 import PagesPanel from "@/components/pdf/PagesPanel";
 import SignatureDialog from "@/components/pdf/SignatureDialog";
+import StampPagesDialog from "@/components/pdf/StampPagesDialog";
 import usePdf from "@/components/pdf/usePdf";
-import { TOOL_GROUPS } from "@/components/pdf/tools";
+import { FILLABLE, TOOL_GROUPS } from "@/components/pdf/tools";
 import ReflectIQButton from "@/components/reflectiq/ReflectIQButton";
 import useReflectIQStudio from "@/hooks/useReflectIQStudio";
 import { useAuth } from "@/lib/AuthContext";
 import { addPdf, downloadBlob, originalPdf } from "@/lib/pdf/files";
+import { strokes } from "@/lib/pdf/shapes";
 import { dataBytes, pictureBytes } from "@/lib/pdf/signatures";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,7 +27,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 const ICON = "grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-35 aria-pressed:bg-brand-violet/10 aria-pressed:text-brand-violet";
-const START_LOOK = { family: "sans", size: 12, bold: false, italic: false, color: "#111827", width: 2, fill: "", marker: "#FFE45C" };
+const START_LOOK = { family: "sans", size: 12, bold: false, italic: false, color: "#111827", width: 2, fill: "", marker: "#FFE45C", dash: false, opacity: 1 };
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 
 function Saving({ state, onRetry }) {
@@ -44,7 +46,7 @@ function Unlock({ onOpen }) {
       <p className="mt-1 text-[13.5px] text-ink-muted">Enter its password to edit it. Saved changes are stored without the password.</p>
       <input type="password" autoFocus value={password} onChange={(event) => setPassword(event.target.value)} aria-label="PDF password" autoComplete="off" className="mt-4 h-11 w-full rounded-xl border border-line bg-canvas px-3 text-ink outline-none focus:border-brand-violet/50" />
       {error && <p role="alert" className="mt-2 text-[13px] text-destructive">{error}</p>}
-      <Button type="submit" disabled={!password} className="btn-brand mt-3 h-11 w-full rounded-xl">Open</Button>
+      <Button type="submit" disabled={!password} className="btn-brand mt-3 h-11 w-full rounded-full">Open</Button>
     </form>
   );
 }
@@ -65,6 +67,7 @@ export default function PdfEditor({ fileId }) {
   const [sheet, setSheet] = useState(false);
   const [signing, setSigning] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [stamping, setStamping] = useState(false);
   const scroller = useRef(null);
   const picture = useRef(null);
   const draftRef = useRef(null);
@@ -166,9 +169,16 @@ export default function PdfEditor({ fileId }) {
       if (id) setSelected({ page, id });
       return;
     }
-    if (tool === "date") {
+    if (tool === "date" || tool === "name" || tool === "initials") {
       const { family, size, bold, italic, color } = look;
-      const text = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+      const full = (user?.full_name || "").trim();
+      const text = tool === "date"
+        ? new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+        : tool === "name" ? full : full.split(/\s+/).map((part) => part.charAt(0).toUpperCase()).join("");
+      if (!text) {
+        toast.error("Add your name in your profile first, or use the Text tool.");
+        return;
+      }
       run((file) => file.addText(page, { x, y: y - size * 0.5, text, family, size, bold, italic, color }), page);
       return;
     }
@@ -179,10 +189,10 @@ export default function PdfEditor({ fileId }) {
       dot: { type: "ellipse", box: { x: x - 3.5, y: y - 3.5, w: 7, h: 7 }, fill: look.color },
     };
     if (marks[tool]) run((file) => file.addShape(page, marks[tool]), page);
-  }, [tool, look, stampImage, sizes, run, commitDraft]);
+  }, [tool, look, stampImage, sizes, run, commitDraft, user?.full_name]);
 
   const drawAt = useCallback((page, kind, { points, start, end, box }) => {
-    const line = { stroke: look.color, width: look.width };
+    const line = { stroke: look.color, width: look.width, dash: look.dash, opacity: look.opacity };
     if (kind === "redact") {
       run((file) => file.redact(page, box), page);
       return;
@@ -190,14 +200,12 @@ export default function PdfEditor({ fileId }) {
     let shape;
     if (kind === "highlight") shape = { type: "rect", box, fill: look.marker, multiply: true };
     else if (kind === "whiteout") shape = { type: "rect", box, fill: "#FFFFFF" };
-    else if (kind === "pen") shape = { type: "lines", points: [points], ...line };
-    else if (kind === "line") shape = { type: "lines", points: [[start, end]], ...line };
-    else if (kind === "arrow") {
-      const turn = Math.atan2(end[1] - start[1], end[0] - start[0]);
-      const head = 6 + look.width * 2.5;
-      const barb = (side) => [end[0] - head * Math.cos(turn + side), end[1] - head * Math.sin(turn + side)];
-      shape = { type: "lines", points: [[start, end], [barb(0.5), end, barb(-0.5)]], ...line };
-    } else shape = { type: kind, box, fill: look.fill || undefined, ...line };
+    else if (kind === "underline" || kind === "strike") {
+      const y = box.y + box.h * (kind === "underline" ? 1 : 0.5);
+      shape = { type: "lines", points: [[[box.x, y], [box.x + box.w, y]]], stroke: look.color, width: 1.2 };
+    } else if (kind === "pen") shape = { type: "lines", points: [points], ...line };
+    else if (kind === "rect" || kind === "ellipse") shape = { type: kind, box, fill: look.fill || undefined, ...line };
+    else shape = { type: "lines", points: strokes(kind, { start, end, box }, look.width), fill: FILLABLE.includes(kind) ? look.fill || undefined : undefined, ...line };
     run((file) => file.addShape(page, shape), page);
   }, [look, run]);
 
@@ -376,7 +384,7 @@ export default function PdfEditor({ fileId }) {
             <FileText className="mx-auto h-9 w-9 text-ink-muted" aria-hidden="true" />
             <h1 className="mt-3 text-lg font-bold text-ink">We couldn't open that PDF</h1>
             <p className="mt-1 text-[13.5px] text-ink-muted">{error}</p>
-            <Button asChild className="btn-brand mt-4 h-11 rounded-xl px-5"><Link to="/sign">Back to PDFs</Link></Button>
+            <Button asChild className="btn-brand mt-4 h-11 rounded-full px-5"><Link to="/sign">Back to PDFs</Link></Button>
           </div>
         )}
       </div>
@@ -402,7 +410,7 @@ export default function PdfEditor({ fileId }) {
           <button type="button" onClick={() => step("redo")} disabled={!doc.future.length} aria-label="Redo" title="Redo" className={ICON}><Redo2 className="h-4 w-4" aria-hidden="true" /></button>
           <ReflectIQButton className="hidden md:inline-flex" />
           <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button className="btn-brand h-9 rounded-xl px-3 text-[13px]"><Download className="h-4 w-4 sm:mr-1.5" aria-hidden="true" /><span className="hidden sm:inline">Download</span></Button></DropdownMenuTrigger>
+            <DropdownMenuTrigger asChild><Button className="btn-brand h-9 rounded-full px-3 text-[13px]"><Download className="h-4 w-4 sm:mr-1.5" aria-hidden="true" /><span className="hidden sm:inline">Download</span></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64 rounded-xl">
               <DropdownMenuItem onSelect={() => download("pdf")}><FileText className="mr-2 h-4 w-4" />PDF</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => download("final")}><FileLock2 className="mr-2 h-4 w-4" />Final PDF, fields locked in</DropdownMenuItem>
@@ -417,11 +425,11 @@ export default function PdfEditor({ fileId }) {
         </div>
       </header>
 
-      <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line bg-surface px-3 py-1.5 [scrollbar-width:none]">
+      <div className="flex shrink-0 items-center gap-1 border-b border-line bg-surface px-3 py-1.5 max-sm:overflow-x-auto max-sm:[scrollbar-width:none] sm:flex-wrap">
         <button type="button" onClick={() => toggle("pages")} aria-pressed={narrow ? sheet && side === "pages" : side === "pages"} aria-label="Pages" title="Pages" className={ICON}><PanelLeft className="h-4 w-4" aria-hidden="true" /></button>
         <button type="button" onClick={() => toggle("find")} aria-pressed={narrow ? sheet && side === "find" : side === "find"} aria-label="Find and replace" title="Find and replace (Ctrl F)" className={ICON}><Search className="h-4 w-4" aria-hidden="true" /></button>
         {TOOL_GROUPS.map((group) => (
-          <div key={group[0].id} role="group" className="flex items-center border-l border-line pl-1">
+          <div key={group[0].id} role="group" className="flex items-center border-l border-line pl-1 sm:flex-wrap">
             {group.map(({ id, label, icon: Icon, hint }) => (
               <button key={id} type="button" onClick={() => pick(id)} aria-pressed={tool === id} title={hint} className="flex h-12 min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-[11.5px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink aria-pressed:bg-brand-violet/10 aria-pressed:text-brand-violet">
                 <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -430,6 +438,9 @@ export default function PdfEditor({ fileId }) {
             ))}
           </div>
         ))}
+        <div className="flex items-center border-l border-line pl-1">
+          <button type="button" onClick={() => { commitDraft(); setSelected(null); setStamping(true); }} title="Page numbers, header, footer or watermark on every page" className="flex h-12 min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-[11.5px] font-medium text-ink-muted transition-colors hover:bg-canvas hover:text-ink"><Hash className="h-[18px] w-[18px]" aria-hidden="true" />All pages</button>
+        </div>
         <input ref={picture} type="file" accept="image/*" aria-label="Choose a picture" onChange={(event) => { choosePicture(event.target.files?.[0], (made) => { setStampImage(made); setTool("image"); }); event.target.value = ""; }} className="hidden" />
       </div>
 
@@ -490,6 +501,7 @@ export default function PdfEditor({ fileId }) {
         <SheetContent side="left" className="w-[280px] border-line bg-surface p-0 pt-10"><SheetTitle className="sr-only">{side === "find" ? "Find and replace" : "Pages"}</SheetTitle>{narrow && panel}</SheetContent>
       </Sheet>
       <SignatureDialog open={signing} onOpenChange={setSigning} userId={user?.id} name={user?.full_name} onUse={(made) => { setStampImage({ bytes: dataBytes(made.image), type: "image/png", ratio: made.ratio }); setSigning(false); setTool("sign"); }} />
+      <StampPagesDialog open={stamping} onOpenChange={setStamping} onApply={(options) => run((file) => file.stampPages(options)).then((count) => count && toast.success(`Added to ${count} ${count === 1 ? "page" : "pages"}`, { action: { label: "Undo", onClick: () => step("undo") } }))} />
       <AlertDialog open={restoring} onOpenChange={setRestoring}>
         <AlertDialogContent className="rounded-2xl">
           <AlertDialogHeader><AlertDialogTitle>Go back to the original?</AlertDialogTitle><AlertDialogDescription>The PDF returns to how it was when you uploaded it. You can undo this until you close the editor.</AlertDialogDescription></AlertDialogHeader>

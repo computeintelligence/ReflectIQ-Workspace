@@ -129,14 +129,14 @@ function ResponsesPage() {
           <p className="text-[13px] text-ink-muted">{result ? `${result.total} ${result.total === 1 ? "response" : "responses"}${result.total > all.length ? `, newest ${all.length} shown` : ""}` : "Loading…"}</p>
         </div>
         <Button variant="outline" onClick={load} disabled={refreshing} className={outline}><RefreshCw className={cn("mr-1.5 h-4 w-4", refreshing && "animate-spin")} aria-hidden="true" />Refresh</Button>
-        <Button onClick={() => downloadCsv(result.title, columns, rows, scored)} disabled={!rows.length} className="btn-brand h-10 rounded-xl px-4 text-[13px]"><Download className="mr-1.5 h-4 w-4" aria-hidden="true" />Download CSV</Button>
+        <Button onClick={() => downloadCsv(result.title, columns, rows, scored)} disabled={!rows.length} className="btn-brand h-10 rounded-full px-4 text-[13px]"><Download className="mr-1.5 h-4 w-4" aria-hidden="true" />Download CSV</Button>
       </div>
 
       {error && !result && <ErrorState title="We couldn't load the responses" message={error} />}
       {!error && !result && <LoadingState rows={3} label="Loading responses" />}
       {result && !all.length && (
         <EmptyState icon={Inbox} title="No responses yet" description="Share the form's link. Answers appear here as soon as someone submits.">
-          <Button asChild className="btn-brand h-11 rounded-xl px-4 text-sm font-semibold"><Link to="/forms/$fileId" params={{ fileId }}>Back to the form</Link></Button>
+          <Button asChild className="btn-brand h-11 rounded-full px-4 text-sm font-semibold"><Link to="/forms/$fileId" params={{ fileId }}>Back to the form</Link></Button>
         </EmptyState>
       )}
 

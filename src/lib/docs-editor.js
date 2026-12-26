@@ -43,7 +43,7 @@ export function fontStack(id) {
   return (DOCS_FONTS.find((font) => font.id === id) || DOCS_FONTS[0]).stack;
 }
 
-export const DOCS_SIZES = [11, 12, 14, 16, 18, 20, 24, 28];
+export const DOCS_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72, 96];
 export const DOCS_ZOOMS = [75, 90, 100, 110, 125, 150];
 
 export const STYLE_OPTIONS = [

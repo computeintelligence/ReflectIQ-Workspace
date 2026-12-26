@@ -41,16 +41,17 @@ export default function PermissionControls({ value, onChange, saving }) {
             className={cn(
               "flex h-full flex-col rounded-2xl border p-3.5 text-left transition disabled:opacity-70",
               active
-                ? "border-brand-violet/50 bg-brand-violet/5 ring-1 ring-brand-violet/30"
-                : "border-line bg-surface hover:border-brand-violet/25"
+                ? "border-ink/60 bg-surface shadow-soft ring-1 ring-ink/40"
+                : "border-line/80 bg-surface hover:border-ink/25"
             )}
           >
             <span className="flex items-center gap-2">
               <Icon
-                className={cn("h-4 w-4", active ? "text-brand-violet" : "text-ink-muted")}
+                className={cn("h-4 w-4", active ? "text-ink" : "text-ink-muted")}
+                strokeWidth={1.6}
                 aria-hidden="true"
               />
-              <span className="text-xs font-semibold text-ink">{option.label}</span>
+              <span className="text-[13px] font-medium text-ink">{option.label}</span>
               {active && saving && <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin text-ink-muted" aria-hidden="true" />}
             </span>
             <span className="mt-1.5 text-[11px] leading-relaxed text-ink-muted">{option.description}</span>

@@ -17,8 +17,8 @@ export default function MailList({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-        <h2 className="text-[12.5px] font-semibold uppercase tracking-wide text-ink-muted">{folderLabel}</h2>
+      <div className="flex items-center justify-between gap-2 px-5 pb-2 pt-4">
+        <h2 className="text-[15px] font-medium tracking-tight text-ink">{folderLabel}</h2>
         <span className="text-[11.5px] text-ink-muted">
           {loading ? "Checking…" : `${messages.length} message${messages.length === 1 ? "" : "s"}`}
         </span>
@@ -33,15 +33,15 @@ export default function MailList({
         )}
 
         {!loading && error && (
-          <p className="m-3 rounded-xl border border-line bg-canvas/70 p-3 text-[12.5px] leading-relaxed text-ink-muted">
+          <p className="m-3 rounded-2xl bg-canvas/70 ring-1 ring-line/60 p-3 text-[12.5px] leading-relaxed text-ink-muted">
             {error}
           </p>
         )}
 
         {!loading && !error && messages.length === 0 && (
           <div className="px-4 py-12 text-center">
-            <MailOpen className="mx-auto h-7 w-7 text-ink-muted/60" aria-hidden="true" />
-            <p className="mt-3 text-[13px] font-semibold text-ink">Nothing here</p>
+            <MailOpen className="mx-auto h-7 w-7 text-ink-muted/60" strokeWidth={1.6} aria-hidden="true" />
+            <p className="mt-3 text-[13px] font-medium text-ink">Nothing here</p>
             <p className="mt-1 text-[12px] text-ink-muted">
               This view is empty. Try another folder, or search for something else.
             </p>
@@ -49,7 +49,7 @@ export default function MailList({
         )}
 
         {!loading && !error && messages.length > 0 && (
-          <ul>
+          <ul className="space-y-0.5 px-2 pb-2">
             {messages.map((message) => {
               const active = message.id === selectedId;
               const name = senderName(message.from);
@@ -60,14 +60,14 @@ export default function MailList({
                     onClick={() => onSelect(message)}
                     aria-current={active ? "true" : undefined}
                     className={cn(
-                      "flex w-full gap-3 border-b border-line/70 px-4 py-3 text-left transition-colors",
-                      active ? "bg-brand-violet/[0.07]" : "hover:bg-canvas/60"
+                      "flex w-full gap-3 rounded-2xl px-3 py-3 text-left transition-colors",
+                      active ? "bg-surface shadow-soft ring-1 ring-line/70" : "hover:bg-surface/70"
                     )}
                   >
                     <span
                       className={cn(
-                        "mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-bold",
-                        message.unread ? "bg-brand-violet/15 text-brand-violet" : "bg-canvas text-ink-muted"
+                        "mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-medium",
+                        message.unread ? "bg-brand-violet/10 text-ink" : "bg-canvas text-ink-muted"
                       )}
                     >
                       {initials(name)}
@@ -77,7 +77,7 @@ export default function MailList({
                         <span
                           className={cn(
                             "min-w-0 flex-1 truncate text-[13px]",
-                            message.unread ? "font-bold text-ink" : "font-medium text-ink/90"
+                            message.unread ? "font-semibold text-ink" : "text-ink/90"
                           )}
                         >
                           {name}
@@ -87,7 +87,7 @@ export default function MailList({
                       <span
                         className={cn(
                           "mt-0.5 block truncate text-[12.5px]",
-                          message.unread ? "font-semibold text-ink" : "text-ink/80"
+                          message.unread ? "font-medium text-ink" : "text-ink/80"
                         )}
                       >
                         {message.subject}
@@ -110,7 +110,7 @@ export default function MailList({
               type="button"
               onClick={onMore}
               disabled={loadingMore}
-              className="w-full rounded-xl border border-line bg-surface py-2 text-[12.5px] font-semibold text-ink transition-colors hover:bg-canvas disabled:opacity-60"
+              className="w-full rounded-full bg-surface py-2.5 shadow-soft ring-1 ring-line/70 text-[12.5px] font-medium text-ink transition-colors hover:bg-canvas disabled:opacity-60"
             >
               {loadingMore ? "Loading…" : "Load more"}
             </button>

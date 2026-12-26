@@ -1,7 +1,6 @@
-import { useId } from "react";
 import { cn } from "@/lib/utils";
 
-// One logo mark per workspace app: a brand gradient tile with the app's own
+// One logo mark per workspace app: a flat brand-colour tile with the app's own
 // glyph, so every surface that lists the apps shows the same live logo.
 const MARKS = {
   documents: {
@@ -164,10 +163,6 @@ export const APP_LOGO_KEYS = Object.keys(MARKS);
 
 export default function AppLogo({ app, size = 40, className }) {
   const mark = MARKS[app] || MARKS.documents;
-  // A list holds several of the same mark, so each instance gets its own id
-  // rather than repeating one gradient id across the page.
-  const gradientId = `app-logo-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-
   return (
     <svg
       width={size}
@@ -177,13 +172,7 @@ export default function AppLogo({ app, size = 40, className }) {
       role="presentation"
       aria-hidden="true"
     >
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={mark.from} />
-          <stop offset="100%" stopColor={mark.to} />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill={`url(#${gradientId})`} />
+      <rect width="32" height="32" rx="9" fill={mark.to} />
       {mark.glyph}
     </svg>
   );

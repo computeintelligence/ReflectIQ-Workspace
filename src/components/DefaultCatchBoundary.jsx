@@ -6,7 +6,7 @@ export function DefaultCatchBoundary({ error }) {
   const isRoot = useMatch({ strict: false, select: (state) => state.id === rootRouteId });
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 py-24">
+    <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 px-5 py-24">
       <ErrorComponent error={error} />
       <div className="flex gap-2">
         <Button variant="outline" onClick={() => router.invalidate()}>

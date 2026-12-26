@@ -7,10 +7,8 @@ const ROWS = 8;
 
 const ITEMS = [
   { id: "custom", label: "Insert custom table" },
-  { id: "draw", label: "Draw table" },
-  { id: "erase", label: "Erase table" },
-  { id: "convert", label: "Convert text to table" },
-  { id: "spreadsheet", label: "Insert Spreadsheet" },
+  { id: "convert", label: "Convert selected text to table" },
+  { id: "erase", label: "Delete this table" },
 ];
 
 // Insert › Table: the size grid with its running count, then the table actions.
@@ -30,16 +28,17 @@ export default function TableMenu({ onPick, onAction }) {
             Array.from({ length: COLUMNS }).map((__, col) => {
               const active = row < shown.rows && col < shown.cols;
               return (
+                <DropdownMenuItem key={`${row}-${col}`} asChild onSelect={() => onPick(row + 1, col + 1)}>
                 <button
-                  key={`${row}-${col}`}
                   type="button"
                   aria-label={`${col + 1} columns by ${row + 1} rows`}
                   onMouseEnter={() => setHover({ rows: row + 1, cols: col + 1 })}
-                  onClick={() => onPick(row + 1, col + 1)}
-                  className={`h-[15px] w-[15px] rounded-[1px] border transition-colors ${
+                  onFocus={() => setHover({ rows: row + 1, cols: col + 1 })}
+                  className={`h-[15px] w-[15px] rounded-[1px] border p-0 transition-colors ${
                     active ? "border-[#3572B0] bg-[#D6E7F7]" : "border-[#D1D1D1] bg-white hover:border-[#3572B0]"
                   }`}
                 />
+                </DropdownMenuItem>
               );
             })
           )}

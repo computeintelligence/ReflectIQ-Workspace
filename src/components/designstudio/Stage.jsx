@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Crop, Grid3x3, Maximize2, Pause, Play } from "lucide-react";
+import { Clapperboard, Crop, Grid3x3, Maximize2, MoreHorizontal, Pause, Play } from "lucide-react";
 import { IconButton, Panel } from "@/components/designstudio/ui";
 import { drawFrame, hitTest } from "@/lib/studio/render";
-import { clipsAt, formatTime, projectDuration } from "@/lib/studio/project";
+import { clipsAt, findClip, formatTime, projectDuration } from "@/lib/studio/project";
 import { updateClip } from "@/lib/studio/project";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +37,9 @@ export default function Stage({
   onPlay,
   onFitToggle,
   still = false,
+  motion = !still,
+  onMenu,
+  onEditVideo,
   toolbar = null,
   pageControls = null,
 }) {
@@ -88,6 +91,7 @@ export default function Stage({
   };
 
   const onStagePointerDown = (event) => {
+    if (event.button !== 0) return;
     const p = point(event);
     const hit = hitTest(project, time, p.x, p.y)[0];
     if (!hit) {
@@ -144,6 +148,22 @@ export default function Stage({
     onLive(updateClip(state.base, clip.id, patch));
   };
 
+  const openMenu = (x, y, id) => {
+    const found = id && findClip(project, id);
+    onMenu?.({ x, y, clip: found ? { ...found.clip, locked: found.track.locked } : null });
+  };
+
+  const onContextMenu = (event) => {
+    event.preventDefault();
+    drag.current = null;
+    const p = point(event);
+    // Locked layers can't be dragged, but right-click must still reach them to unlock.
+    const open = { ...project, tracks: project.tracks.map((track) => ({ ...track, locked: false })) };
+    const hit = hitTest(open, time, p.x, p.y)[0];
+    onSelect(hit?.id || null);
+    openMenu(event.clientX, event.clientY, hit?.id);
+  };
+
   const endDrag = () => {
     drag.current = null;
   };
@@ -154,6 +174,28 @@ export default function Stage({
     <Panel className="flex h-full min-h-0 flex-col p-3">
       {toolbar}
       <div ref={boxRef} className="relative flex min-h-0 flex-1 items-center justify-center">
+        {visible && selected.type !== "effect" && selected.type !== "audio" && (
+          <div className="absolute right-0 top-0 z-10 flex gap-1.5">
+            {selected.type === "video" && onEditVideo && (
+              <button
+                type="button"
+                onClick={() => onEditVideo(selected.id)}
+                className="flex h-8 items-center gap-1.5 rounded-xl bg-[#141418] px-3 text-[12px] font-semibold text-white hover:bg-[#2a2a30]"
+              >
+                <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" /> Edit as video
+              </button>
+            )}
+            <IconButton
+              label="More options"
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                openMenu(rect.left, rect.bottom, selected.id);
+              }}
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </IconButton>
+          </div>
+        )}
         <div
           ref={wrapRef}
           className={cn("relative rounded-xl bg-black shadow-[0_8px_30px_rgba(16,16,20,0.18)]", !still && "overflow-hidden")}
@@ -179,6 +221,7 @@ export default function Stage({
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
             onDoubleClick={() => selected?.type === "text" && onEditText?.()}
+            onContextMenu={onContextMenu}
           >
             {visible && !selected.locked && selected.type !== "effect" && selected.type !== "audio" && (
               <div
@@ -225,8 +268,8 @@ export default function Stage({
         </div>
       </div>
 
-      <div className={cn("mt-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2", still ? "justify-center" : "justify-center min-[900px]:justify-between")}>
-        {!still && (
+      <div className={cn("mt-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2", !motion ? "justify-center" : "justify-center min-[900px]:justify-between")}>
+        {motion && (
           <div
             className="flex items-center gap-1.5 rounded-xl border border-[#e8e8eb] bg-white px-3 py-1.5 font-mono text-[12px] tabular-nums text-[#141418]"
             aria-label="Playback time"
@@ -237,7 +280,7 @@ export default function Stage({
           </div>
         )}
 
-        {!still && (
+        {motion && (
           <button
             type="button"
             onClick={onPlay}
@@ -248,7 +291,7 @@ export default function Stage({
           </button>
         )}
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5">
           <IconButton label="Show guides" active={grid} onClick={() => setGrid(!grid)} className="h-9 w-9">
             <Grid3x3 className="h-4 w-4" />
           </IconButton>

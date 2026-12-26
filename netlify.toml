@@ -1,0 +1,22 @@
+# Netlify deploy settings for ReflectIQ Workspace (TanStack Start).
+#
+# `npm run build` runs vite build. With NETLIFY=true (which Netlify sets for every
+# build it runs) vite.config.js swaps the Cloudflare builder for
+# @netlify/vite-plugin-tanstack-start, which emits the SSR function to
+# .netlify/v1/functions and the static client to dist/client.
+[build]
+  command = "npm run build"
+  publish = "dist/client"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # vite, the TanStack plugins and the Netlify plugin are devDependencies. A site that
+  # sets NODE_ENV=production would install without them, and the build would fail with
+  # "Cannot find module" — so always install dev dependencies.
+  NPM_FLAGS = "--include=dev"
+
+# Environment variables the site needs (Site configuration → Environment variables).
+# VITE_* are inlined into the bundle at build time, so they must exist for the build:
+#   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY)
+# Read by server functions at runtime:
+#   SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN, COMPOSIO_API_KEY

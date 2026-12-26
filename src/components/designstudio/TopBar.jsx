@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronDown, Cloud, CloudOff, Film, ImageIcon, Loader2, PanelsTopLeft, Pencil, Share2, Sparkles, Upload } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
+import { ChevronDown, Cloud, CloudOff, Film, ImageIcon, Loader2, PanelsTopLeft, Pencil, Share2, Upload } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import { IconButton } from "@/components/designstudio/ui";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -18,7 +18,7 @@ function ago(date, now) {
   return `${Math.round(hours / 24)} days ago`;
 }
 
-export default function TopBar({ name, onName, save, panels, onPanels, onShare, onExport, busy, still = false, aiOpen = false, onAi }) {
+export default function TopBar({ name, onName, save, onRetrySave, panels, onPanels, onShare, onExport, busy, still = false, motion = false, aiOpen = false, onAi }) {
   const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -28,39 +28,41 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
 
   return (
     <header className="flex h-11 shrink-0 items-center gap-3">
-      <Link
-        to="/design"
-        search={{ tab: "projects" }}
-        aria-label="Back to your projects"
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e8e8eb] bg-white text-[#2a2a30] hover:bg-[#f3f3f5]"
-      >
-        <ArrowLeft className="h-4 w-4" />
-      </Link>
 
       <label className="group flex min-w-0 items-center gap-1.5">
-        <input
-          value={name}
-          onChange={(event) => onName(event.target.value)}
-          aria-label="Design name"
-          maxLength={80}
-          className="w-[min(34vw,320px)] min-w-0 truncate rounded-md bg-transparent px-1 py-0.5 text-[14px] font-semibold text-[#141418] outline-none focus:bg-white focus:ring-1 focus:ring-[#141418]"
-        />
+        {/* The hidden copy sizes the field to the title, so the pencil sits beside it. */}
+        <span className="grid min-w-0 max-w-[320px]">
+          <span aria-hidden="true" className="invisible col-start-1 row-start-1 overflow-hidden whitespace-pre px-1 py-0.5 text-[14px] font-semibold">
+            {name || " "}
+          </span>
+          <input
+            value={name}
+            onChange={(event) => onName(event.target.value)}
+            aria-label="Design name"
+            maxLength={80}
+            size={1}
+            className="col-start-1 row-start-1 w-full min-w-0 truncate rounded-md bg-transparent px-1 py-0.5 text-[14px] font-semibold text-[#141418] outline-none focus:bg-white focus:ring-1 focus:ring-[#141418]"
+          />
+        </span>
         <Pencil className="h-3.5 w-3.5 shrink-0 text-[#8a8a93]" aria-hidden="true" />
       </label>
 
       <div className="ml-auto flex items-center gap-3">
         <span className="hidden items-center gap-1.5 text-[12px] text-[#6f6f78] lg:flex" role="status">
+          {save.state === "error" ? (
+            <button type="button" onClick={onRetrySave} className="flex items-center gap-1.5 text-[#c0392b] underline-offset-2 hover:underline">
+              <CloudOff className="h-3.5 w-3.5" /> Couldn't save — retry
+            </button>
+          ) : null}
           {save.state === "saving" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : save.state === "error" ? (
-            <CloudOff className="h-3.5 w-3.5 text-[#c0392b]" />
-          ) : (
+          ) : save.state === "error" ? null : (
             <Cloud className="h-3.5 w-3.5" />
           )}
-          {save.state === "saving"
-            ? "Saving…"
-            : save.state === "error"
-              ? "Couldn't save — retrying"
+          {save.state === "error"
+            ? null
+            : save.state === "saving"
+              ? "Saving…"
               : save.state === "dirty"
                 ? "Unsaved changes"
                 : `Last saved ${ago(save.at, now)}`}
@@ -79,7 +81,7 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
             aiOpen ? "border-[#6d4aff] bg-[#6d4aff] text-white" : "border-[#d9d0ff] bg-[#f4f1ff] text-[#5a3de0] hover:bg-[#ebe6ff]"
           )}
         >
-          <Sparkles className="h-3.5 w-3.5" /> ReflectIQ
+          <AiMark className="h-3.5 w-3.5" /> ReflectIQ
         </button>
 
         <button
@@ -104,6 +106,11 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
           <DropdownMenuContent align="end" className="w-56">
             {still ? (
               <>
+                {motion && (
+                  <DropdownMenuItem onClick={() => onExport("video")}>
+                    <Film className="mr-2 h-4 w-4" /> Video (with footage)
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => onExport("png")}>
                   <ImageIcon className="mr-2 h-4 w-4" /> PNG · full size
                 </DropdownMenuItem>

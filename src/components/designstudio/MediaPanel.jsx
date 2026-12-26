@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ImagePlus, Loader2, Music2, Pause, Play, Search } from "lucide-react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { ChevronDown, ImagePlus, Loader2, MoreHorizontal, Music2, Pause, Play, Search } from "lucide-react";
+import { AssetActions } from "@/components/designstudio/media-helpers";
 import { AUDIO, PHOTOS, VIDEOS } from "@/lib/studio/library";
 import { probeDuration } from "@/lib/studio/media";
 import { formatTime } from "@/lib/studio/project";
 import { cn } from "@/lib/utils";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const FILTERS = [
   { id: "all", label: "All media" },
@@ -30,6 +31,7 @@ export function Tile({ item, onAdd }) {
   const seconds = useDuration(item);
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef(null);
+  const assets = useContext(AssetActions);
 
   useEffect(() => () => audioRef.current?.pause(), []);
 
@@ -50,7 +52,22 @@ export function Tile({ item, onAdd }) {
   };
 
   return (
-    <div className="min-w-0">
+    <div className="relative min-w-0">
+      {assets && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={`More options for ${item.label}`}
+            className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-[#141418] shadow-sm hover:bg-white"
+          >
+            <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => onAdd(item)}>Add to page</DropdownMenuItem>
+            {item.type === "video" && <DropdownMenuItem onSelect={() => assets.editAsVideo(item)}>Edit as video</DropdownMenuItem>}
+            {assets.canRemove(item) && <DropdownMenuItem onSelect={() => assets.remove(item)}>Remove from uploads</DropdownMenuItem>}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       <button
         type="button"
         draggable
