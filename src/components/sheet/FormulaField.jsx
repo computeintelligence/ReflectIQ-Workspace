@@ -67,7 +67,7 @@ const FormulaField = forwardRef(function FormulaField({ value, caret, names, onC
           {options.length > 0 ? (
             <ul role="listbox" aria-label="Functions and names" className="max-h-[230px] overflow-y-auto">
               {options.map((item, i) => (
-                <li key={item.name} role="option" aria-selected={i === spot} onPointerDown={(event) => { event.preventDefault(); accept(item); }} className={cn("cursor-pointer px-2.5 py-1.5", i === spot && "bg-[#eaf0fb]")}>
+                <li key={item.name} role="option" aria-selected={i === spot} onPointerDown={(event) => { event.preventDefault(); accept(item); }} className={cn("cursor-pointer px-2.5 py-1.5", i === spot && "bg-[#e6f2ea]")}>
                   <b className="font-semibold">{item.name}</b>
                   {i === spot && <span className="block text-[11.5px] leading-snug text-[#4b5262]">{item.hint}</span>}
                 </li>
@@ -78,7 +78,7 @@ const FormulaField = forwardRef(function FormulaField({ value, caret, names, onC
               <p className="break-words font-mono text-[11.5px]">
                 {call.name}(
                 {call.usage.slice(call.name.length + 1, -1).split(", ").map((arg, i, all) => (
-                  <span key={i} className={cn((i === call.arg || (i === all.length - 1 && call.arg >= i)) && "rounded bg-[#eaf0fb] font-bold")}>{arg}{i < all.length - 1 ? ", " : ""}</span>
+                  <span key={i} className={cn((i === call.arg || (i === all.length - 1 && call.arg >= i)) && "rounded bg-[#e6f2ea] font-bold")}>{arg}{i < all.length - 1 ? ", " : ""}</span>
                 ))}
                 )
               </p>

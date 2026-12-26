@@ -5,6 +5,10 @@ import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { KIND_META, createDoc, docPath, formatBytes, kindFromFile } from "@/lib/office";
 import { downloadPrivateFile } from "@/lib/download";
+import { isNotesFile } from "@/lib/meet-notes";
+import { downloadFileAsPdf } from "@/components/meet/notes/notes-actions";
+import NotesViewer from "@/components/meet/notes/NotesViewer";
+import PdfButton from "@/components/meet/notes/PdfButton";
 import useReflectIQStudio from "@/hooks/useReflectIQStudio";
 import LoadingState from "@/components/LoadingState";
 import ErrorState from "@/components/ErrorState";
@@ -27,6 +31,7 @@ const FILTERS = [
   { id: "form", label: "Forms" },
   { id: "pdf", label: "PDFs" },
   { id: "image", label: "Images" },
+  { id: "notes", label: "Meeting notes" },
   { id: "upload", label: "Files" },
 ];
 
@@ -38,6 +43,7 @@ function StoragePage() {
   const [filter, setFilter] = useState("all");
   const [uploading, setUploading] = useState(false);
   const [confirming, setConfirming] = useState(null);
+  const [viewing, setViewing] = useState(null);
 
   const load = useCallback(() => {
     let alive = true;
@@ -90,7 +96,7 @@ function StoragePage() {
   };
 
   const visible = (files || []).filter((file) => {
-    if (filter !== "all" && file.kind !== filter) return false;
+    if (filter === "notes" ? !isNotesFile(file) : filter !== "all" && file.kind !== filter) return false;
     const term = query.trim().toLowerCase();
     return !term || String(file.title || "").toLowerCase().includes(term);
   });
@@ -178,12 +184,26 @@ function StoragePage() {
       {visible.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
           {visible.map((file) => {
+            const notes = isNotesFile(file);
             const opens = ["sheet", "slides", "form", "pdf"].includes(file.kind);
             return (
-              <li key={file.id} className="flex items-center gap-3 px-3 py-3 sm:px-4">
+              <li
+                key={file.id}
+                className={cn("flex items-center gap-x-3 gap-y-1 px-3 py-3 sm:px-4", notes && "flex-wrap sm:flex-nowrap")}
+              >
                 <FileLogo kind={file.kind} size={36} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">{file.title || "Untitled"}</p>
+                <div className={cn("min-w-0 flex-1", notes && "basis-[70%] sm:basis-0")}>
+                  {notes ? (
+                    <button
+                      type="button"
+                      onClick={() => setViewing(file)}
+                      className="block max-w-full truncate text-left text-sm font-semibold text-ink hover:text-brand-violet"
+                    >
+                      {file.title || "Meeting notes"}
+                    </button>
+                  ) : (
+                    <p className="truncate text-sm font-semibold text-ink">{file.title || "Untitled"}</p>
+                  )}
                   <p className="text-[11px] text-ink-muted">
                     {KIND_META[file.kind]?.label || "File"}
                     {file.size_bytes ? ` · ${formatBytes(file.size_bytes)}` : ""}
@@ -211,7 +231,20 @@ function StoragePage() {
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1">
+                  <div className={cn("flex items-center gap-1", notes && "ml-auto")}>
+                    {notes ? (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setViewing(file)}
+                          className="h-8 rounded-lg px-2 text-xs font-semibold text-brand-violet"
+                        >
+                          View
+                        </Button>
+                        <PdfButton make={() => downloadFileAsPdf(file)} label={`Download ${file.title} as PDF`} />
+                      </>
+                    ) : null}
                     {opens ? (
                       <Button
                         variant="ghost"
@@ -251,6 +284,8 @@ function StoragePage() {
           })}
         </ul>
       )}
+
+      <NotesViewer file={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }

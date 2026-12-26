@@ -1,7 +1,7 @@
 // Reads an Excel file into a workbook: values, formulas, looks, sizes, merged
 // and frozen cells, rules, checks, notes, links, pictures and simple charts.
 import { SCALES } from "./data.js";
-import { COL_W, newId, normalizeSheetDoc } from "./model.js";
+import { colOf, newId, normalizeSheetDoc } from "./model.js";
 import { MAX_COLS, MAX_ROWS, inside, parseArea, parseRef, refOf, refText, shiftFormula, tokenize } from "./refs.js";
 
 const LIMIT = 200 * 1024 * 1024;
@@ -86,7 +86,7 @@ function readStyles(source, colour) {
   const codes = { ...BUILT_IN };
   kids(kid(root, "numFmts"), "numFmt").forEach((node) => { codes[node.at.numFmtId] = node.at.formatCode; });
   const flag = (node, tag) => { const found = kid(node, tag); return found && found.at.val !== "0" && found.at.val !== "false" && found.at.val !== "none" ? true : undefined; };
-  const font = (node) => ({ b: flag(node, "b"), i: flag(node, "i"), u: flag(node, "u"), st: flag(node, "strike"), size: Number(kid(node, "sz")?.at.val) || undefined, font: kid(node, "name")?.at.val, color: colour(kid(node, "color")) });
+  const font = (node) => ({ b: flag(node, "b"), i: flag(node, "i"), u: flag(node, "u"), st: flag(node, "strike"), pos: { superscript: "sup", subscript: "sub" }[kid(node, "vertAlign")?.at.val], size: Number(kid(node, "sz")?.at.val) || undefined, font: kid(node, "name")?.at.val, color: colour(kid(node, "color")) });
   const fonts = kids(kid(root, "fonts"), "font").map(font);
   const fill = (node, dxf) => { const p = kid(node, "patternFill"); return !p || (p.at.patternType === "none" || (!p.at.patternType && !dxf)) ? undefined : p.at.patternType === "gray125" ? undefined : colour(kid(p, dxf ? "bgColor" : "fgColor")) || colour(kid(p, "fgColor")); };
   const fills = kids(kid(root, "fills"), "fill").map((node) => fill(node));
@@ -102,8 +102,8 @@ function readStyles(source, colour) {
     return clean({
       ...f, size: f.size === base.size ? undefined : f.size, font: f.font === base.font ? undefined : f.font, color: f.color === base.color || f.color === "#000000" ? undefined : f.color,
       bg: fills[Number(xf.at.fillId)], ...(borders[Number(xf.at.borderId)] || {}),
-      align: ["left", "center", "right"].includes(a.horizontal) ? a.horizontal : a.horizontal === "centerContinuous" ? "center" : undefined, va: { top: "top", center: "middle" }[a.vertical], wrap: on(a.wrapText) || undefined, indent: Number(a.indent) || undefined, rot: turn > 90 && turn <= 180 ? 90 - turn : turn && turn <= 90 ? turn : undefined,
-      format: code && code !== "General" ? code : undefined, open: kid(xf, "protection")?.at.locked === "0" || undefined,
+      align: ["left", "center", "right", "justify"].includes(a.horizontal) ? a.horizontal : a.horizontal === "centerContinuous" ? "center" : undefined, va: { top: "top", center: "middle" }[a.vertical], wrap: on(a.wrapText) || undefined, indent: Number(a.indent) || undefined, rot: turn > 90 && turn <= 180 ? 90 - turn : turn && turn <= 90 ? turn : undefined,
+      format: code && code !== "General" ? code : undefined, open: kid(xf, "protection")?.at.locked === "0" || undefined, hide: on(kid(xf, "protection")?.at.hidden) || undefined, dir: { 1: "ltr", 2: "rtl" }[a.readingOrder],
     });
   });
   const looks = kids(kid(root, "dxfs"), "dxf").map((node) => ({ ...font(kid(node, "font")), bg: fill(kid(node, "fill"), true) }));
@@ -194,6 +194,18 @@ export async function readXlsx(input, { image } = {}) {
     kids(kid(root, "cols"), "col").forEach(({ at }) => { for (let c = Number(at.min) - 1; c < Math.min(Number(at.max), sheet.cols); c += 1) { if (at.width && Number(at.width) !== base) sheet.colW[c] = Math.max(16, Math.round(Number(at.width) * 7 + 5)); if (on(at.hidden)) sheet.hiddenCols[c] = 1; } });
     const view = kid(root, "sheetViews", "sheetView");
     if (view?.at.showGridLines === "0") sheet.gridlines = false;
+    if (on(view?.at.rightToLeft)) sheet.rtl = true;
+    if (view?.at.showZeros === "0") sheet.zeros = false;
+    const setup = kid(root, "pageSetup")?.at;
+    if (setup) sheet.print = { portrait: setup.orientation === "portrait", size: { 1: "Letter", 3: "Tabloid", 5: "Legal", 8: "A3", 11: "A5" }[setup.paperSize] || "A4", ...(on(kid(root, "sheetPr", "pageSetUpPr")?.at.fitToPage) ? { fit: { w: Number(setup.fitToWidth ?? 1), h: Number(setup.fitToHeight ?? 1) } } : { scale: Number(setup.scale) || 100 }), lines: on(kid(root, "printOptions")?.at.gridLines), heads: on(kid(root, "printOptions")?.at.headings) };
+    const cuts = (tag) => kids(kid(root, tag), "brk").map((node) => Number(node.at.id)).filter((line) => line > 0);
+    if (cuts("rowBreaks").length || cuts("colBreaks").length) sheet.breaks = { rows: cuts("rowBreaks"), cols: cuts("colBreaks") };
+    const outline = (levels) => { const out = []; for (let level = 1; level <= 7; level += 1) { let a = -1; const last = Math.max(-1, ...levels.keys()) + 1; for (let i = 0; i <= last; i += 1) { const inIt = (levels.get(i) || 0) >= level; if (inIt && a < 0) a = i; if (!inIt && a >= 0) { if (!out.some((group) => group.a === a && group.b === i - 1)) out.push({ a, b: i - 1, ...((levels.hidden?.[a]) ? { shut: true } : {}) }); a = -1; } } } return out; };
+    const [byRow, byCol] = [new Map(), new Map()];
+    kids(kid(root, "sheetData"), "row").forEach((node) => { if (Number(node.at.outlineLevel)) byRow.set(Number(node.at.r) - 1, Number(node.at.outlineLevel)); });
+    kids(kid(root, "cols"), "col").forEach(({ at }) => { if (Number(at.outlineLevel)) for (let c = Number(at.min) - 1; c < Math.min(Number(at.max), sheet.cols); c += 1) byCol.set(c, Number(at.outlineLevel)); });
+    byRow.hidden = sheet.hiddenRows; byCol.hidden = sheet.hiddenCols;
+    if (byRow.size || byCol.size) sheet.outline = { row: outline(byRow), col: outline(byCol) };
     const pane = kid(view, "pane");
     if (pane && /frozen/i.test(pane.at.state || "")) sheet.freeze = { r: Number(pane.at.ySplit) || 0, c: Number(pane.at.xSplit) || 0 };
     const tab = colour(kid(root, "sheetPr", "tabColor"));
@@ -230,7 +242,7 @@ export async function readXlsx(input, { image } = {}) {
     const drawing = Object.values(own).find((item) => item.type === "drawing")?.path;
     if (drawing) {
       const parts = await relsOf(drawing);
-      const left = (c) => { let x = 0; for (let i = 0; i < c; i += 1) x += sheet.hiddenCols[i] ? 0 : sheet.colW[i] || COL_W; return x; };
+      const left = (c) => { let x = 0; for (let i = 0; i < c; i += 1) x += sheet.hiddenCols[i] ? 0 : sheet.colW[i] || colOf(sheet); return x; };
       const top = (r) => { let y = 0; for (let i = 0; i < r; i += 1) y += sheet.hiddenRows[i] ? 0 : sheet.rowH[i] || 24; return y; };
       const spot = (node) => [left(Number(kid(node, "col")?.text) || 0) + (Number(kid(node, "colOff")?.text) || 0) / 9525, top(Number(kid(node, "row")?.text) || 0) + (Number(kid(node, "rowOff")?.text) || 0) / 9525];
       for (const anchor of kid(readXml(await text(drawing)), "wsDr")?.kids || []) {

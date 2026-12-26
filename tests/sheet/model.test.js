@@ -104,3 +104,9 @@ test("a totals row stays out of sorting", () => {
   assert.deepEqual(withoutTotals(doc.sheets[0], parseArea("A2:B4")), parseArea("A2:B3"));
   assert.deepEqual(withoutTotals(doc.sheets[0], parseArea("A2:B3")), parseArea("A2:B3"));
 });
+test("a brand-new spreadsheet has everything the grid reads", () => {
+  for (const saved of [null, {}, { sheets: [] }]) {
+    const [sheet] = normalizeSheetDoc(saved).sheets;
+    for (const key of ["merges", "rules", "checks", "objects"]) assert.deepEqual(sheet[key], []);
+  }
+});

@@ -3,7 +3,9 @@ import { readTable, ruleStyles, writeTable } from "./data.js";
 import { boxOf, layout, FONT, sizeOf } from "./geometry.js";
 import { blankSheet, freeName, mergeAt, normalizeSheetDoc, renameSheet, setCells, typed } from "./model.js";
 import { objectPng, objectSvg, readPicture } from "./objects.js";
-import { overlaps, refOf, sameName } from "./refs.js";
+import { marginText, paginate, printArea } from "./pages.js";
+import { colName, overlaps, refOf, sameName } from "./refs.js";
+import { sparkSvg, sparkValues } from "./sparkline.js";
 import { readXlsx } from "./xlsx-read.js";
 import { writeXlsx } from "./xlsx-write.js";
 
@@ -65,45 +67,60 @@ export async function downloadObject(item, calc, index) {
 const esc = (value) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const css = (value) => String(value ?? "").replace(/[<>"&;{}]/g, "");
 
-export function sheetHtml(calc, index, { title, heights, area: chosen }) {
+// One block of paper after another, each holding exactly the rows and columns
+// that fit it, so what prints is what Page Break Preview shows.
+export function sheetHtml(calc, index, { title, heights, area: chosen, single }) {
   const sheet = calc.sheets[index].sheet;
   const { print = {} } = sheet;
   const geo = layout(sheet, heights, 1);
-  const used = calc.extent(index);
-  let area = chosen;
-  if (!area) {
-    area = { r1: 0, c1: 0, r2: Math.max(0, used.rows - 1), c2: Math.max(0, used.cols - 1) };
-    sheet.objects.forEach((item) => { while (area.c2 < sheet.cols - 1 && geo.x[area.c2 + 1] < item.x + item.w) area.c2 += 1; while (area.r2 < sheet.rows - 1 && geo.y[area.r2 + 1] < item.y + item.h) area.r2 += 1; });
-  }
-  area.r2 = Math.min(area.r2, area.r1 + 4999);
+  const area = chosen || printArea(sheet, calc, index, geo);
+  area.r2 = Math.min(area.r2, area.r1 + 4999, sheet.rows - 1);
+  const { scale, page, ...cut } = paginate(sheet, geo, area);
+  // On screen the sheet is one long page; on paper it is cut to fit.
+  const [rows, cols] = single ? [[[area.r1, area.r2]], [[area.c1, area.c2]]] : [cut.rows, cut.cols];
   const look = ruleStyles(calc, index);
-  const box = boxOf(geo, area);
-  const page = print.portrait ? { w: 718, name: "portrait" } : { w: 1047, name: "landscape" };
-  const scale = Math.min(1, page.w / Math.max(1, box.width));
-  const cols = [];
-  for (let c = area.c1; c <= area.c2; c += 1) if (geo.x[c + 1] > geo.x[c]) cols.push(c);
-  const line = print.lines === false ? "" : "border:1px solid #d5dae3;";
-  const row = (r) => {
+  const line = print.lines ? "border:1px solid #c4c4c4;" : "";
+  const heads = print.heads ? 'background:#f1f1f1;border:1px solid #c4c4c4;text-align:center;font-size:9px;color:#444' : "";
+  const spread = (from, to, edges) => { const out = []; for (let i = from; i <= to; i += 1) if (edges[i + 1] > edges[i]) out.push(i); return out; };
+  const row = (r, list) => {
     const high = geo.y[r + 1] - geo.y[r];
     if (!high) return "";
-    return `<tr style="height:${high}px">${cols.map((c) => {
+    return `<tr style="height:${high}px">${heads ? `<td style="${heads}">${r + 1}</td>` : ""}${list.map((c) => {
       const merged = mergeAt(sheet, r, c);
-      if (merged && (merged.r1 !== r || merged.c1 !== c)) return "";
+      if (merged && (merged.r1 !== r || (merged.c1 !== c && c !== list[0]))) return "";
       const s = { ...sheet.cells[refOf(r, c)]?.s, ...look(r, c) };
       const value = calc.read(index, r, c);
       const { text, colour } = calc.show(index, r, c);
-      const side = s.align || (typeof value === "number" ? "right" : "left");
-      const style = `${line}${[["top", s.bt], ["bottom", s.bb], ["left", s.bl], ["right", s.br]].map(([edge, at]) => (at ? `border-${edge}:${css(at)};` : "")).join("")}text-align:${css(side)};vertical-align:${css(s.va || "bottom")};${s.bg ? `background:${css(s.bg)};` : ""}${s.color || colour ? `color:${css(s.color || colour)};` : ""}${s.b ? "font-weight:700;" : ""}${s.i ? "font-style:italic;" : ""}${s.u || s.st ? `text-decoration:${s.u ? "underline " : ""}${s.st ? "line-through" : ""};` : ""}font-size:${sizeOf(s).toFixed(1)}px;${s.font ? `font-family:'${css(s.font)}',${FONT};` : ""}${s.wrap || text.includes("\n") ? "white-space:pre-wrap;overflow-wrap:anywhere;" : ""}`;
-      const span = merged ? ` colspan="${cols.filter((at) => at >= c && at <= merged.c2).length}" rowspan="${merged.r2 - merged.r1 + 1}"` : "";
-      return `<td${span} style="${style}">${s.icon ? `<span style="color:${css(s.iconColor)}">${s.icon}</span> ` : ""}${esc(text)}</td>`;
+      const spark = sheet.cells[refOf(r, c)]?.sp;
+      const side = s.align || (typeof value === "number" ? "right" : sheet.rtl || s.dir === "rtl" ? "right" : "left");
+      const free = !s.wrap && typeof value === "string" && calc.read(index, r, c + 1) === null;
+      const style = `${line}${[["top", s.bt], ["bottom", s.bb], ["left", s.bl], ["right", s.br]].map(([edge, at]) => (at ? `border-${edge}:${css(at)};` : "")).join("")}text-align:${css(side)};vertical-align:${css(s.va || "bottom")};${s.bg ? `background:${css(s.bg)};` : ""}${s.color || colour ? `color:${css(s.color || colour)};` : ""}${s.b ? "font-weight:700;" : ""}${s.i ? "font-style:italic;" : ""}${s.u || s.st ? `text-decoration:${s.u ? "underline " : ""}${s.st ? "line-through" : ""};` : ""}font-size:${sizeOf(s).toFixed(1)}px;${s.font ? `font-family:'${css(s.font)}',${FONT};` : ""}${free ? "overflow:visible;" : ""}${s.dir ? `direction:${css(s.dir)};` : ""}${s.wrap || text.includes("\n") ? "white-space:pre-wrap;overflow-wrap:anywhere;" : ""}`;
+      const span = merged ? ` colspan="${list.filter((at) => at >= merged.c1 && at <= merged.c2).length}" rowspan="${merged.r2 - merged.r1 + 1}"` : "";
+      const words = sheet.zeros === false && value === 0 ? "" : esc(text);
+      const drawn = spark ? sparkSvg(sparkValues(calc, index, spark.source), spark, geo.x[c + 1] - geo.x[c] - 8, high - 4) : "";
+      return `<td${span} style="${style}">${s.icon ? `<span style="color:${css(s.iconColor)}">${s.icon}</span> ` : ""}${s.pos ? `<${s.pos}>${words}</${s.pos}>` : words}${drawn}</td>`;
     }).join("")}</tr>`;
   };
-  const head = area.r1 === 0 ? Math.min(sheet.freeze?.r || 0, area.r2) : 0;
-  const rows = [];
-  for (let r = area.r1 + head; r <= area.r2; r += 1) rows.push(row(r));
-  const drawn = sheet.objects.filter((item) => overlaps({ r1: item.y, c1: item.x, r2: item.y + item.h, c2: item.x + item.w }, { r1: box.top, c1: box.left, r2: box.top + box.height, c2: box.left + box.width }))
-    .map((item) => `<div style="position:absolute;left:${item.x - box.left}px;top:${item.y - box.top}px;width:${item.w}px;height:${item.h}px">${item.kind === "image" ? `<img src="${esc(item.data.src)}" alt="${esc(item.data.alt)}" style="width:100%;height:100%">` : objectSvg(item, calc, index).replace("<svg ", '<svg style="width:100%;height:100%" ')}</div>`).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 ${page.name};margin:14mm 10mm;@bottom-right{content:counter(page) " / " counter(pages);font:8pt Arial;color:#6b7280}@bottom-left{content:"${css(title)} – ${css(sheet.name)}";font:8pt Arial;color:#6b7280}}*{box-sizing:border-box}body{margin:0;font-family:${FONT};color:#1f2430;-webkit-print-color-adjust:exact;print-color-adjust:exact}.page{position:relative;zoom:${scale.toFixed(4)};width:${box.width}px}table{border-collapse:collapse;table-layout:fixed;width:${box.width}px}td{padding:2px 4px;overflow:hidden;white-space:nowrap}tr{break-inside:avoid}</style></head><body><div class="page"><table><colgroup>${cols.map((c) => `<col style="width:${geo.x[c + 1] - geo.x[c]}px">`).join("")}</colgroup>${head ? `<thead>${Array.from({ length: head }, (_, i) => row(i)).join("")}</thead>` : ""}<tbody>${rows.join("")}</tbody></table>${drawn}</div></body></html>`;
+  const picture = (item) => (item.kind === "image" ? `<img src="${esc(item.data.src)}" alt="${esc(item.data.alt)}" style="width:100%;height:100%">` : objectSvg(item, calc, index).replace("<svg ", '<svg style="width:100%;height:100%" '));
+  const titles = print.titles?.rows || (sheet.freeze?.r && area.r1 === 0 && !chosen ? [0, sheet.freeze.r - 1] : null);
+  const sides = heads ? 34 : 0;
+  const pages = cols.flatMap(([c1, c2]) => rows.map(([r1, r2]) => {
+    const mine = spread(c1, c2, geo.x);
+    const side = print.titles?.cols && c1 > print.titles.cols[1] ? spread(...print.titles.cols, geo.x) : [];
+    const list = [...side, ...mine];
+    const top = titles && r1 > titles[1] ? Array.from({ length: titles[1] - titles[0] + 1 }, (_, i) => row(titles[0] + i, list)).join("") : "";
+    const [down, across] = [top ? geo.y[titles[1] + 1] - geo.y[titles[0]] : 0, side.reduce((sum, c) => sum + geo.x[c + 1] - geo.x[c], 0) + sides];
+    const box = boxOf(geo, { r1, c1, r2, c2 });
+    const body = Array.from({ length: r2 - r1 + 1 }, (_, i) => row(r1 + i, list)).join("");
+    const drawn = sheet.objects.filter((item) => item.kind !== "slicer" && overlaps({ r1: item.y, c1: item.x, r2: item.y + item.h, c2: item.x + item.w }, { r1: box.top, c1: box.left, r2: box.top + box.height, c2: box.left + box.width }))
+      .map((item) => `<div style="position:absolute;left:${item.x - box.left}px;top:${item.y - box.top}px;width:${item.w}px;height:${item.h}px">${picture(item)}</div>`).join("");
+    const headRow = heads ? `<tr style="height:18px"><td style="${heads}"></td>${list.map((c) => `<td style="${heads}">${colName(c)}</td>`).join("")}</tr>` : "";
+    return `<section style="zoom:${scale.toFixed(4)};width:${box.width + across}px;height:${box.height + down + (heads ? 18 : 0)}px"><table dir="${sheet.rtl ? "rtl" : "ltr"}" style="width:${box.width + across}px"><colgroup>${heads ? `<col style="width:${sides}px">` : ""}${list.map((c) => `<col style="width:${geo.x[c + 1] - geo.x[c]}px">`).join("")}</colgroup>${headRow}${top}${body}</table>${drawn ? `<div style="position:absolute;overflow:hidden;left:${across}px;top:${down + (heads ? 18 : 0)}px;width:${box.width}px;height:${box.height}px">${drawn}</div>` : ""}</section>`;
+  }));
+  const [t, r, b, l] = page.margins;
+  const box = (at, text) => (text ? `@${at}{content:${marginText(text, { title, sheet: sheet.name })};font:8pt Calibri,Arial;color:#444}` : "");
+  const foot = print.footer || (print.header ? {} : { l: "&[File] - &[Tab]", r: "&[Page] / &[Pages]" });
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${page.pw}mm ${page.ph}mm;margin:${t}mm ${r}mm ${b}mm ${l}mm;${box("top-left", print.header?.l)}${box("top-center", print.header?.c)}${box("top-right", print.header?.r)}${box("bottom-left", foot.l)}${box("bottom-center", foot.c)}${box("bottom-right", foot.r)}}*{box-sizing:border-box}body{margin:0;font-family:${FONT};color:#1f2430;-webkit-print-color-adjust:exact;print-color-adjust:exact}section{position:relative;overflow:hidden;break-after:page}section:last-child{break-after:auto}table{border-collapse:collapse;table-layout:fixed}td{padding:0 3px;overflow:hidden;white-space:nowrap;line-height:1.2}sub,sup{font-size:.7em}td svg{display:block}</style></head><body>${pages.join("")}</body></html>`;
 }
 export async function printSheet(...args) {
   const frame = document.createElement("iframe");

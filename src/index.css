@@ -994,3 +994,12 @@
 .deck-text[data-list="bullet"] p::before { content: "•"; position: absolute; left: 0.12em; }
 .deck-text[data-list="number"] p { counter-increment: deck-n; padding-left: 1.4em; }
 .deck-text[data-list="number"] p::before { content: counter(deck-n) "."; position: absolute; left: 0; }
+
+/* The spreadsheet's interface themes. Dark turns the light chrome over and keeps
+   its hues; the cells stay white unless "Switch background" is on. */
+.sheet-app { font-family: "Segoe UI", "Open Sans", system-ui, sans-serif; }
+.sheet-app[data-look="white"] [data-chrome] { background-color: #ffffff; }
+.sheet-app[data-look="dark"] { background-color: #1e1e1e; }
+.sheet-app[data-look="dark"] [data-chrome],
+.sheet-app[data-look="dark"] aside,
+.sheet-app[data-look="dark"][data-dark-cells] [data-cells] { filter: invert(0.88) hue-rotate(180deg); }

@@ -12,7 +12,7 @@ const escape = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;
 
 // Selecting, typing, the clipboard and the keyboard: the parts of the editor
 // that answer to hands rather than to buttons.
-export default function useSheetInput({ wb, act, grid, setChosen, setPanel, setDialog, paint, setPaint, onSearch, onSave, onChoices }) {
+export default function useSheetInput({ wb, act, onTyped, grid, setChosen, setPanel, setDialog, paint, setPaint, onSearch, onSave, onChoices }) {
   const { doc, sheet, calc, index, sel, area, commit, select } = wb;
   const [edit, setEdit] = useState(null);
   const [clip, setClip] = useState(null);
@@ -123,6 +123,7 @@ export default function useSheetInput({ wb, act, grid, setChosen, setPanel, setD
       if (problem) toast(problem);
     }
     commit(write);
+    if (!everywhere) onTyped?.({ r, c, value: write(doc).sheets[home].cells[refOf(r, c)] || { v: undefined } });
     leave();
     return true;
   };
@@ -145,7 +146,7 @@ export default function useSheetInput({ wb, act, grid, setChosen, setPanel, setD
     if (key === "Enter") { event.preventDefault(); finishEdit(mod ? 0 : shiftKey ? -1 : 1, 0, mod); return; }
     if (key === "Tab") { event.preventDefault(); finishEdit(0, shiftKey ? -1 : 1); return; }
     if (key === "Escape") { event.preventDefault(); stopEdit(); return; }
-    const by = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[key];
+    const by = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, sheet.rtl ? 1 : -1], ArrowRight: [0, sheet.rtl ? -1 : 1] }[key];
     if (!by || mod || edit.from !== "cell") return;
     // Arrows pick cells while a formula waits for one, and otherwise finish a
     // quick entry. After F2 or a click inside the text they move the caret.
@@ -239,7 +240,7 @@ export default function useSheetInput({ wb, act, grid, setChosen, setPanel, setD
     const { key, shiftKey, altKey } = event;
     const mod = event.ctrlKey || event.metaKey;
     const low = key.toLowerCase();
-    const by = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[key];
+    const by = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, sheet.rtl ? 1 : -1], ArrowRight: [0, sheet.rtl ? -1 : 1] }[key];
     const does = (work) => { event.preventDefault(); work(); };
     if (altKey && key === "ArrowDown") { does(() => { if (checkAt(sheet, sel.r, sel.c)?.type === "list") onChoices(sel.r, sel.c); }); return; }
     if (altKey && key === "=") { does(() => run("autoSum", "SUM")); return; }
@@ -263,6 +264,7 @@ export default function useSheetInput({ wb, act, grid, setChosen, setPanel, setD
     }
     if (key === "Tab") { does(() => advance(0, shiftKey ? -1 : 1)); return; }
     if (key === "Enter") { does(() => advance(shiftKey ? -1 : 1, 0)); return; }
+    if (key === "F9") { does(() => run("calculate")); return; }
     if (key === "F2") { does(() => (shiftKey ? setDialog("note") : startEdit())); return; }
     if (key === "Home") { does(() => (shiftKey ? onArea(sel, { r: sel.r, c: 0 }, "extend") : goTo(sel.r, 0))); return; }
     if (key === "PageDown" || key === "PageUp") { does(() => { const to = Math.max(0, Math.min(sheet.rows - 1, sel.r + (key === "PageDown" ? 1 : -1) * (grid.current?.page || 20))); if (shiftKey) onArea(sel, { r: to, c: area.c2 }, "extend"); else goTo(to, sel.c); }); return; }

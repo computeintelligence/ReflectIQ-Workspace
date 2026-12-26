@@ -1,13 +1,14 @@
 // Where every row and column sits, and how wide text is.
 import { codeOf, general } from "./format.js";
-import { COL_W, ROW_H, hasValue } from "./model.js";
+import { colOf, hasValue, rowOf } from "./model.js";
 import { parseRef, refOf } from "./refs.js";
 
 export const HEAD_W = 46;
 export const HEAD_H = 22;
-export const FONT = "Arial, Helvetica, sans-serif";
+export const FONT = "Calibri, Carlito, 'Segoe UI', Arial, Helvetica, sans-serif";
+export const SIZE = 11;
 export const PT = 4 / 3;
-export const sizeOf = (s) => (Number(s?.size) || 10) * PT;
+export const sizeOf = (s) => (Number(s?.size) || SIZE) * PT;
 
 let pen;
 const widths = new Map();
@@ -49,11 +50,11 @@ export function autoHeights(sheet, calc, index) {
     const merged = sheet.merges.find((area) => area.r1 === at.row && area.c1 === at.col);
     if (merged && merged.r2 > merged.r1) return;
     let room = 0;
-    for (let c = at.col; c <= (merged?.c2 ?? at.col); c += 1) room += sheet.colW?.[c] || COL_W;
+    for (let c = at.col; c <= (merged?.c2 ?? at.col); c += 1) room += sheet.colW?.[c] || colOf(sheet);
     const px = sizeOf(s);
     const text = calc.text(index, at.row, at.col);
     const high = s.rot ? Math.abs(Math.sin((s.rot * Math.PI) / 180)) * textWidth(text, s) + px + 8 : (s.wrap ? wrapCount(text, room - 8, s) : 1) * px * 1.25 + 7;
-    if (high > ROW_H && high > (out[at.row] || 0)) out[at.row] = Math.min(600, Math.ceil(high));
+    if (high > rowOf(sheet) && high > (out[at.row] || 0)) out[at.row] = Math.min(600, Math.ceil(high));
   });
   return out;
 }
@@ -62,8 +63,8 @@ export function layout(sheet, heights, zoom) {
   const y = new Float64Array(sheet.rows + 1);
   const x = new Float64Array(sheet.cols + 1);
   const { rowH = {}, hiddenRows = {}, filtered = {}, colW = {}, hiddenCols = {} } = sheet;
-  const row = Math.round(ROW_H * zoom);
-  const col = Math.round(COL_W * zoom);
+  const row = Math.round(rowOf(sheet) * zoom);
+  const col = Math.round(colOf(sheet) * zoom);
   for (let i = 0; i < sheet.rows; i += 1) y[i + 1] = y[i] + (hiddenRows[i] || filtered[i] ? 0 : rowH[i] || heights[i] ? Math.max(4, Math.round((rowH[i] || heights[i]) * zoom)) : row);
   for (let i = 0; i < sheet.cols; i += 1) x[i + 1] = x[i] + (hiddenCols[i] ? 0 : colW[i] ? Math.max(4, Math.round(colW[i] * zoom)) : col);
   return { x, y, zoom };
@@ -95,5 +96,5 @@ export function fitColumn(sheet, calc, index, c) {
     const text = calc.text(index, r, c);
     if (text) wide = Math.max(wide, ...text.split("\n").map((line) => textWidth(line, cell?.s)));
   }
-  return wide ? Math.min(600, Math.max(30, Math.ceil(wide) + (sheet.filter && c >= sheet.filter.area.c1 && c <= sheet.filter.area.c2 ? 30 : 12))) : COL_W;
+  return wide ? Math.min(600, Math.max(30, Math.ceil(wide) + (sheet.filter && c >= sheet.filter.area.c1 && c <= sheet.filter.area.c2 ? 30 : 12))) : colOf(sheet);
 }

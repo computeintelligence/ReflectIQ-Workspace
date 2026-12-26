@@ -5,11 +5,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tick, field, ghost, solid } from "@/components/slides/studio/ui";
 import { FILTER_TESTS, filterValues } from "@/lib/sheet/data";
 import { codeOf, formatValue } from "@/lib/sheet/format";
-import { COL_W, ROW_H } from "@/lib/sheet/model";
+import { colOf, rowOf } from "@/lib/sheet/model";
 import { refOf } from "@/lib/sheet/refs";
 import { cn } from "@/lib/utils";
 
-const main = cn(solid, "bg-[#2f5fb8] hover:bg-[#264e9b]");
+const main = cn(solid, "bg-[#217346] hover:bg-[#1a5c38]");
 const pin = ({ x, y }) => ({ position: "fixed", left: x, top: y, width: 0, height: 0 });
 
 // The menu that opens where a cell, a heading or a chart was right-clicked.
@@ -18,7 +18,7 @@ export function SheetMenu({ at, items, onClose }) {
     <DropdownMenu open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DropdownMenuTrigger asChild><span aria-hidden="true" style={pin(at)} /></DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-[80vh] w-60 overflow-y-auto border-[#d5dae3] bg-white text-[#262626]" onCloseAutoFocus={(event) => event.preventDefault()}>
-        {items.map((item, i) => (item ? <DropdownMenuItem key={item[0]} disabled={item[3]} onSelect={item[1]} className="text-[12.5px] focus:bg-[#eaf0fb] focus:text-[#262626]"><span className="flex-1">{item[0]}</span>{item[2] && <span className="text-[11px] text-[#767676]">{item[2]}</span>}</DropdownMenuItem> : <DropdownMenuSeparator key={`s${i}`} />))}
+        {items.map((item, i) => (item ? <DropdownMenuItem key={item[0]} disabled={item[3]} onSelect={item[1]} className="text-[12.5px] focus:bg-[#e6f2ea] focus:text-[#262626]"><span className="flex-1">{item[0]}</span>{item[2] && <span className="text-[11px] text-[#767676]">{item[2]}</span>}</DropdownMenuItem> : <DropdownMenuSeparator key={`s${i}`} />))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -63,14 +63,14 @@ export function ChoicesMenu({ at, choices, onPick, onClose }) {
 
 /* ---------- small questions ---------- */
 
-const TITLES = { link: ["Link", "Where this cell leads when it is opened."], note: ["Note", "A short remark that stays with the cell."], format: ["Number format", "Write a format the way Excel does."], width: ["Column width", "In pixels. The usual width is 96."], height: ["Row height", "In pixels. The usual height is 24."] };
+const TITLES = { link: ["Link", "Where this cell leads when it is opened."], note: ["Note", "A short remark that stays with the cell."], format: ["Number format", "Write a format the way Excel does."], width: ["Column width", "In pixels."], height: ["Row height", "In pixels."] };
 const SAMPLES = [["#,##0.00", 1234.5], ['#,##0.0,,"M"', 2500000], ["0.0%", 0.256], ["yyyy-mm-dd", 46382], ["d mmmm yyyy", 46382], ["[h]:mm", 1.5], ['0 "kg"', 72], ["#,##0;[Red]-#,##0", -480], ["00000", 42]];
 
 export function SheetDialog({ name, wb, run, onLink, onNote, onClose }) {
   const { sheet, calc, index, sel, doc } = wb;
   const cell = sheet.cells[refOf(sel.r, sel.c)] || {};
   const value = calc.read(index, sel.r, sel.c);
-  const [text, setText] = useState(() => ({ link: cell.l || "", note: cell.n || "", format: codeOf(calc.format(index, sel.r, sel.c), doc.region), width: String(sheet.colW?.[sel.c] || COL_W), height: String(sheet.rowH?.[sel.r] || ROW_H) })[name]);
+  const [text, setText] = useState(() => ({ link: cell.l || "", note: cell.n || "", format: codeOf(calc.format(index, sel.r, sel.c), doc.region), width: String(sheet.colW?.[sel.c] || colOf(sheet)), height: String(sheet.rowH?.[sel.r] || rowOf(sheet)) })[name]);
   const [words, setWords] = useState(() => calc.text(index, sel.r, sel.c));
   const [problem, setProblem] = useState("");
   const [title, about] = TITLES[name];
@@ -102,7 +102,7 @@ export function SheetDialog({ name, wb, run, onLink, onNote, onClose }) {
           {name === "format" && (
             <>
               <p className="rounded bg-[#f4f5f8] px-2 py-1.5 text-[13px]">{formatValue(typeof value === "number" ? value : 1234.5, text || "General", doc.region).text || "(blank)"}</p>
-              <div className="grid grid-cols-2 gap-1">{SAMPLES.map(([code, sample]) => <button key={code} type="button" onClick={() => setText(code)} className="truncate rounded border border-[#e2e5ec] px-2 py-1 text-left text-[12px] hover:border-[#2f5fb8]">{formatValue(sample, code, doc.region).text}</button>)}</div>
+              <div className="grid grid-cols-2 gap-1">{SAMPLES.map(([code, sample]) => <button key={code} type="button" onClick={() => setText(code)} className="truncate rounded border border-[#e2e5ec] px-2 py-1 text-left text-[12px] hover:border-[#217346]">{formatValue(sample, code, doc.region).text}</button>)}</div>
             </>
           )}
           {problem && <p role="alert" className="text-[12px] text-[#b42318]">{problem}</p>}

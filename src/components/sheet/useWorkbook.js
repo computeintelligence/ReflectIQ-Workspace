@@ -2,8 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pivotCells } from "@/lib/sheet/data";
 import { calculate } from "@/lib/sheet/engine";
 import { normalizeSheetDoc } from "@/lib/sheet/model";
+import { applyDiff } from "@/lib/sheet/sync";
 
 export const cellSel = (r, c) => ({ r, c, areas: [{ r1: r, c1: c, r2: r, c2: c }] });
+
+// Kept as they are now when a change is undone.
+const STAY = ["share", "collabKey", "chat", "versions", "macros"];
+const stay = (doc, now) => ({ ...doc, ...Object.fromEntries(STAY.map((key) => [key, now[key]])) });
 
 // Summary sheets are worked out again whenever anything they read changes.
 function withPivots(doc) {
@@ -37,6 +42,8 @@ export default function useWorkbook({ file, onSnapshot }) {
   const pending = useRef(null);
   const busy = useRef(false);
   const timer = useRef(null);
+  // Strict co-editing keeps changes here until they are sent.
+  const holding = useRef(false);
   const places = useRef({});
 
   const set = useCallback((next) => { now.current = next; setState(next); }, []);
@@ -47,7 +54,8 @@ export default function useWorkbook({ file, onSnapshot }) {
     busy.current = true;
     let failed = false;
     while (pending.current && !failed) {
-      const doc = pending.current;
+      // Someone else's change may have arrived since, so the newest state is saved.
+      const doc = now.current.doc;
       pending.current = null;
       setStatus("saving");
       try { await send.current?.({ snapshot: doc }); } catch { pending.current ||= doc; failed = true; }
@@ -57,8 +65,9 @@ export default function useWorkbook({ file, onSnapshot }) {
   }, []);
   const save = useCallback((doc) => {
     pending.current = doc;
-    setStatus("saving");
     clearTimeout(timer.current);
+    if (holding.current) { setStatus("held"); return; }
+    setStatus("saving");
     timer.current = setTimeout(flush, 800);
   }, [flush]);
 
@@ -90,11 +99,23 @@ export default function useWorkbook({ file, onSnapshot }) {
     to.current.push(now.current);
     last.current = { key: null, at: 0 };
     setSteps([past.current.length, future.current.length]);
-    set(next);
-    save(next.doc);
+    const back = { ...next, doc: stay(next.doc, to.current[to.current.length - 1].doc) };
+    set(back);
+    save(back.doc);
   }, [save, set]);
   const undo = useCallback(() => step(past, future), [step]);
   const redo = useCallback(() => step(future, past), [step]);
+
+  // Chat, versions and sharing: saved, but not something Undo takes back.
+  const quiet = useCallback((change) => { const doc = change(now.current.doc); set({ ...now.current, doc }); save(doc); }, [save, set]);
+  // Someone else's change goes into this workbook and into its history, so Undo
+  // here never takes back their work.
+  const receive = useCallback((patch) => {
+    const into = (state) => ({ ...state, doc: applyDiff(state.doc, patch) });
+    past.current = past.current.map(into);
+    future.current = future.current.map(into);
+    set({ ...now.current, doc: withPivots(applyDiff(now.current.doc, patch)) });
+  }, [set]);
 
   const select = useCallback((sel) => set({ ...now.current, sel: typeof sel === "function" ? sel(now.current.sel) : sel }), [set]);
   const open = useCallback((index, sel) => {
@@ -104,6 +125,16 @@ export default function useWorkbook({ file, onSnapshot }) {
   }, [set]);
 
   const { doc, sel } = state;
-  const calc = useMemo(() => calculate({ sheets: doc.sheets, names: doc.names, region: doc.region, active: doc.active }), [doc.sheets, doc.names, doc.region, doc.active]);
-  return { doc, sel, now, index: doc.active, sheet: doc.sheets[doc.active], area: sel.areas[sel.areas.length - 1], calc, commit, select, open, undo, redo, canUndo: steps[0] > 0, canRedo: steps[1] > 0, status, retry: flush };
+  const answers = useRef(null);
+  const [asked, setAsked] = useState(0);
+  const answered = useRef(0);
+  const calc = useMemo(() => {
+    const parts = { sheets: doc.sheets, names: doc.names, region: doc.region, active: doc.active };
+    if (doc.manual && answers.current && answered.current === asked) return calculate(parts, answers.current);
+    answered.current = asked;
+    answers.current = calculate(parts);
+    return answers.current;
+  }, [doc.sheets, doc.names, doc.region, doc.active, doc.manual, asked]);
+  const recalc = useCallback(() => setAsked((count) => count + 1), []);
+  return { doc, sel, now, index: doc.active, sheet: doc.sheets[doc.active], area: sel.areas[sel.areas.length - 1], calc, commit, quiet, receive, recalc, select, open, undo, redo, canUndo: steps[0] > 0, canRedo: steps[1] > 0, status, retry: flush, holding };
 }

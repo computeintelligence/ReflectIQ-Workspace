@@ -73,7 +73,7 @@ const compact = (value, format, region) => {
 };
 
 export function chartSvg(info, data, W = 560, H = 340) {
-  const colours = coloursOf(data.palette);
+  const colours = data.colors || coloursOf(data.palette);
   const { labels } = info;
   const series = info.series.filter((item) => item.values.some((v) => v !== null));
   const type = data.type || "column";

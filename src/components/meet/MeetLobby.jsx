@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Keyboard, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import RecentNotes from "@/components/meet/notes/RecentNotes";
 import { makeRoomCode, normaliseRoomCode } from "@/lib/meet";
 
 // The way into a meeting: open a new room, or paste the code someone sent you.
@@ -72,6 +73,8 @@ export default function MeetLobby() {
           </form>
         </section>
       </div>
+
+      <RecentNotes />
     </div>
   );
 }

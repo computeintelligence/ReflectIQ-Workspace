@@ -1,17 +1,27 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Table2 } from "lucide-react";
-import DocTitle from "@/components/office/DocTitle";
+import { useCallback, useMemo } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { Table2 } from "lucide-react";
 import DocWorkspace from "@/components/office/DocWorkspace";
-import SheetEditor from "@/components/office/SheetEditor";
+import SheetFile from "@/components/sheet/SheetFile";
+import { openSharedSheet, saveSharedSheet } from "@/lib/sheet-share-fns";
 
 export const Route = createFileRoute("/_authed/sheets/$fileId")({
   ssr: false,
+  validateSearch: (search) => (typeof search.key === "string" && search.key ? { key: search.key } : {}),
   head: () => ({ meta: [{ title: "Spreadsheet — ReflectIQ Workspace" }] }),
   component: SheetPage,
 });
 
 function SheetPage() {
   const { fileId } = Route.useParams();
+  const { key } = Route.useSearch();
+  const { user } = Route.useRouteContext();
+  const openShared = useServerFn(openSharedSheet);
+  const saveShared = useServerFn(saveSharedSheet);
+  const open = useCallback(() => openShared({ data: { fileId, key } }), [openShared, fileId, key]);
+  const store = useCallback(({ title, snapshot }) => saveShared({ data: { fileId, key, ...(title === undefined ? {} : { title }), ...(snapshot ? { snapshot } : {}) } }), [saveShared, fileId, key]);
+  const link = useMemo(() => (key ? { open, store } : undefined), [key, open, store]);
 
   return (
     <DocWorkspace
@@ -19,25 +29,11 @@ function SheetPage() {
       kind="sheet"
       icon={Table2}
       backTo="/sheets"
+      link={link}
       emptyTitle="That spreadsheet isn't here"
-      emptyText="It may have been deleted, or it belongs to another workspace."
+      emptyText="It may have been deleted, or its owner stopped sharing it."
     >
-      {({ file, save }) => (
-        <SheetEditor
-          key={file.id}
-          file={file}
-          title={file.title}
-          onSnapshot={save}
-          header={(
-            <div className="flex min-w-0 items-center gap-1 max-lg:flex-1">
-              <Link to="/sheets" aria-label="Back to spreadsheets" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#4b5262] hover:bg-[#f1f3f7]">
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <DocTitle value={file.title} onSave={(title) => save({ title })} className="h-8 w-[220px] min-w-0 rounded-md border-transparent bg-transparent px-2 text-[13px] font-semibold text-[#1f2430] hover:border-[#d4d4d4] max-lg:w-full" />
-            </div>
-          )}
-        />
-      )}
+      {({ file, save }) => <SheetFile key={file.id} file={file} save={save} user={user} />}
     </DocWorkspace>
   );
 }

@@ -12,7 +12,12 @@ export const ROW_H = 24;
 export const COL_W = 96;
 export const newId = (prefix = "x") => `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
 
-export const blankSheet = (name = "Sheet1") => ({ id: newId("s"), name, rows: DEFAULT_ROWS, cols: DEFAULT_COLS, cells: {} });
+export const blankSheet = (name = "Sheet1") => ({ id: newId("s"), name, rows: DEFAULT_ROWS, cols: DEFAULT_COLS, defW: 64, defH: 20, cells: {}, merges: [], rules: [], checks: [], objects: [] });
+// The usual size of a column or row on this sheet, in pixels.
+export const colOf = (sheet) => sheet.defW || COL_W;
+export const rowOf = (sheet) => sheet.defH || ROW_H;
+// What a workbook carries besides its sheets.
+const EXTRAS = ["share", "collabKey", "chat", "versions", "macros", "theme", "watch", "links", "manual", "locked", "lockPass"];
 
 const record = (value) => (value && typeof value === "object" && !Array.isArray(value) ? value : {});
 const list = (value) => (Array.isArray(value) ? value.filter(Boolean) : []);
@@ -57,7 +62,8 @@ export function normalizeSheetDoc(saved) {
       objects: list(sheet?.objects),
     };
   });
-  return { version: 2, active: Math.min(Math.max(0, Number(snapshot.active) || 0), sheets.length - 1), sheets, names: record(snapshot.names), region: snapshot.region || "en-US" };
+  const extras = Object.fromEntries(EXTRAS.filter((key) => snapshot[key] !== undefined && snapshot[key] !== null).map((key) => [key, snapshot[key]]));
+  return { ...extras, version: 2, active: Math.min(Math.max(0, Number(snapshot.active) || 0), sheets.length - 1), sheets, names: record(snapshot.names), region: snapshot.region || "en-US" };
 }
 
 export const withSheet = (doc, index, change) => ({ ...doc, sheets: doc.sheets.map((sheet, i) => (i === index ? change(sheet) : sheet)) });
@@ -100,7 +106,8 @@ function tidy(cell) {
     next.s = Object.fromEntries(Object.entries(next.s).filter(([, value]) => value !== undefined && value !== null && value !== false && value !== ""));
     if (!Object.keys(next.s).length) delete next.s;
   }
-  ["n", "l"].forEach((key) => { if (!next[key]) delete next[key]; });
+  ["n", "l", "sp"].forEach((key) => { if (!next[key]) delete next[key]; });
+  if (!next.c?.length) delete next.c;
   return Object.keys(next).some((key) => next[key] !== undefined) ? next : null;
 }
 
@@ -178,22 +185,25 @@ const shiftIndex = (map, start, count) => {
   Object.entries(record(map)).forEach(([key, value]) => { const at = moveLine(Number(key), start, count); if (at !== null) out[at] = value; });
   return out;
 };
+const mapName = (target, change) => change(`=${target}`).slice(1);
 const mapFormulas = (cells, change) => {
   let next = cells;
   Object.entries(cells).forEach(([key, cell]) => {
-    if (typeof cell?.v !== "string" || cell.v[0] !== "=") return;
-    const v = change(cell.v);
-    if (v === cell.v) return;
+    const written = typeof cell?.v === "string" && cell.v[0] === "=";
+    if (!written && !cell?.sp) return;
+    const v = written ? change(cell.v) : cell.v;
+    const source = cell.sp && mapName(cell.sp.source, change);
+    if (v === cell.v && source === cell.sp?.source) return;
     if (next === cells) next = { ...cells };
-    next[key] = { ...cell, v };
+    next[key] = { ...cell, v, ...(source ? { sp: { ...cell.sp, source } } : {}) };
   });
   return next;
 };
-const mapName = (target, change) => change(`=${target}`).slice(1);
 // Runs a formula rewrite over the whole workbook. change(formula, sheetName).
 export function rewrite(doc, change) {
   return {
     ...doc,
+    ...(doc.watch ? { watch: doc.watch.map((target) => mapName(target, (text) => change(text, ""))) } : {}),
     names: Object.fromEntries(Object.entries(doc.names).map(([name, target]) => [name, mapName(target, (text) => change(text, ""))])),
     sheets: doc.sheets.map((sheet) => ({
       ...sheet,
@@ -236,8 +246,17 @@ export function changeLines(doc, index, axis, start, count) {
       const area = moveArea(filter.area, axis, start, count);
       filter = area ? { area, cols: isRow ? filter.cols : Object.fromEntries(Object.entries(filter.cols || {}).flatMap(([c, value]) => { const to = moveLine(Number(c), start, count); return to === null ? [] : [[to, value]]; })) } : undefined;
     }
+    const span = (a, b) => { const to = moveArea({ r1: a, r2: b, c1: a, c2: b }, axis, start, count); return to && (isRow ? [to.r1, to.r2] : [to.c1, to.c2]); };
+    const { outline, breaks, print } = sheet;
+    const kind = isRow ? "rows" : "cols";
+    const more = {
+      ...(outline?.[axis] ? { outline: { ...outline, [axis]: outline[axis].flatMap((group) => { const to = span(group.a, group.b); return to ? [{ ...group, a: to[0], b: to[1] }] : []; }) } } : {}),
+      ...(breaks?.[kind] ? { breaks: { ...breaks, [kind]: breaks[kind].map((line) => moveLine(line, start, count)).filter((line) => line > 0) } } : {}),
+      ...(print ? { print: { ...print, ...(print.area ? { area: moveArea(print.area, axis, start, count) || undefined } : {}), ...(print.titles?.[kind] ? { titles: { ...print.titles, [kind]: span(...print.titles[kind]) || undefined } } : {}) } } : {}),
+      ...(sheet.ranges ? { ranges: areas(sheet.ranges) } : {}),
+    };
     return {
-      ...sheet, ...sizes, cells, filter,
+      ...sheet, ...sizes, ...more, cells, filter,
       ...(filter ? {} : { filtered: {} }),
       rows: isRow ? Math.min(MAX_ROWS, Math.max(20, sheet.rows + count)) : sheet.rows,
       cols: isRow ? sheet.cols : Math.min(MAX_COLS, Math.max(8, sheet.cols + count)),
@@ -276,7 +295,7 @@ export function removeSheet(doc, index) {
   const sheets = next.sheets.filter((_, i) => i !== index);
   let active = Math.min(index, sheets.length - 1);
   if (sheets[active].hidden) active = Math.max(0, sheets.findIndex((sheet) => !sheet.hidden));
-  return { ...next, sheets, active };
+  return { ...next, ...(next.watch ? { watch: next.watch.filter((target) => !target.includes("#REF!")) } : {}), sheets, active };
 }
 export function copySheet(doc, index) {
   const from = doc.sheets[index];
@@ -293,8 +312,8 @@ export function moveSheet(doc, from, to) {
 // Grows a sheet until a chart or picture on it is fully inside.
 export function roomFor(sheet, { x, y, w, h }) {
   let [rows, cols, down, across] = [0, 0, 0, 0];
-  while (down < y + h && rows < MAX_ROWS) { down += sheet.hiddenRows?.[rows] || sheet.filtered?.[rows] ? 0 : sheet.rowH?.[rows] || ROW_H; rows += 1; }
-  while (across < x + w && cols < MAX_COLS) { across += sheet.hiddenCols?.[cols] ? 0 : sheet.colW?.[cols] || COL_W; cols += 1; }
+  while (down < y + h && rows < MAX_ROWS) { down += sheet.hiddenRows?.[rows] || sheet.filtered?.[rows] ? 0 : sheet.rowH?.[rows] || rowOf(sheet); rows += 1; }
+  while (across < x + w && cols < MAX_COLS) { across += sheet.hiddenCols?.[cols] ? 0 : sheet.colW?.[cols] || colOf(sheet); cols += 1; }
   return rows < sheet.rows && cols < sheet.cols ? sheet : { ...sheet, rows: Math.max(sheet.rows, Math.min(MAX_ROWS, rows + 1)), cols: Math.max(sheet.cols, Math.min(MAX_COLS, cols + 1)) };
 }
 

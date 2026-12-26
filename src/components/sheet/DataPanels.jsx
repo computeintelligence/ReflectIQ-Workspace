@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Tick, field, ghost, solid } from "@/components/slides/studio/ui";
+import { Num, Tick, field, ghost, solid } from "@/components/slides/studio/ui";
 import { CHECK_TESTS, CHECK_TYPES, ICON_SETS, LOOKS, PIVOT_SUMS, RULE_TYPES, SCALES, checkAt, findCells, hasHeader, pivotColumns, replaceIn } from "@/lib/sheet/data";
 import { CATEGORIES, FUNCTIONS } from "@/lib/sheet/functions";
 import { nameError, nameTarget, setCells, typed, withSheet } from "@/lib/sheet/model";
+import { PAPERS, pageOf } from "@/lib/sheet/pages";
 import { areaOf, colName, refOf } from "@/lib/sheet/refs";
 import { cn } from "@/lib/utils";
 
-const main = cn(solid, "w-full bg-[#2f5fb8] hover:bg-[#264e9b]");
+const main = cn(solid, "w-full bg-[#217346] hover:bg-[#1a5c38]");
 const Label = ({ text, children }) => <label className="block text-[12px] text-[#4b5262]">{text}<span className="mt-0.5 block text-[#262626]">{children}</span></label>;
 const Select = ({ label, value, onChange, options }) => <Label text={label}><select value={value} onChange={(event) => onChange(event.target.value)} className={field}>{options.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></Label>;
 const Small = ({ label, icon: Icon, ...rest }) => <button type="button" aria-label={label} title={label} className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-[#555] hover:bg-[#f1f3f7] disabled:opacity-30" {...rest}><Icon className="h-3.5 w-3.5" aria-hidden="true" /></button>;
@@ -58,7 +59,7 @@ export function RulesPanel({ wb, run }) {
       {kind.id === "formula" && <Label text={`Formula, written for ${refOf(area.r1, area.c1)}`}><input value={draft.formula} placeholder={`=$${colName(area.c1)}${area.r1 + 1}>10`} spellCheck={false} onChange={(event) => set({ formula: event.target.value })} className={cn(field, "font-mono text-[12px]")} /></Label>}
       {kind.id === "scale" && <Select label="Colours" value={draft.scale} onChange={(scale) => set({ scale })} options={SCALES.map((item) => [item.id, item.name])} />}
       {kind.id === "icons" && <Select label="Icons" value={draft.icons} onChange={(icons) => set({ icons })} options={ICON_SETS} />}
-      {!kind.visual && <div className="grid grid-cols-3 gap-1" role="group" aria-label="Look">{LOOKS.map((look) => <button key={look.id} type="button" aria-pressed={draft.look === look.id} onClick={() => set({ look: look.id })} className={cn("h-8 rounded border-2 text-[12px]", draft.look === look.id ? "border-[#2f5fb8]" : "border-[#e2e5ec]")} style={{ background: look.bg, color: look.color, fontWeight: look.b ? 700 : 400 }}>{look.name}</button>)}</div>}
+      {!kind.visual && <div className="grid grid-cols-3 gap-1" role="group" aria-label="Look">{LOOKS.map((look) => <button key={look.id} type="button" aria-pressed={draft.look === look.id} onClick={() => set({ look: look.id })} className={cn("h-8 rounded border-2 text-[12px]", draft.look === look.id ? "border-[#217346]" : "border-[#e2e5ec]")} style={{ background: look.bg, color: look.color, fontWeight: look.b ? 700 : 400 }}>{look.name}</button>)}</div>}
       <button type="button" className={main} onClick={add}>Add rule</button>
       {sheet.rules.length > 0 && <h3 className="pt-1 text-[12px] font-semibold">Rules on this sheet</h3>}
       <ul className="space-y-1">
@@ -194,7 +195,7 @@ export function FunctionsPanel({ onPick }) {
     <div className="space-y-2 p-3">
       <input autoFocus aria-label="Search functions" placeholder="Search, such as “loan” or “average”" value={query} onChange={(event) => setQuery(event.target.value)} className={field} />
       <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)} className={field}>{["All", ...CATEGORIES].map((name) => <option key={name}>{name}</option>)}</select>
-      <ul>{list.map((item) => <li key={item.name}><button type="button" onClick={() => onPick(item.name)} className="w-full rounded px-2 py-1.5 text-left hover:bg-[#eaf0fb]"><b className="font-semibold">{item.name}</b><span className="block break-words font-mono text-[11px] text-[#4b5262]">{item.usage}</span><span className="block text-[11.5px] leading-snug text-[#4b5262]">{item.hint}</span></button></li>)}</ul>
+      <ul>{list.map((item) => <li key={item.name}><button type="button" onClick={() => onPick(item.name)} className="w-full rounded px-2 py-1.5 text-left hover:bg-[#e6f2ea]"><b className="font-semibold">{item.name}</b><span className="block break-words font-mono text-[11px] text-[#4b5262]">{item.usage}</span><span className="block text-[11.5px] leading-snug text-[#4b5262]">{item.hint}</span></button></li>)}</ul>
       {!list.length && <p className="text-[12px] text-[#4b5262]">No function matches that.</p>}
     </div>
   );
@@ -204,18 +205,22 @@ const WHY = { "#DIV/0!": "It divides by zero or by an empty cell.", "#N/A": "A l
 export function ErrorsPanel({ wb, onGo }) {
   const found = wb.doc.sheets.flatMap((sheet, i) => wb.calc.errors(i).map((item) => ({ ...item, sheet: i, name: sheet.name })));
   if (!found.length) return <p className="p-3 text-[12.5px]">Every formula in this workbook works.</p>;
-  return <ul className="space-y-1 p-3">{found.slice(0, 200).map((item) => <li key={`${item.sheet}${item.key}`}><button type="button" onClick={() => onGo(item)} className="w-full rounded border border-[#e2e5ec] px-2 py-1.5 text-left hover:border-[#2f5fb8]"><b className="font-semibold">{item.name}!{item.key}</b> <span className="text-[#b42318]">{item.code}</span><span className="block text-[11.5px] leading-snug text-[#4b5262]">{WHY[item.code]}</span></button></li>)}</ul>;
+  return <ul className="space-y-1 p-3">{found.slice(0, 200).map((item) => <li key={`${item.sheet}${item.key}`}><button type="button" onClick={() => onGo(item)} className="w-full rounded border border-[#e2e5ec] px-2 py-1.5 text-left hover:border-[#217346]"><b className="font-semibold">{item.name}!{item.key}</b> <span className="text-[#b42318]">{item.code}</span><span className="block text-[11.5px] leading-snug text-[#4b5262]">{WHY[item.code]}</span></button></li>)}</ul>;
 }
 
 export function PrintPanel({ wb, run, onPrint }) {
   const { print = {} } = wb.sheet;
   const [only, setOnly] = useState(false);
+  const mm = pageOf(print).margins;
   return (
     <div className="space-y-3 p-3">
-      <Select label="Page" value={print.portrait ? "portrait" : "landscape"} onChange={(way) => run("print", { portrait: way === "portrait" })} options={[["landscape", "A4, sideways"], ["portrait", "A4, upright"]]} />
-      <Tick label="Print gridlines" checked={print.lines !== false} onChange={(lines) => run("print", { lines })} />
+      <Select label="Page" value={print.portrait ? "portrait" : "landscape"} onChange={(way) => run("print", { portrait: way === "portrait" })} options={[["landscape", "Landscape"], ["portrait", "Portrait"]]} />
+      <Select label="Paper" value={print.size || "A4"} onChange={(size) => run("print", { size })} options={PAPERS.map(([id, name]) => [id, name])} />
+      <div><p className="mb-1 text-[12px] text-[#4b5262]">Margins, in millimetres</p><div className="grid grid-cols-2 gap-1.5">{["Top", "Right", "Bottom", "Left"].map((name, i) => <div key={name} className="flex items-center justify-between text-[12px]">{name}<Num label={`${name} margin`} value={mm[i]} min={0} max={60} onChange={(value) => run("print", { margins: mm.map((old, at) => (at === i ? value : old)) })} /></div>)}</div></div>
+      <Tick label="Print gridlines" checked={Boolean(print.lines)} onChange={(lines) => run("print", { lines })} />
+      <Tick label="Print headings" checked={Boolean(print.heads)} onChange={(heads) => run("print", { heads })} />
       <Tick label={`Only ${areaOf(wb.area)}`} checked={only} onChange={setOnly} />
-      <p className="text-[12px] text-[#4b5262]">The columns are made to fit one page across. Frozen rows repeat on every page. To get a PDF, choose “Save as PDF” in the print window.</p>
+      <p className="text-[12px] text-[#4b5262]">To get a PDF, choose “Save as PDF” in the print window.</p>
       <button type="button" className={main} onClick={() => onPrint(only ? { ...wb.area } : undefined)}>Print</button>
     </div>
   );

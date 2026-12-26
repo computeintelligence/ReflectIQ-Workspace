@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { cellSel } from "./useWorkbook";
+import useSheetTools from "./useSheetTools";
 import { applyFilter, checkAt, hasHeader, pivotCells, removeDuplicates, sortArea, splitText, withoutTotals } from "@/lib/sheet/data";
 import { changeDecimals, nowSerial } from "@/lib/sheet/format";
 import { fitColumn } from "@/lib/sheet/geometry";
@@ -7,25 +8,25 @@ import {
   applyStyle, blankSheet, changeLines, clearArea, copySheet, fillArea, freeName, hasValue, merge, mergeAt, moveSheet, nameTarget, newId, nextSheetName, regionAround, removeSheet, renameSheet, roomFor, setBorders, setCells, sheetNameError, unmerge, usedArea, withSheet,
 } from "@/lib/sheet/model";
 import { newObject, smartArtData } from "@/lib/sheet/objects";
-import { overlaps, refOf } from "@/lib/sheet/refs";
+import { inside, overlaps, refOf } from "@/lib/sheet/refs";
+import { cellStyles, mix, themeOf } from "@/lib/sheet/themes";
 
 const TABLE_LOOKS = { blue: ["#2f5fb8", "#eef3fc"], green: ["#15803d", "#effaf2"], violet: ["#6d28d9", "#f5f1fe"], amber: ["#b45309", "#fef8ec"], grey: ["#374151", "#f4f5f7"] };
-export const CELL_LOOKS = {
-  title: { b: true, size: 18, color: "#1e3a8a" }, heading: { b: true, size: 12, bb: "2px solid #2f5fb8" }, total: { b: true, bt: "1px solid #1f2430", bb: "3px double #1f2430" }, input: { bg: "#fff7e6", color: "#92400e", bt: "1px solid #d9a441", bb: "1px solid #d9a441", bl: "1px solid #d9a441", br: "1px solid #d9a441" }, good: { bg: "#dcfce7", color: "#166534" }, bad: { bg: "#fee2e2", color: "#991b1b" }, neutral: { bg: "#fef3c7", color: "#92400e" }, note: { i: true, color: "#6b7280" },
-};
-const PLAIN = ["b", "i", "u", "st", "color", "bg", "size", "font", "align", "va", "wrap", "indent", "rot", "format", "bt", "bb", "bl", "br"];
+const PLAIN = ["b", "i", "u", "st", "color", "bg", "size", "font", "align", "va", "wrap", "indent", "rot", "format", "bt", "bb", "bl", "br", "pos"];
 
 // Everything the ribbon, the menus, the keyboard and the command search can do.
 // One place, so a command behaves the same however it is reached.
-export default function useSheetActions({ wb, view, setView, chosen, setChosen, setPanel, setDialog, grid, setPaint }) {
+export default function useSheetActions({ wb, me, view, setView, chosen, picked, setPicked, setPanel, setDialog, grid, setPaint, opened }) {
   const { doc, sheet, calc, index, sel, area, commit } = wb;
+  const setChosen = (id) => setPicked(id ? [id] : []);
 
   // Says why something can't be changed, or nothing when it can.
+  const fixed = () => { if (doc.locked) toast("The workbook's structure is protected. Turn that off in the Protection tab first."); return Boolean(doc.locked); };
   const blocked = (areas = sel.areas) => {
     if (sheet.pivot) return "This sheet is a live summary. Change it from Data › Summary table.";
     if (!sheet.locked) return "";
-    const open = areas.every(({ r1, c1, r2, c2 }) => { if ((r2 - r1 + 1) * (c2 - c1 + 1) > 5000) return false; for (let r = r1; r <= r2; r += 1) for (let c = c1; c <= c2; c += 1) if (!sheet.cells[refOf(r, c)]?.s?.open) return false; return true; });
-    return open ? "" : "This sheet is protected. Turn protection off in the View tab to change it.";
+    const open = areas.every(({ r1, c1, r2, c2 }) => { if ((r2 - r1 + 1) * (c2 - c1 + 1) > 5000) return false; for (let r = r1; r <= r2; r += 1) for (let c = c1; c <= c2; c += 1) if (!sheet.cells[refOf(r, c)]?.s?.open && !(sheet.ranges || []).some((range) => inside(range.area, r, c) && (!range.pass || opened.has(range.id)))) return false; return true; });
+    return open ? "" : "This sheet is protected. Turn protection off in the Protection tab to change it.";
   };
   const allowed = (areas) => { const why = blocked(areas); if (why) toast(why); return !why; };
   const free = () => { if (sheet.locked || sheet.pivot) { allowed([{ r1: 0, c1: 0, r2: 99999, c2: 0 }]); return false; } return true; };
@@ -93,10 +94,11 @@ export default function useSheetActions({ wb, view, setView, chosen, setChosen, 
     /* looks */
     style: (patch) => style(patch),
     toggle: (key) => style({ [key]: s[key] ? undefined : true }),
-    look: (id) => style({ ...Object.fromEntries(PLAIN.filter((key) => key !== "format").map((key) => [key, undefined])), ...CELL_LOOKS[id] }),
+    look: (id) => style({ ...Object.fromEntries(PLAIN.filter((key) => key !== "format").map((key) => [key, undefined])), ...cellStyles(themeOf(doc).colors).flatMap(([, list]) => list).find(([name]) => name === id)?.[1] }),
     format: (format) => style({ format: format === "general" ? undefined : format }),
+    hAlign: (align) => style({ align: s.align === align ? undefined : align }),
     decimals: (by) => { const now = calc.format(index, sel.r, sel.c); style({ format: changeDecimals(now, by, calc.read(index, sel.r, sel.c), doc.region) }); },
-    size: (by) => style({ size: Math.max(6, Math.min(96, (Number(s.size) || 10) + by)) }),
+    size: (by) => style({ size: Math.max(6, Math.min(96, (Number(s.size) || 11) + by)) }),
     indent: (by) => style({ indent: Math.max(0, Math.min(10, (s.indent || 0) + by)) || undefined }),
     borders: ({ where, line = "1px solid #1f2430" }) => { if (allowed()) change(eachArea((now, item) => setBorders(now, item, where, line))); },
     paint: () => setPaint({ block: { area, sheet: index } }),
@@ -110,7 +112,7 @@ export default function useSheetActions({ wb, view, setView, chosen, setChosen, 
       if (filled > 1) toast("Merged. Only the first value was kept.", { action: { label: "Undo", onClick: wb.undo } });
     },
     table: (id) => {
-      const [dark, pale] = TABLE_LOOKS[id];
+      const [dark, pale] = id[0] === "#" ? [id, mix(id, 0.85)] : TABLE_LOOKS[id];
       const target = table();
       if (!allowed([target])) return;
       change((now) => {
@@ -197,7 +199,7 @@ export default function useSheetActions({ wb, view, setView, chosen, setChosen, 
     },
     tidy: (how) => {
       if (!allowed()) return;
-      const fix = { trim: (v) => v.replace(/\s+/g, " ").trim(), upper: (v) => v.toUpperCase(), lower: (v) => v.toLowerCase(), proper: (v) => v.toLowerCase().replace(/(^|[^\p{L}'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) }[how];
+      const fix = { sentence: (v) => v.toLowerCase().replace(/(^\s*|[.!?]\s+)(\p{L})/gu, (_, a, b) => a + b.toUpperCase()), toggle: (v) => [...v].map((ch) => (ch === ch.toUpperCase() ? ch.toLowerCase() : ch.toUpperCase())).join(""), trim: (v) => v.replace(/\s+/g, " ").trim(), upper: (v) => v.toUpperCase(), lower: (v) => v.toLowerCase(), proper: (v) => v.toLowerCase().replace(/(^|[^\p{L}'’])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) }[how];
       change(eachArea((now, item) => { const patches = []; for (let r = item.r1; r <= item.r2; r += 1) for (let c = item.c1; c <= item.c2; c += 1) { const v = now.cells[refOf(r, c)]?.v; if (typeof v === "string" && v && !/^[=']/.test(v)) patches.push([r, c, (cell) => ({ ...cell, v: fix(v) })]); } return setCells(now, patches); }));
     },
     addRule: (rule) => { if (free()) change((now) => ({ ...now, rules: [...now.rules, { id: newId("r"), area, ...rule }] })); },
@@ -208,7 +210,7 @@ export default function useSheetActions({ wb, view, setView, chosen, setChosen, 
     pivot: (pivot) => {
       let made;
       try { made = pivotCells(calc, pivot); } catch { toast("Choose a range that still exists."); return; }
-      commit((now) => ({ ...now, sheets: [...now.sheets, { ...blankSheet(freeName(now, "Summary")), cells: made.cells, pivot, colW: { 0: 150 }, merges: [], rules: [], checks: [], objects: [], freeze: { r: 1, c: 0 } }], active: now.sheets.length }), { sel: cellSel(0, 0) });
+      commit((now) => ({ ...now, sheets: [...now.sheets, { ...blankSheet(freeName(now, "Summary")), cells: made.cells, pivot, colW: { 0: 150 }, freeze: { r: 1, c: 0 } }], active: now.sheets.length }), { sel: cellSel(0, 0) });
       setPanel("pivot");
     },
     setPivot: (pivot) => change((now) => ({ ...now, pivot }), { key: "pivot" }),
@@ -230,40 +232,43 @@ export default function useSheetActions({ wb, view, setView, chosen, setChosen, 
       addObject("smartart", data);
     },
     smartartFrom: (items) => addObject("smartart", { ...smartArtData("process"), items }),
-    shape: (shape) => addObject("shape", { shape, fill: "#2f5fb8", line: "#1e3a8a", color: "#ffffff", text: "" }),
+    shape: (shape) => addObject("shape", { shape, fill: themeOf(doc).colors[0], line: "#2f528f", color: "#ffffff", text: "" }),
     picture: ({ src, w, h, alt }) => addObject("image", { src, alt: alt || "" }, { w, h }),
-    setObject: (id, patch, key) => change((now) => { const next = { ...now, objects: now.objects.map((item) => (item.id === id ? { ...item, ...patch } : item)) }; return patch.data ? next : roomFor(next, next.objects.find((item) => item.id === id)); }, { key: key && `${key}:${id}` }),
-    removeObject: (id) => { change((now) => ({ ...now, objects: now.objects.filter((item) => item.id !== id) })); if (chosen === id) setChosen(null); setPanel(null); grid.current?.focus(); },
+    setObject: (id, patch, key) => { const old = sheet.objects.find((item) => item.id === id); if (!old || sheet.pivot || (sheet.locked && !old.free)) { free(); return; } change((now) => { const next = { ...now, objects: now.objects.map((item) => (item.id === id ? { ...item, ...patch } : item)) }; return patch.data ? next : roomFor(next, next.objects.find((item) => item.id === id)); }, { key: key && `${key}:${id}` }); },
+    removeObject: (id) => { if (!free()) return; change((now) => ({ ...now, objects: now.objects.filter((item) => item.id !== id) })); if (chosen === id) setChosen(null); setPanel(null); grid.current?.focus(); },
     copyObject: (id) => { const from = sheet.objects.find((item) => item.id === id); if (!from) return; const item = { ...from, id: newId("o"), x: from.x + 24, y: from.y + 24 }; change((now) => ({ ...now, objects: [...now.objects, item] })); setChosen(item.id); },
     orderObject: ({ id, front }) => change((now) => { const item = now.objects.find((one) => one.id === id); const rest = now.objects.filter((one) => one.id !== id); return { ...now, objects: front ? [...rest, item] : [item, ...rest] }; }),
 
     /* the view */
     freeze: (kind) => change((now) => ({ ...now, freeze: { row: { r: 1, c: 0 }, col: { r: 0, c: 1 }, here: { r: sel.r, c: sel.c }, none: undefined }[kind] })),
     gridlines: () => change((now) => ({ ...now, gridlines: now.gridlines === false ? undefined : false })),
-    protect: () => { change((now) => ({ ...now, locked: !now.locked })); toast(sheet.locked ? "Protection is off" : "Protected. Cells marked “Can be edited” still accept changes."); },
+    protect: () => setPanel("protectSheet"),
     openCells: () => { if (sheet.locked) { toast("Turn protection off first."); return; } style({ open: s.open ? undefined : true }); },
     print: (print) => change((now) => ({ ...now, print: { ...now.print, ...print } })),
     zoom: (zoom) => setView({ ...view, zoom: Math.max(0.5, Math.min(2, Math.round(zoom * 20) / 20)) }),
     formulas: () => setView({ ...view, formulas: !view.formulas }),
     headings: () => setView({ ...view, headings: !view.headings }),
+    show: (key, value = !view[key]) => setView({ ...view, [key]: value }),
 
     /* sheets */
-    addSheet: () => commit((now) => ({ ...now, sheets: [...now.sheets, { ...blankSheet(nextSheetName(now)), merges: [], rules: [], checks: [], objects: [] }], active: now.sheets.length }), { sel: cellSel(0, 0) }),
-    renameSheet: ({ at, name }) => { const why = sheetNameError(doc, name, at); if (why) { toast(why); return false; } if (name.trim() !== doc.sheets[at].name) commit((now) => renameSheet(now, at, name.trim())); return true; },
+    addSheet: () => !fixed() && commit((now) => ({ ...now, sheets: [...now.sheets, blankSheet(nextSheetName(now))], active: now.sheets.length }), { sel: cellSel(0, 0) }),
+    renameSheet: ({ at, name }) => { if (fixed()) return false; const why = sheetNameError(doc, name, at); if (why) { toast(why); return false; } if (name.trim() !== doc.sheets[at].name) commit((now) => renameSheet(now, at, name.trim())); return true; },
     removeSheet: (at) => {
+      if (fixed()) return;
       if (doc.sheets.filter((item, i) => i !== at && !item.hidden).length === 0) { toast("A workbook needs at least one visible sheet."); return; }
       const { name } = doc.sheets[at];
       commit((now) => removeSheet(now, at), { sel: cellSel(0, 0) });
       toast(`“${name}” deleted`, { action: { label: "Undo", onClick: wb.undo } });
     },
-    copySheet: (at) => commit((now) => copySheet(now, at), { sel: cellSel(0, 0) }),
-    moveSheet: ({ at, to }) => commit((now) => moveSheet(now, at, to)),
-    hideSheet: (at) => { const next = doc.sheets.findIndex((item, i) => i !== at && !item.hidden); if (next < 0) { toast("A workbook needs at least one visible sheet."); return; } commit((now) => ({ ...withSheet(now, at, (item) => ({ ...item, hidden: true })), active: at === now.active ? next : now.active }), at === index ? { sel: cellSel(0, 0) } : {}); },
-    showSheet: (at) => commit((now) => ({ ...withSheet(now, at, (item) => ({ ...item, hidden: undefined })), active: at }), { sel: cellSel(0, 0) }),
+    copySheet: (at) => !fixed() && commit((now) => copySheet(now, at), { sel: cellSel(0, 0) }),
+    moveSheet: ({ at, to }) => !fixed() && commit((now) => moveSheet(now, at, to)),
+    hideSheet: (at) => { if (fixed()) return; const next = doc.sheets.findIndex((item, i) => i !== at && !item.hidden); if (next < 0) { toast("A workbook needs at least one visible sheet."); return; } commit((now) => ({ ...withSheet(now, at, (item) => ({ ...item, hidden: true })), active: at === now.active ? next : now.active }), at === index ? { sel: cellSel(0, 0) } : {}); },
+    showSheet: (at) => !fixed() && commit((now) => ({ ...withSheet(now, at, (item) => ({ ...item, hidden: undefined })), active: at }), { sel: cellSel(0, 0) }),
     tabColour: ({ at, tab }) => commit((now) => withSheet(now, at, (item) => ({ ...item, tab }))),
 
     panel: (name) => setPanel(name),
     dialog: (name) => setDialog(name),
   };
+  Object.assign(actions, useSheetTools({ wb, me, chosen, picked, setPicked, setPanel, change, allowed, free, addObject }));
   return { run: (name, ...args) => actions[name]?.(...args), actions, allowed, free, blocked, table, rows };
 }

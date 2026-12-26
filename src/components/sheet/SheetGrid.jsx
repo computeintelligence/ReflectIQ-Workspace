@@ -3,9 +3,13 @@ import { ChevronDown } from "lucide-react";
 import GridCells from "./GridCells";
 import GridObjects from "./GridObjects";
 import FormulaField from "./FormulaField";
+import { Outline, PageLines, TraceArrows } from "./GridOverlays";
+import InkLayer from "./InkLayer";
 import { checkAt, ruleStyles } from "@/lib/sheet/data";
-import { FONT, HEAD_H, HEAD_W, boxOf, layout, lineAt, sizeOf, textWidth } from "@/lib/sheet/geometry";
-import { mergeAt } from "@/lib/sheet/model";
+import { FONT, HEAD_H, boxOf, layout, lineAt, sizeOf, textWidth } from "@/lib/sheet/geometry";
+import { mergeAt, rowOf } from "@/lib/sheet/model";
+import { depthOf, groupsOf, levelsOf } from "@/lib/sheet/outline";
+import { paginate, printArea } from "@/lib/sheet/pages";
 import { areaOf, colName, inside, refOf, sameName } from "@/lib/sheet/refs";
 import { canPoint, refsIn } from "@/lib/sheet/typing";
 import { cn } from "@/lib/utils";
@@ -15,7 +19,7 @@ const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 
 // The grid: it draws only what is in view, however long the sheet is. Frozen
 // rows and columns are separate panes over the same coordinates.
-export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks, edit, onEdit, onEditKey, onStartEdit, onFinishEdit, onPoint, onArea, onFill, onResize, onFit, onKey, onCopy, onCut, onPaste, onMenu, onFilter, onToggleBox, onChoices, clip, chosen, onChoose, onObject, onRemoveObject, readOnly, gridRef }) {
+export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks, edit, onEdit, onEditKey, onStartEdit, onFinishEdit, onPoint, onArea, onFill, onResize, onFit, onKey, onCopy, onCut, onPaste, onMenu, onFilter, onToggleBox, onChoices, clip, chosen, picked, onChoose, run, arrows, people, pageView, ink, readOnly, gridRef }) {
   const { sheet, calc, index, sel, area } = wb;
   const scroller = useRef(null);
   const field = useRef(null);
@@ -30,7 +34,14 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
   const geo = useMemo(() => layout(sheet, heights, zoom), [sheet, heights, zoom]);
   const look = useMemo(() => ruleStyles(calc, index), [calc, index]);
   const { x, y } = geo;
-  const [hw, hh] = headings ? [HEAD_W, HEAD_H] : [0, 0];
+  const { rtl } = sheet;
+  const flip = rtl ? "scaleX(-1)" : undefined;
+  const pages = useMemo(() => { if (!pageView) return null; const where = printArea(sheet, calc, index, geo); return { area: where, ...paginate(sheet, geo, where) }; }, [pageView, sheet, calc, index, geo]);
+  // Room for the brackets of grouped rows and columns.
+  const [rowGroups, colGroups] = [groupsOf(sheet, "row"), groupsOf(sheet, "col")];
+  const [sideRoom, topRoom] = [levelsOf(rowGroups), levelsOf(colGroups)].map((deep) => (deep && headings ? deep * 14 + 6 : 0));
+  const headW = sheet.rows > 9999 ? 48 : sheet.rows > 999 ? 38 : 30;
+  const [hw, hh] = headings ? [headW + sideRoom, HEAD_H + topRoom] : [0, 0];
   const fr = Math.min(sheet.freeze?.r || 0, sheet.rows - 1);
   const fc = Math.min(sheet.freeze?.c || 0, sheet.cols - 1);
   // Panes that would fill the whole window are let go, so the sheet can still scroll.
@@ -75,7 +86,7 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
   useEffect(() => {
     gridRef.current = {
       focus: () => scroller.current?.focus({ preventScroll: true }),
-      page: Math.max(1, Math.floor((size.h - hh - fh) / (24 * zoom)) - 1),
+      page: Math.max(1, Math.floor((size.h - hh - fh) / (rowOf(sheet) * zoom)) - 1),
       // Where a new chart or picture lands: the corner of what is in view.
       spot: () => ({ x: Math.round((scroller.current.scrollLeft + fw + 40) / zoom), y: Math.round((scroller.current.scrollTop + fh + 40) / zoom) }),
       // Next to a table when there is room in view, otherwise under it.
@@ -87,7 +98,8 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
       },
       boxAt: (r, c) => {
         const el = scroller.current.getBoundingClientRect();
-        return { left: el.left + hw + x[c] - (c >= pc ? scroll.x : 0), bottom: el.top + hh + y[r + 1] - (r >= pr ? scroll.y : 0) };
+        const at = hw + x[c] - (c >= pc ? scroll.x : 0);
+        return { left: rtl ? el.right - at - (x[c + 1] - x[c]) : el.left + at, bottom: el.top + hh + y[r + 1] - (r >= pr ? scroll.y : 0) };
       },
     };
   });
@@ -102,7 +114,7 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
 
   const spotOf = (event) => {
     const box = scroller.current.getBoundingClientRect();
-    const [px, py] = [event.clientX - box.left - hw, event.clientY - box.top - hh];
+    const [px, py] = [(rtl ? box.right - event.clientX : event.clientX - box.left) - hw, event.clientY - box.top - hh];
     const at = { px, py, gx: px < fw ? px : px + scroller.current.scrollLeft, gy: py < fh ? py : py + scroller.current.scrollTop };
     return { ...at, r: lineAt(y, at.gy), c: lineAt(x, at.gx) };
   };
@@ -159,7 +171,7 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
       if (!last || drag.current.kind === "size") return;
       const box = scroller.current.getBoundingClientRect();
       const push = (pos, low, high) => (pos < low ? Math.max(-60, pos - low) : pos > high ? Math.min(60, pos - high) : 0);
-      const [dx, dy] = [push(last.clientX, box.left + hw + fw, box.right - 16), push(last.clientY, box.top + hh + fh, box.bottom - 16)];
+      const [dx, dy] = [rtl ? -push(last.clientX, box.left + 16, box.right - hw - fw) : push(last.clientX, box.left + hw + fw, box.right - 16), push(last.clientY, box.top + hh + fh, box.bottom - 16)];
       if (!dx && !dy) return;
       scroller.current.scrollLeft += dx * 0.6;
       scroller.current.scrollTop += dy * 0.6;
@@ -177,7 +189,7 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
     return { kind: "area", start, lines: inTop ? "col" : inSide ? "row" : null };
   };
   const down = (event) => {
-    if (event.target.closest("[data-object],textarea,[data-filter]")) return;
+    if (event.target.closest("[data-object],textarea,[data-filter],[data-fold]")) return;
     const touch = event.pointerType === "touch";
     const spot = spotOf(event);
     // A press on a scrollbar is not a press on a cell.
@@ -232,7 +244,7 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
     release(event);
   };
   const twice = (event) => {
-    if (event.target.closest("[data-object],textarea,[data-filter],[data-box]")) return;
+    if (event.target.closest("[data-object],textarea,[data-filter],[data-box],[data-fold]")) return;
     const spot = spotOf(event);
     if (spot.px >= 0 && spot.py >= 0) {
       if (event.target.closest("[data-handle]")) onFill("down");
@@ -274,8 +286,8 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
         onChange={(text, caret, moved) => onEdit(text, caret, "cell", moved)}
         onKey={onEditKey}
         onFocus={() => { if (edit.from !== "cell") onEdit(edit.text, edit.caret, "cell", true); }}
-        className="pointer-events-auto absolute z-10 overflow-hidden border-2 border-[#2f5fb8] px-[3px] py-[1px] shadow-md"
-        style={{ left: box.left - 1, top: box.top - 1, width: room + 1, height: Math.max(box.height + 1, deep * px * 1.25 + 7), fontFamily: s?.font ? `"${s.font}", ${FONT}` : FONT, fontSize: px, lineHeight: 1.25, fontWeight: s?.b ? 700 : 400, background: s?.bg || "#ffffff", color: s?.color || "#1f2430" }}
+        className="pointer-events-auto absolute z-10 overflow-hidden border-2 border-[#217346] px-[3px] py-[1px] shadow-md"
+        style={{ left: box.left - 1, top: box.top - 1, width: room + 1, height: Math.max(box.height + 1, deep * px * 1.25 + 7), fontFamily: s?.font ? `"${s.font}", ${FONT}` : FONT, fontSize: px, lineHeight: 1.25, fontWeight: s?.b ? 700 : 400, background: s?.bg || "#ffffff", color: s?.color || "#1f2430", transform: flip }}
       />
     );
   };
@@ -290,19 +302,22 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
         <div className="absolute left-0 top-0" style={{ transform: `translate(${-move[0]}px, ${-move[1]}px)` }}>
           <GridCells sheet={sheet} calc={calc} index={index} geo={geo} look={look} r1={rows[0]} r2={rows[1]} c1={cols[0]} c2={cols[1]} formulas={formulas} marks={marks} canEdit={!readOnly} />
           <div className="pointer-events-none absolute left-0 top-0">
-            <GridObjects sheet={sheet} calc={calc} index={index} zoom={zoom} chosen={chosen} onChoose={onChoose} onChange={onObject} onRemove={onRemoveObject} onMenu={onMenu} readOnly={readOnly} shows={(item) => (name[0] === "t" ? item.y * zoom < fh : (item.y + item.h) * zoom > fh) && (name[1] === "l" ? item.x * zoom < fw : (item.x + item.w) * zoom > fw)} />
-            {!chosen && sel.areas.map((item, i) => (many(item) ? frame(`a${i}`, item, "border border-[#2f5fb8] bg-[#2f5fb8]/10") : null))}
-            {!chosen && !here && frame("active", active, "border-2 border-[#2f5fb8]")}
-            {clip?.sheet === index && frame("clip", clip.area, "animate-pulse border-2 border-dashed border-[#15803d]")}
-            {filling && frame("fill", filling, "border-2 border-dashed border-[#2f5fb8]")}
+            {pages && <PageLines pages={pages} area={pages.area} geo={geo} sheet={sheet} rtl={rtl} />}
+            <GridObjects sheet={sheet} calc={calc} index={index} zoom={zoom} picked={picked} onChoose={onChoose} onMove={(patches, tag) => run("moveObjects", patches, tag)} onRemove={() => run("dropObjects")} onMenu={onMenu} run={run} readOnly={readOnly} rtl={rtl} shows={(item) => (name[0] === "t" ? item.y * zoom < fh : (item.y + item.h) * zoom > fh) && (name[1] === "l" ? item.x * zoom < fw : (item.x + item.w) * zoom > fw)} />
+            {!chosen && sel.areas.map((item, i) => (many(item) ? frame(`a${i}`, item, "border border-[#217346] bg-[#217346]/10") : null))}
+            {!chosen && !here && frame("active", active, "border-2 border-[#217346]")}
+            {people.filter((person) => person.sheet === sheet.id && person.area).map((person) => { const box = boxOf(geo, person.area); return <i key={person.id} className="absolute border-2" style={{ left: box.left - 1, top: box.top - 1, width: box.width + 1, height: box.height + 1, borderColor: person.color }}><b className="absolute -top-[17px] left-[-2px] whitespace-nowrap rounded-t px-1 text-[10px] font-semibold not-italic leading-[15px] text-white" style={{ background: person.color, transform: flip }}>{person.name}</b></i>; })}
+            <TraceArrows arrows={arrows} index={index} geo={geo} />
+            {clip?.sheet === index && frame("clip", clip.area, "animate-pulse border-2 border-dashed border-[#217346]")}
+            {filling && frame("fill", filling, "border-2 border-dashed border-[#217346]")}
             {refs.map(({ ref, color }, i) => frame(`ref${i}`, spanOf(ref), "border-2", { borderColor: color, background: `${color}14` }))}
             {!chosen && !edit && !readOnly && !whole && (
               <i data-handle className="pointer-events-auto absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 cursor-crosshair touch-none items-center justify-center [@media(pointer:fine)]:h-3 [@media(pointer:fine)]:w-3" style={{ left: corner.left + corner.width - 1, top: corner.top + corner.height - 1 }}>
-                <b className="h-3.5 w-3.5 rounded-full border-2 border-white bg-[#2f5fb8] [@media(pointer:fine)]:h-[8px] [@media(pointer:fine)]:w-[8px] [@media(pointer:fine)]:rounded-none [@media(pointer:fine)]:border" />
+                <b className="h-3.5 w-3.5 rounded-full border-2 border-white bg-[#217346] [@media(pointer:fine)]:h-[8px] [@media(pointer:fine)]:w-[8px] [@media(pointer:fine)]:rounded-none [@media(pointer:fine)]:border" />
               </i>
             )}
             {activeCheck?.type === "list" && (
-              <button type="button" aria-label="Show the choices" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }} onClick={() => onChoices(sel.r, sel.c)} className="pointer-events-auto absolute flex h-[20px] w-[20px] items-center justify-center rounded border border-[#c3c9d5] bg-white text-[#1f2430] shadow-sm" style={{ left: cellBox.left + cellBox.width + 3, top: cellBox.top + (cellBox.height - 20) / 2 }}>
+              <button type="button" aria-label="Show the choices" onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); }} onClick={() => onChoices(sel.r, sel.c)} className="pointer-events-auto absolute flex h-[20px] w-[20px] items-center justify-center rounded border border-[#c3c9d5] bg-white text-[#1f2430] shadow-sm" style={{ transform: flip, left: cellBox.left + cellBox.width + 3, top: cellBox.top + (cellBox.height - 20) / 2 }}>
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
@@ -324,8 +339,8 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
       const full = touching.some((item) => (col ? item.r2 - item.r1 === sheet.rows - 1 : item.c2 - item.c1 === sheet.cols - 1));
       const skipped = i > 0 && edges[i] === edges[i - 1];
       out.push(
-        <span key={i} role={col ? "columnheader" : "rowheader"} className={cn("absolute flex items-center justify-center border-[#d5dae3] text-[11px]", col ? "h-full border-r" : "w-full border-b", full ? "bg-[#2f5fb8] font-semibold text-white" : touching.length ? "bg-[#dbe5f8] font-semibold text-[#1e3a8a]" : "bg-[#f4f5f8] text-[#4b5262]", skipped && (col ? "border-l-4 border-l-[#8aa4d6]" : "border-t-4 border-t-[#8aa4d6]"))} style={col ? { left: edges[i] - move, width: long } : { top: edges[i] - move, height: long }}>
-          {col ? colName(i) : i + 1}
+        <span key={i} role={col ? "columnheader" : "rowheader"} className={cn("absolute flex items-center justify-center border-[#c9c9c9] text-[12px]", col ? "bottom-0 border-r" : "right-0 border-b", full ? "bg-[#c8dfd1] font-semibold text-[#14532d]" : touching.length ? "bg-[#d9d9d9] font-medium text-[#14532d]" : "bg-[#f1f1f1] text-[#444]", skipped && (col ? "border-l-[3px] border-l-[#8fb8a0]" : "border-t-[3px] border-t-[#8fb8a0]"))} style={col ? { left: edges[i] - move, width: long, height: HEAD_H } : { top: edges[i] - move, height: long, width: headW }}>
+          <span style={{ transform: flip }}>{col ? colName(i) : i + 1}</span>
           {!readOnly && <i className={cn("absolute", col ? "-right-1 top-0 z-10 h-full w-2 cursor-col-resize" : "-bottom-1 left-0 z-10 h-2 w-full cursor-row-resize")} />}
         </span>
       );
@@ -345,7 +360,8 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
       aria-rowcount={sheet.rows}
       aria-colcount={sheet.cols}
       data-grid
-      className="relative h-full w-full overflow-auto overscroll-contain bg-[#f4f5f8] outline-none"
+      className="relative h-full w-full overflow-auto overscroll-contain bg-[#e6e6e6] outline-none"
+      style={{ transform: flip }}
       onScroll={(event) => setScroll({ x: event.currentTarget.scrollLeft, y: event.currentTarget.scrollTop })}
       onKeyDown={(event) => { if (event.target === scroller.current) onKey(event); }}
       onCopy={(event) => { if (event.target === scroller.current) onCopy(event); }}
@@ -365,18 +381,19 @@ export default function SheetGrid({ wb, heights, zoom, formulas, headings, marks
           {fh > 0 && pane("tr", [0, pr - 1], [left, right], { left: hw + fw, top: hh, width: paneW, height: fh }, [scroll.x + fw, 0])}
           {fw > 0 && pane("bl", [top, bottom], [0, pc - 1], { left: hw, top: hh + fh, width: fw, height: paneH }, [0, scroll.y + fh])}
           {fh > 0 && fw > 0 && pane("tl", [0, pr - 1], [0, pc - 1], { left: hw, top: hh, width: fw, height: fh }, [0, 0])}
-          {fh > 0 && <i className="absolute h-[2px] bg-[#9aa5bb]" style={{ left: 0, top: hh + fh - 1, width: size.w }} />}
-          {fw > 0 && <i className="absolute w-[2px] bg-[#9aa5bb]" style={{ left: hw + fw - 1, top: 0, height: size.h }} />}
+          {fh > 0 && <i className="absolute h-[2px] bg-[#7f7f7f]" style={{ left: 0, top: hh + fh - 1, width: size.w }} />}
+          {fw > 0 && <i className="absolute w-[2px] bg-[#7f7f7f]" style={{ left: hw + fw - 1, top: 0, height: size.h }} />}
           {headings && (
             <>
-              <div className="absolute top-0 select-none overflow-hidden border-b border-[#c9d0dd] bg-[#f4f5f8]" style={{ left: hw + fw, width: size.w - hw - fw, height: hh }}>{heads("col", left, right, scroll.x + fw)}</div>
-              <div className="absolute left-0 select-none overflow-hidden border-r border-[#c9d0dd] bg-[#f4f5f8]" style={{ top: hh + fh, width: hw, height: size.h - hh - fh }}>{heads("row", top, bottom, scroll.y + fh)}</div>
-              {fw > 0 && <div className="absolute top-0 select-none overflow-hidden border-b border-[#c9d0dd]" style={{ left: hw, width: fw, height: hh }}>{heads("col", 0, pc - 1, 0)}</div>}
-              {fh > 0 && <div className="absolute left-0 select-none overflow-hidden border-r border-[#c9d0dd]" style={{ top: hh, width: hw, height: fh }}>{heads("row", 0, pr - 1, 0)}</div>}
-              <div className="absolute left-0 top-0 border-b border-r border-[#c9d0dd] bg-[#e9ecf2]" style={{ width: hw, height: hh }}><i className="absolute bottom-[3px] right-[3px] h-0 w-0 border-b-[10px] border-l-[10px] border-b-[#aeb7c8] border-l-transparent" /></div>
+              <div className="absolute top-0 select-none overflow-hidden border-b border-[#bdbdbd] bg-[#f1f1f1]" style={{ left: hw + fw, width: size.w - hw - fw, height: hh }}>{heads("col", left, right, scroll.x + fw)}{topRoom > 0 && <Outline axis="col" groups={colGroups} depth={(group) => depthOf(colGroups, group)} edges={x} move={scroll.x + fw} last={sheet.cols - 1} rtl={rtl} onFold={(group) => run("fold", { axis: "col", group })} />}</div>
+              <div className="absolute left-0 select-none overflow-hidden border-r border-[#bdbdbd] bg-[#f1f1f1]" style={{ top: hh + fh, width: hw, height: size.h - hh - fh }}>{heads("row", top, bottom, scroll.y + fh)}{sideRoom > 0 && <Outline axis="row" groups={rowGroups} depth={(group) => depthOf(rowGroups, group)} edges={y} move={scroll.y + fh} last={sheet.rows - 1} rtl={rtl} onFold={(group) => run("fold", { axis: "row", group })} />}</div>
+              {fw > 0 && <div className="absolute top-0 select-none overflow-hidden border-b border-[#bdbdbd]" style={{ left: hw, width: fw, height: hh }}>{heads("col", 0, pc - 1, 0)}</div>}
+              {fh > 0 && <div className="absolute left-0 select-none overflow-hidden border-r border-[#bdbdbd]" style={{ top: hh, width: hw, height: fh }}>{heads("row", 0, pr - 1, 0)}</div>}
+              <div className="absolute left-0 top-0 border-b border-r border-[#bdbdbd] bg-[#f1f1f1]" style={{ width: hw, height: hh }}><i className="absolute bottom-[3px] right-[3px] h-0 w-0 border-b-[10px] border-l-[10px] border-b-[#9a9a9a] border-l-transparent" /></div>
             </>
           )}
-          {guide && <i className="absolute bg-[#2f5fb8]" style={guide.axis === "col" ? { left: hw + guide.at - (guide.at < fw ? 0 : scroll.x), top: 0, width: 2, height: size.h } : { top: hh + guide.at - (guide.at < fh ? 0 : scroll.y), left: 0, height: 2, width: size.w }} />}
+          {ink && ink.tool !== "select" && <InkLayer tool={ink.tool} pen={ink.pen} spotOf={spotOf} zoom={zoom} left={hw} top={hh} rtl={rtl} onInk={(points, pen) => run("ink", points, pen)} onErase={(px, py) => run("eraseInk", px, py)} />}
+          {guide && <i className="absolute bg-[#217346]" style={guide.axis === "col" ? { left: hw + guide.at - (guide.at < fw ? 0 : scroll.x), top: 0, width: 2, height: size.h } : { top: hh + guide.at - (guide.at < fh ? 0 : scroll.y), left: 0, height: 2, width: size.w }} />}
         </div>
       </div>
     </div>

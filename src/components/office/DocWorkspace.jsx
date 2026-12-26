@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 // One saved document in the workspace: loads the record, keeps its title in the
 // page, and hands the editor a save function so every editor stores the same way.
-export default function DocWorkspace({ fileId, kind, icon, emptyTitle, emptyText, backTo, children }) {
+export default function DocWorkspace({ fileId, kind, icon, emptyTitle, emptyText, backTo, link, children }) {
   const [file, setFile] = useState(null);
   const [error, setError] = useState(null);
   const [missing, setMissing] = useState(false);
@@ -19,7 +19,9 @@ export default function DocWorkspace({ fileId, kind, icon, emptyTitle, emptyText
     setError(null);
     setMissing(false);
 
+    // The owner reads the record itself; anyone else needs the link's key.
     backend.entities.DocFile.get(fileId)
+      .catch((loadError) => { if (link) return link.open().catch(() => { throw Object.assign(new Error("missing"), { status: 404 }); }); throw loadError; })
       .then((record) => {
         if (!alive) return;
         if (record.kind !== kind) {
@@ -37,15 +39,21 @@ export default function DocWorkspace({ fileId, kind, icon, emptyTitle, emptyText
     return () => {
       alive = false;
     };
-  }, [fileId, kind]);
+  }, [fileId, kind, link]);
 
+  const shared = Boolean(file?.shared);
   const save = useCallback(
     async (patch) => {
+      if (shared) {
+        await link.store(patch);
+        setFile((current) => (current ? { ...current, ...patch } : current));
+        return;
+      }
       const next = { ...patch, last_opened_at: new Date().toISOString() };
       await backend.entities.DocFile.update(fileId, next);
       setFile((current) => (current ? { ...current, ...next } : current));
     },
-    [fileId]
+    [fileId, shared, link]
   );
 
   if (missing) {

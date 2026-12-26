@@ -125,8 +125,10 @@ const MONEY = { PMT: 1, IPMT: 1, PPMT: 1, FV: 1, PV: 1, NPV: 1, XNPV: 1, SLN: 1,
 const VALUE_ARG = { SUMIF: 2, AVERAGEIF: 2, IF: 1, XLOOKUP: 2 };
 
 export class Calc {
-  constructor(doc, prior) {
+  constructor(doc, prior, kept) {
     this.doc = doc;
+    // With manual calculation, formulas that haven't changed keep their last answer.
+    this.kept = kept ? doc.sheets.map((sheet) => { const at = kept.doc.sheets.findIndex((old) => old.id === sheet.id); return at < 0 ? null : (r, c, raw) => (kept.raw(at, r, c) === raw ? { value: kept.read(at, r, c) } : null); }) : null;
     this.region = doc.region;
     this.names = new Map(Object.entries(doc.names || {}).map(([name, target]) => [name.toLowerCase(), target]));
     this.sheets = doc.sheets.map((sheet, i) => ({
@@ -170,6 +172,8 @@ export class Calc {
       book.values.set(key, value);
       return value;
     }
+    const old = this.kept?.[sheet]?.(r, c, raw);
+    if (old) { book.values.set(key, old.value); return old.value; }
     if (book.running.has(key)) return E.CIRC;
     if (this.depth > 120) this.settle(sheet, r, c);
     if (book.values.has(key)) return book.values.get(key);
@@ -421,8 +425,9 @@ const mayS = (cells) => {
   if (!spreads.has(cells)) spreads.set(cells, Object.values(cells).some((cell) => typeof cell?.v === "string" && cell.v[0] === "=" && (SPREADS.test(cell.v) || /^=\s*('[^']+'!|\w+!)?\$?[A-Z]+\$?\d*:/i.test(cell.v) || /\b(IF|INDEX|XLOOKUP|OFFSET|INDIRECT|LET)\s*\(/i.test(cell.v))));
   return spreads.get(cells);
 };
-export function calculate(doc) {
-  let calc = new Calc(doc);
+export function calculate(doc, kept) {
+  let calc = new Calc(doc, kept, kept);
+  if (kept) return calc.runAll();
   if (!doc.sheets.some((sheet) => mayS(sheet.cells))) return calc;
   calc.runAll();
   if (!calc.arrays) return calc;

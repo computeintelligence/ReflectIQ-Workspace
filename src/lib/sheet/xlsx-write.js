@@ -4,7 +4,8 @@ import { createZip } from "../export/zip.js";
 import { chartData, coloursOf } from "./charts.js";
 import { LOOKS, SCALES, checkChoices } from "./data.js";
 import { codeOf } from "./format.js";
-import { COL_W, ROW_H, hasValue } from "./model.js";
+import { colOf, hasValue, rowOf } from "./model.js";
+import { pageOf } from "./pages.js";
 import { areaOf, colName, mapRefs, parseRef, quoteSheet, tokenize } from "./refs.js";
 import { isErr } from "./values.js";
 
@@ -49,7 +50,7 @@ export function excelFormula(value) {
 const LINES = { solid: ["thin", "medium", "thick"], dashed: ["dashed", "mediumDashed"], dotted: ["dotted"], double: ["double"] };
 function styleBook(region) {
   const pool = (first) => { const list = [...first]; const seen = new Map(list.map((item, i) => [item, i])); return { list, id: (item) => { if (!seen.has(item)) { seen.set(item, list.length); list.push(item); } return seen.get(item); } }; };
-  const fonts = pool(['<font><sz val="10"/><color rgb="FF1F2430"/><name val="Arial"/></font>']);
+  const fonts = pool(['<font><sz val="11"/><color rgb="FF1F2430"/><name val="Calibri"/></font>']);
   const fills = pool(['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>']);
   const borders = pool(["<border><left/><right/><top/><bottom/><diagonal/></border>"]);
   const formats = pool([]);
@@ -60,13 +61,13 @@ function styleBook(region) {
   const id = (s = {}, implied) => {
     const key = JSON.stringify([s, implied]);
     if (known.has(key)) return known.get(key);
-    const font = fonts.id(`<font>${s.b ? "<b/>" : ""}${s.i ? "<i/>" : ""}${s.st ? "<strike/>" : ""}${s.u ? "<u/>" : ""}<sz val="${Number(s.size) || 10}"/><color rgb="${argb(s.color || "#1f2430")}"/><name val="${esc(s.font || "Arial")}"/></font>`);
+    const font = fonts.id(`<font>${s.b ? "<b/>" : ""}${s.i ? "<i/>" : ""}${s.st ? "<strike/>" : ""}${s.u ? "<u/>" : ""}${s.pos ? `<vertAlign val="${s.pos === "sup" ? "superscript" : "subscript"}"/>` : ""}<sz val="${Number(s.size) || 11}"/><color rgb="${argb(s.color || "#1f2430")}"/><name val="${esc(s.font || "Calibri")}"/></font>`);
     const fill = s.bg ? fills.id(`<fill><patternFill patternType="solid"><fgColor rgb="${argb(s.bg)}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
     const border = s.bl || s.br || s.bt || s.bb ? borders.id(`<border>${side("left", s.bl)}${side("right", s.br)}${side("top", s.bt)}${side("bottom", s.bb)}<diagonal/></border>`) : 0;
     const code = codeOf(s.format || implied, region);
     const format = code === "General" ? 0 : 164 + formats.id(code);
-    const align = s.align || s.va || s.wrap || s.indent || s.rot ? `<alignment${s.align ? ` horizontal="${s.align}"` : s.indent ? ' horizontal="left"' : ""} vertical="${{ top: "top", middle: "center" }[s.va] || "bottom"}"${s.wrap ? ' wrapText="1"' : ""}${s.indent ? ` indent="${s.indent}"` : ""}${s.rot ? ` textRotation="${s.rot < 0 ? 90 - s.rot : s.rot}"` : ""}/>` : "";
-    const lock = s.open ? '<protection locked="0"/>' : "";
+    const align = s.align || s.va || s.wrap || s.indent || s.rot || s.dir ? `<alignment${s.align ? ` horizontal="${s.align}"` : s.indent ? ' horizontal="left"' : ""} vertical="${{ top: "top", middle: "center" }[s.va] || "bottom"}"${s.dir ? ` readingOrder="${s.dir === "rtl" ? 2 : 1}"` : ""}${s.wrap ? ' wrapText="1"' : ""}${s.indent ? ` indent="${s.indent}"` : ""}${s.rot ? ` textRotation="${s.rot < 0 ? 90 - s.rot : s.rot}"` : ""}/>` : "";
+    const lock = s.open || s.hide ? `<protection${s.open ? ' locked="0"' : ""}${s.hide ? ' hidden="1"' : ""}/>` : "";
     const out = xfs.id(`<xf numFmtId="${format}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${align ? ' applyAlignment="1"' : ""}${lock ? ' applyProtection="1"' : ""}>${align}${lock}</xf>`);
     known.set(key, out);
     return out;
@@ -80,6 +81,19 @@ function styleBook(region) {
 /* ---------- rules and checks ---------- */
 
 const criterion = (value) => { const text = String(value ?? ""); return esc(text[0] === "=" ? text.slice(1) : text !== "" && Number.isFinite(Number(text)) ? text : `"${text.replace(/"/g, '""')}"`); };
+const lineDepth = (sheet, axis, at) => (sheet.outline?.[axis] || []).filter(({ a, b }) => at >= a && at <= b).length;
+const PAPER_IDS = { Letter: 1, Tabloid: 3, Legal: 5, A3: 8, A4: 9, A5: 11 };
+const CODES = { page: "&P", pages: "&N", date: "&D", time: "&T", file: "&F", tab: "&A" };
+const marginCode = ({ l, c, r } = {}) => [["L", l], ["C", c], ["R", r]].map(([side, text]) => (text ? `&${side}${text.replace(/&(?!\[)/g, "&&").replace(/&\[(\w+)\]/g, (all, code) => CODES[code.toLowerCase()] || all)}` : "")).join("");
+function pageXml(sheet) {
+  const { print = {}, breaks = {} } = sheet;
+  const inch = (mm) => (mm / 25.4).toFixed(2);
+  const [t, r, b, l] = pageOf(print).margins;
+  const { w = 1, h = 0 } = print.fit || {};
+  const [head, foot] = [marginCode(print.header), marginCode(print.footer)];
+  const lines = (tag, list, max) => (list?.length ? `<${tag} count="${list.length}" manualBreakCount="${list.length}">${list.map((at) => `<brk id="${at}" max="${max}" man="1"/>`).join("")}</${tag}>` : "");
+  return `<printOptions${print.lines ? ' gridLines="1"' : ""}${print.heads ? ' headings="1"' : ""}/><pageMargins left="${inch(l)}" right="${inch(r)}" top="${inch(t)}" bottom="${inch(b)}" header="0.3" footer="0.3"/><pageSetup paperSize="${PAPER_IDS[print.size] || 9}"${print.scale ? ` scale="${print.scale}"` : ""} orientation="${print.portrait ? "portrait" : "landscape"}" fitToWidth="${w}" fitToHeight="${h}"/>${head || foot ? `<headerFooter>${head ? `<oddHeader>${esc(head)}</oddHeader>` : ""}${foot ? `<oddFooter>${esc(foot)}</oddFooter>` : ""}</headerFooter>` : ""}${lines("rowBreaks", breaks.rows, 16383)}${lines("colBreaks", breaks.cols, 1048575)}`;
+}
 function rulesXml(sheet, styles) {
   return sheet.rules.map((rule, i) => {
     const look = LOOKS.find((item) => item.id === rule.look) || LOOKS[0];
@@ -128,7 +142,7 @@ function chartXml(calc, index, data) {
   const { ref, first, start, turned } = info;
   const home = quoteSheet(calc.doc.sheets[ref.sheet].name);
   const range = (i1, i2, j) => { const p = (i, k) => (turned ? `$${colName(ref.c1 + i)}$${ref.r1 + k + 1}` : `$${colName(ref.c1 + k)}$${ref.r1 + i + 1}`); return `${home}!${p(i1, j)}${i1 === i2 ? "" : `:${p(i2, j)}`}`; };
-  const colours = coloursOf(data.palette);
+  const colours = (data.colors || coloursOf(data.palette));
   const round = data.type === "pie" || data.type === "donut";
   const list = round ? info.series.slice(0, 1) : info.series;
   const last = first + info.count - 1;
@@ -190,7 +204,8 @@ export async function writeXlsx(calc, { title = "Workbook", picture } = {}) {
     const body = [...rows].sort((a, b) => a[0] - b[0]).map(([r, list]) => {
       const cells = list.sort((a, b) => a[0] - b[0]).map(([c, key, cell]) => {
         if (cell.l) links.push([key, cell.l]);
-        if (cell.n) notes.push([r, c, key, cell.n]);
+        const said = (cell.c || []).map((item) => [`${item.by}: ${item.text}`, ...(item.replies || []).map((reply) => `${reply.by}: ${reply.text}`)].join("\n"));
+        if (cell.n || said.length) notes.push([r, c, key, [cell.n, ...said].filter(Boolean).join("\n\n")]);
         const formula = typeof cell.v === "string" && cell.v[0] === "=" ? excelFormula(cell.v) : null;
         const style = styles.id(cell.s, formula ? calc.format(index, r, c) : undefined);
         const open = `<c r="${key}"${style ? ` s="${style}"` : ""}`;
@@ -205,9 +220,10 @@ export async function writeXlsx(calc, { title = "Workbook", picture } = {}) {
         return type.includes("inline") ? `${open}${type}><is><t xml:space="preserve">${shown}</t></is></c>` : `${open}${type}><v>${shown}</v></c>`;
       }).join("");
       const high = sheet.rowH?.[r];
-      return `<row r="${r + 1}"${high ? ` ht="${(high * 0.75).toFixed(2)}" customHeight="1"` : ""}${sheet.hiddenRows?.[r] || sheet.filtered?.[r] ? ' hidden="1"' : ""}>${cells}</row>`;
+      const deep = lineDepth(sheet, "row", r);
+      return `<row r="${r + 1}"${high ? ` ht="${(high * 0.75).toFixed(2)}" customHeight="1"` : ""}${sheet.hiddenRows?.[r] || sheet.filtered?.[r] ? ' hidden="1"' : ""}${deep ? ` outlineLevel="${deep}"` : ""}>${cells}</row>`;
     }).join("");
-    const cols = [...new Set([...Object.keys(sheet.colW || {}), ...Object.keys(sheet.hiddenCols || {})])].map(Number).sort((a, b) => a - b).map((c) => `<col min="${c + 1}" max="${c + 1}" width="${(((sheet.colW?.[c] || COL_W) - 5) / 7).toFixed(2)}" customWidth="1"${sheet.hiddenCols?.[c] ? ' hidden="1"' : ""}/>`).join("");
+    const cols = [...new Set([...Object.keys(sheet.colW || {}), ...Object.keys(sheet.hiddenCols || {}), ...(sheet.outline?.col || []).flatMap(({ a, b }) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i)))])].map(Number).sort((a, b) => a - b).map((c) => `<col min="${c + 1}" max="${c + 1}" width="${(((sheet.colW?.[c] || colOf(sheet)) - 5) / 7).toFixed(2)}" customWidth="1"${sheet.hiddenCols?.[c] ? ' hidden="1"' : ""}${lineDepth(sheet, "col", c) ? ` outlineLevel="${lineDepth(sheet, "col", c)}"` : ""}/>`).join("");
     const { r: fr = 0, c: fc = 0 } = sheet.freeze || {};
     const pane = fr || fc ? `<pane${fc ? ` xSplit="${fc}"` : ""}${fr ? ` ySplit="${fr}"` : ""} topLeftCell="${colName(fc)}${fr + 1}" activePane="${fr && fc ? "bottomRight" : fr ? "bottomLeft" : "topRight"}" state="frozen"/>` : "";
 
@@ -245,10 +261,17 @@ export async function writeXlsx(calc, { title = "Workbook", picture } = {}) {
     const outer = links.filter(([, url]) => url[0] !== "#");
     outer.forEach(([, url], i) => own.push([`rLink${i}`, "hyperlink", url, true]));
     if (own.length) put(`xl/worksheets/_rels/sheet${n}.xml.rels`, rels(own));
-    put(`xl/worksheets/sheet${n}.xml`, `${HEAD}<worksheet xmlns="${MAIN}" xmlns:r="${REL}"><sheetPr>${sheet.tab ? `<tabColor rgb="${argb(sheet.tab)}"/>` : ""}<pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${sheet.gridlines === false ? ' showGridLines="0"' : ""}${index === doc.active ? ' tabSelected="1"' : ""}>${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="${ROW_H * 0.75}" customHeight="1" defaultColWidth="${((COL_W - 5) / 7).toFixed(2)}"/>${cols ? `<cols>${cols}</cols>` : ""}<sheetData>${body}</sheetData>${sheet.locked ? '<sheetProtection sheet="1" objects="1" scenarios="1"/>' : ""}${sheet.filter ? `<autoFilter ref="${areaOf(sheet.filter.area)}"/>` : ""}${sheet.merges.length ? `<mergeCells count="${sheet.merges.length}">${sheet.merges.map((area) => `<mergeCell ref="${areaOf(area)}"/>`).join("")}</mergeCells>` : ""}${rulesXml(sheet, styles)}${checksXml(sheet, calc, index)}${links.length ? `<hyperlinks>${outer.map(([key], i) => `<hyperlink ref="${key}" r:id="rLink${i}"/>`).join("")}${inner.map(([key, url]) => `<hyperlink ref="${key}" location="${esc(url.slice(1))}"/>`).join("")}</hyperlinks>` : ""}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="${sheet.print?.portrait ? "portrait" : "landscape"}" fitToWidth="1" fitToHeight="0"/>${anchors.length ? '<drawing r:id="rDraw"/>' : ""}${notes.length ? '<legacyDrawing r:id="rVml"/>' : ""}</worksheet>`, `${OOX}.spreadsheetml.worksheet+xml`);
+    put(`xl/worksheets/sheet${n}.xml`, `${HEAD}<worksheet xmlns="${MAIN}" xmlns:r="${REL}"><sheetPr>${sheet.tab ? `<tabColor rgb="${argb(sheet.tab)}"/>` : ""}<pageSetUpPr fitToPage="${sheet.print?.scale ? 0 : 1}"/></sheetPr><sheetViews><sheetView workbookViewId="0"${sheet.gridlines === false ? ' showGridLines="0"' : ""}${sheet.rtl ? ' rightToLeft="1"' : ""}${sheet.zeros === false ? ' showZeros="0"' : ""}${index === doc.active ? ' tabSelected="1"' : ""}>${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="${rowOf(sheet) * 0.75}" customHeight="1" defaultColWidth="${((colOf(sheet) - 5) / 7).toFixed(2)}"/>${cols ? `<cols>${cols}</cols>` : ""}<sheetData>${body}</sheetData>${sheet.locked ? '<sheetProtection sheet="1" objects="1" scenarios="1"/>' : ""}${sheet.filter ? `<autoFilter ref="${areaOf(sheet.filter.area)}"/>` : ""}${sheet.merges.length ? `<mergeCells count="${sheet.merges.length}">${sheet.merges.map((area) => `<mergeCell ref="${areaOf(area)}"/>`).join("")}</mergeCells>` : ""}${rulesXml(sheet, styles)}${checksXml(sheet, calc, index)}${links.length ? `<hyperlinks>${outer.map(([key], i) => `<hyperlink ref="${key}" r:id="rLink${i}"/>`).join("")}${inner.map(([key, url]) => `<hyperlink ref="${key}" location="${esc(url.slice(1))}"/>`).join("")}</hyperlinks>` : ""}${pageXml(sheet)}${anchors.length ? '<drawing r:id="rDraw"/>' : ""}${notes.length ? '<legacyDrawing r:id="rVml"/>' : ""}</worksheet>`, `${OOX}.spreadsheetml.worksheet+xml`);
   }
 
-  const names = Object.entries(doc.names).map(([name, target]) => `<definedName name="${esc(name)}">${esc(target)}</definedName>`).join("");
+  const printed = doc.sheets.flatMap((sheet, i) => {
+    const { area, titles = {} } = sheet.print || {};
+    const at = quoteSheet(sheet.name);
+    const fixed = (ref) => ref.replace(/([A-Z]+)(\d+)/g, "$$$1$$$2");
+    const lines = [titles.cols && `${at}!$${colName(titles.cols[0])}:$${colName(titles.cols[1])}`, titles.rows && `${at}!$${titles.rows[0] + 1}:$${titles.rows[1] + 1}`].filter(Boolean).join(",");
+    return [area && `<definedName name="_xlnm.Print_Area" localSheetId="${i}">${esc(`${at}!${fixed(areaOf(area))}`)}</definedName>`, lines && `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">${esc(lines)}</definedName>`].filter(Boolean);
+  }).join("");
+  const names = printed + Object.entries(doc.names).map(([name, target]) => `<definedName name="${esc(name)}">${esc(target)}</definedName>`).join("");
   put("xl/workbook.xml", `${HEAD}<workbook xmlns="${MAIN}" xmlns:r="${REL}"><bookViews><workbookView activeTab="${doc.active}"/></bookViews><sheets>${doc.sheets.map((sheet, i) => `<sheet name="${esc(sheet.name)}" sheetId="${i + 1}"${sheet.hidden ? ' state="hidden"' : ""} r:id="rId${i + 1}"/>`).join("")}</sheets>${names ? `<definedNames>${names}</definedNames>` : ""}<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`, `${OOX}.spreadsheetml.sheet.main+xml`);
   put("xl/styles.xml", styles.xml(), `${OOX}.spreadsheetml.styles+xml`);
   put("xl/_rels/workbook.xml.rels", rels([...doc.sheets.map((_, i) => [`rId${i + 1}`, "worksheet", `worksheets/sheet${i + 1}.xml`]), ["rStyles", "styles", "styles.xml"]]));

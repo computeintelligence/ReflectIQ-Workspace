@@ -21,7 +21,7 @@ function ChartForm({ item, wb, set, onDownload }) {
     <div className="space-y-3">
       <div className="grid grid-cols-5 gap-1" role="group" aria-label="Chart type">
         {CHART_KINDS.map((kind) => (
-          <button key={kind.id} type="button" aria-label={kind.name} title={kind.name} aria-pressed={data.type === kind.id} onClick={() => patch({ type: kind.id })} className={cn("flex h-11 items-center justify-center overflow-hidden rounded border [&>svg]:h-full [&>svg]:w-full", data.type === kind.id ? "border-2 border-[#2f5fb8]" : "border-[#e2e5ec] hover:border-[#2f5fb8]")} dangerouslySetInnerHTML={{ __html: chartSvg(info, { type: kind.id, palette: data.palette, legend: false }, 150, 100) }} />
+          <button key={kind.id} type="button" aria-label={kind.name} title={kind.name} aria-pressed={data.type === kind.id} onClick={() => patch({ type: kind.id })} className={cn("flex h-11 items-center justify-center overflow-hidden rounded border [&>svg]:h-full [&>svg]:w-full", data.type === kind.id ? "border-2 border-[#217346]" : "border-[#e2e5ec] hover:border-[#217346]")} dangerouslySetInnerHTML={{ __html: chartSvg(info, { type: kind.id, palette: data.palette, legend: false }, 150, 100) }} />
         ))}
       </div>
       <Label text="Title"><input value={data.title || ""} maxLength={120} onChange={(event) => patch({ title: event.target.value }, "title")} className={field} /></Label>
@@ -36,22 +36,22 @@ function ChartForm({ item, wb, set, onDownload }) {
         <Tick label="Full numbers" checked={Boolean(data.fullLabels)} onChange={(fullLabels) => patch({ fullLabels })} />
       </div>
       <div className="grid grid-cols-5 gap-1" role="group" aria-label="Chart colours">
-        {CHART_COLOURS.map((item2) => <button key={item2.id} type="button" aria-label={item2.name} title={item2.name} aria-pressed={data.palette === item2.id} onClick={() => patch({ palette: item2.id })} className={cn("overflow-hidden rounded border-2", data.palette === item2.id ? "border-[#2f5fb8]" : "border-transparent")}><Dots colors={item2.colors} /></button>)}
+        {CHART_COLOURS.map((item2) => <button key={item2.id} type="button" aria-label={item2.name} title={item2.name} aria-pressed={!data.colors && data.palette === item2.id} onClick={() => patch({ palette: item2.id, colors: undefined })} className={cn("overflow-hidden rounded border-2", data.palette === item2.id ? "border-[#217346]" : "border-transparent")}><Dots colors={item2.colors} /></button>)}
       </div>
       <button type="button" className={cn(ghost, "w-full")} onClick={onDownload}><Download className="h-4 w-4" aria-hidden="true" />Download as a picture</button>
     </div>
   );
 }
 
-function ShapeForm({ item, set }) {
+function ShapeForm({ item, set, locked }) {
   const { data } = item;
   const patch = (values, key) => set({ data: { ...data, ...values } }, key);
   return (
     <div className="space-y-3">
-      <Label text="Words"><textarea value={data.text || ""} rows={2} maxLength={400} onChange={(event) => patch({ text: event.target.value }, "text")} className={cn(field, "h-auto resize-y py-1.5")} /></Label>
-      <Label text="Shape"><select value={data.shape} onChange={(event) => patch({ shape: event.target.value })} className={field}>{SHEET_SHAPES.map((shape) => <option key={shape.id} value={shape.id}>{shape.name}</option>)}</select></Label>
+      <Label text="Words"><textarea disabled={locked} value={data.text || ""} rows={2} maxLength={400} onChange={(event) => patch({ text: event.target.value }, "text")} className={cn(field, "h-auto resize-y py-1.5")} /></Label>
+      <Label text="Shape"><select value={data.shape} onChange={(event) => patch({ shape: event.target.value, merged: undefined })} className={field}>{SHEET_SHAPES.map((shape) => <option key={shape.id} value={shape.id}>{shape.name}</option>)}</select></Label>
       <div className="flex items-center justify-between text-[12px]">Text size<Num label="Text size" value={data.size || 16} min={8} max={96} onChange={(size) => patch({ size })} /></div>
-      {[["fill", "Fill"], ["line", "Outline"], ["color", "Text"]].map(([key, name]) => <details key={key} className="rounded border border-[#e2e5ec]"><summary className="flex cursor-pointer items-center justify-between px-2 py-1.5 text-[12px]">{name}<i className="h-4 w-8 rounded-sm border border-black/15" style={{ background: data[key] }} /></summary><Swatches value={data[key]} onPick={(colour) => patch({ [key]: colour }, key)} /></details>)}
+      {[["fill", "Fill"], ["line", "Outline"], ["color", "Text"]].map(([key, name]) => <details key={key} className="rounded border border-[#e2e5ec]"><summary className="flex cursor-pointer items-center justify-between px-2 py-1.5 text-[12px]">{name}<i className="h-4 w-8 rounded-sm border border-black/15" style={{ background: data[key] }} /></summary><Swatches value={data[key]} none={key === "color" ? undefined : "None"} onPick={(colour) => patch({ [key]: colour }, key)} /></details>)}
     </div>
   );
 }
@@ -65,15 +65,17 @@ export default function ObjectPanel({ item, wb, run, busy, onFill, onDownload })
       {item.kind === "smartart" ? (
         <>
           <div className="space-y-2 px-3 pt-3">
-            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Diagram style">{SMART_STYLES.map((style) => <button key={style.id} type="button" aria-pressed={data.style === style.id} onClick={() => set({ data: { ...data, style: style.id } })} className={cn(ghost, "h-7 px-1", data.style === style.id && "border-[#2f5fb8] bg-[#eaf0fb]")}>{style.name}</button>)}</div>
-            <div className="grid max-h-[92px] grid-cols-4 gap-1 overflow-y-auto" role="group" aria-label="Diagram colours">{SMART_PALETTES.map((palette) => <button key={palette.id} type="button" aria-label={palette.name} title={palette.name} aria-pressed={data.palette === palette.id} onClick={() => set({ data: { ...data, palette: palette.id } })} className={cn("overflow-hidden rounded border-2", data.palette === palette.id ? "border-[#2f5fb8]" : "border-transparent")}><Dots colors={palette.colors} /></button>)}</div>
+            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Diagram style">{SMART_STYLES.map((style) => <button key={style.id} type="button" aria-pressed={data.style === style.id} onClick={() => set({ data: { ...data, style: style.id } })} className={cn(ghost, "h-7 px-1", data.style === style.id && "border-[#217346] bg-[#e6f2ea]")}>{style.name}</button>)}</div>
+            <div className="grid max-h-[92px] grid-cols-4 gap-1 overflow-y-auto" role="group" aria-label="Diagram colours">{SMART_PALETTES.map((palette) => <button key={palette.id} type="button" aria-label={palette.name} title={palette.name} aria-pressed={data.palette === palette.id} onClick={() => set({ data: { ...data, palette: palette.id } })} className={cn("overflow-hidden rounded border-2", data.palette === palette.id ? "border-[#217346]" : "border-transparent")}><Dots colors={palette.colors} /></button>)}</div>
           </div>
           <SmartArtPanel data={data} onChange={(next) => set({ data: next }, "smartart")} onFill={onFill} busy={busy} />
         </>
       ) : (
         <div className="p-3">
           {item.kind === "chart" && <ChartForm key={item.id} item={item} wb={wb} set={set} onDownload={onDownload} />}
-          {item.kind === "shape" && <ShapeForm item={item} set={set} />}
+          {item.kind === "shape" && <ShapeForm item={item} set={set} locked={Boolean(wb.sheet.locked && !item.textFree)} />}
+          {item.kind === "ink" && <div className="space-y-2"><Label text="Colour"><input type="color" value={data.color} onChange={(event) => set({ data: { ...data, color: event.target.value } }, "ink")} className="h-8 w-14 rounded border border-[#d4d4d4] bg-white p-0.5" /></Label><div className="flex items-center justify-between text-[12px]">Thickness<Num label="Thickness" value={data.width} min={1} max={40} onChange={(width) => set({ data: { ...data, width } })} /></div></div>}
+          {item.kind === "slicer" && <Label text="Title"><input value={data.title} maxLength={80} onChange={(event) => set({ data: { ...data, title: event.target.value } }, "title")} className={field} /></Label>}
           {item.kind === "image" && <Label text="Description, for people who can't see it"><textarea value={data.alt || ""} rows={2} maxLength={300} onChange={(event) => set({ data: { ...data, alt: event.target.value } }, "alt")} className={cn(field, "h-auto resize-y py-1.5")} /></Label>}
         </div>
       )}
