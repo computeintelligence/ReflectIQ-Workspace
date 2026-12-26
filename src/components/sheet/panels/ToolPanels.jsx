@@ -44,7 +44,12 @@ export function SparkPanel({ wb, run, kind }) {
   const now = sheet.cells[refOf(sel.r, sel.c)]?.sp;
   const [type, setType] = useState(kind || now?.type || "line");
   const [source, setSource] = useState(() => now?.source || (area.r1 !== area.r2 || area.c1 !== area.c2 ? areaOf(area) : ""));
-  const [place, setPlace] = useState(() => { const at = refOf(area.r1, area.c2 + 1); return now ? refOf(sel.r, sel.c) : areaOf(area.r2 > area.r1 && area.c2 > area.c1 ? { r1: area.r1, r2: area.r2, c1: area.c2 + 1, c2: area.c2 + 1 } : parseArea(at)); });
+  const [place, setPlace] = useState(() => {
+    // The first column to the right with nothing in it.
+    let free = area.c2 + 1;
+    while (free < sheet.cols - 1 && Array.from({ length: area.r2 - area.r1 + 1 }, (_, i) => wb.calc.read(wb.index, area.r1 + i, free)).some((value) => value !== null)) free += 1;
+    const at = refOf(area.r1, free); return now ? refOf(sel.r, sel.c) : areaOf(area.r2 > area.r1 && area.c2 > area.c1 ? { r1: area.r1, r2: area.r2, c1: free, c2: free } : parseArea(at));
+  });
   const [color, setColor] = useState(now?.color || themeOf(wb.doc).colors[0]);
   const put = () => {
     const [from, to] = [areaIn(source), areaIn(place)];

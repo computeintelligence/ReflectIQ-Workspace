@@ -71,7 +71,7 @@ export function GreenRoom({ media, name, roomId, people, connected, onJoin }) {
         </Link>
       </div>
 
-      <div className="mx-auto grid w-full max-w-[1120px] flex-1 content-center items-center gap-8 px-4 pb-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
+      <div className="mx-auto grid w-full max-w-[1120px] flex-1 content-center items-center gap-x-8 gap-y-5 px-4 pb-10 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12">
         <div className="min-w-0">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#1f2229] sm:aspect-video">
             {media.cameraOn ? (
@@ -124,26 +124,26 @@ export function GreenRoom({ media, name, roomId, people, connected, onJoin }) {
               {problem} You can still join.
             </p>
           ))}
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <DeviceSelect label="Camera" items={media.devices.cameras} value={media.cameraId} onPick={media.setCameraId} fallback="Default camera" />
-            <DeviceSelect label="Microphone" items={media.devices.mics} value={media.micId} onPick={media.setMicId} fallback="Default microphone" />
-            {canPickSpeaker ? (
-              <DeviceSelect label="Speaker" items={media.devices.speakers} value={media.speakerId} onPick={media.setSpeakerId} fallback="Default speaker" />
-            ) : null}
-          </div>
         </div>
 
-        <div className="min-w-0 text-center lg:text-left">
+        <div className="min-w-0 text-center md:row-span-2 md:text-left">
           <h1 className="text-[28px] font-semibold leading-tight">Ready to join?</h1>
           <p className="mt-2 text-[14px] text-white/70">Room {roomId}</p>
           <p className="mt-5 text-[15px] text-white/90" aria-live="polite">
             {connected ? whoIsHere(people) : "Connecting to the room…"}
           </p>
-          <button type="button" onClick={onJoin} className={cn(PRIMARY, "mt-6 w-full sm:w-auto")}>
+          <button type="button" onClick={onJoin} className={cn(PRIMARY, "mt-6 w-full md:w-auto")}>
             Join now
           </button>
           <p className="mt-4 text-[12px] text-white/60">No one can see or hear you until you join.</p>
+        </div>
+
+        <div className="grid min-w-0 gap-3 sm:grid-cols-3">
+          <DeviceSelect label="Camera" items={media.devices.cameras} value={media.cameraId} onPick={media.setCameraId} fallback="Default camera" />
+          <DeviceSelect label="Microphone" items={media.devices.mics} value={media.micId} onPick={media.setMicId} fallback="Default microphone" />
+          {canPickSpeaker ? (
+            <DeviceSelect label="Speaker" items={media.devices.speakers} value={media.speakerId} onPick={media.setSpeakerId} fallback="Default speaker" />
+          ) : null}
         </div>
       </div>
     </main>

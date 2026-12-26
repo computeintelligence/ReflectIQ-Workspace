@@ -44,6 +44,8 @@ export default function useSheetActions({ wb, me, view, setView, chosen, picked,
   const addObject = (kind, data, more) => {
     if (!free()) return;
     const item = newObject(kind, data, { ...place(), ...more });
+    // New things land below whatever is already there instead of on top of it.
+    for (let i = 0; i < 20; i += 1) { const under = sheet.objects.find((one) => one.kind !== "ink" && one.x < item.x + item.w && item.x < one.x + one.w && one.y < item.y + item.h && item.y < one.y + one.h); if (!under) break; item.y = under.y + under.h + 16; }
     change((now) => roomFor({ ...now, objects: [...now.objects, item] }, item));
     setChosen(item.id);
     setPanel("object");

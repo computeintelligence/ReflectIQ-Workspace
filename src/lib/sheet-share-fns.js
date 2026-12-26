@@ -13,7 +13,7 @@ const ownerOf = (record) => record.created_by_id || record.user_id || "";
 
 async function readSheet(context, fileId) {
   const service = (await context.getBackend()).asServiceRole;
-  const record = await service.entities.DocFile.get(fileId).catch(() => null);
+  const record = await service.entities.DocFile.get(fileId).catch((error) => { if (error?.status === 404) return null; throw new Error("We couldn't open that spreadsheet. Try again."); });
   return { service, record: record?.kind === "sheet" && record.snapshot && !record.snapshot.sealed ? record : null };
 }
 

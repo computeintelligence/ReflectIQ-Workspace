@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Search, Star, UsersRound } from "lucide-react";
+import { Redo2, Search, Star, Undo2, UsersRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sym } from "./ribbon/art";
 import DrawTab from "./ribbon/DrawTab";
@@ -13,8 +13,8 @@ import { ClipGroup } from "./ribbon/shared";
 const BODIES = { Home: HomeTab, Insert: InsertTab, Draw: DrawTab, Layout: LayoutTab, Formula: FormulaTab, Data: DataTab, Collaboration: CollaborationTab, Protection: ProtectionTab, View: ViewTab, Plugins: PluginsTab, "AI Tools": AiTab };
 // The width the template was drawn at. Between a tablet and this, the whole
 // ribbon is drawn smaller so every group stays in reach, as in the template.
-const FULL = 1365;
-const LEAST = 0.76;
+const FULL = 1400;
+const LEAST = 0.74;
 
 export default function SheetRibbon({ x, tab, onTab, onFile, people }) {
   const [zoom, setZoom] = useState(1);
@@ -48,6 +48,7 @@ export default function SheetRibbon({ x, tab, onTab, onFile, people }) {
           </div>
           <div className="flex shrink-0 items-center gap-1 pl-2">
             {people.length > 1 && <span className="flex -space-x-1.5 pr-1" title={people.map((person) => person.name).join(", ")}>{people.slice(0, 4).map((person) => <b key={person.id} className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#f1f1f1] text-[10px] text-white" style={{ background: person.color }}>{person.name[0]?.toUpperCase()}</b>)}</span>}
+            {[["undo", "Undo (Ctrl+Z)", Undo2, x.canUndo], ["redo", "Redo (Ctrl+Y)", Redo2, x.canRedo]].map(([name, label, Icon, on]) => <button key={name} type="button" className={cn(icon, "w-8 disabled:text-[#b0b0b0]")} aria-label={label} title={label} disabled={!on} onMouseDown={(event) => event.preventDefault()} onClick={() => x.run(name)}><Icon className="h-[17px] w-[17px]" strokeWidth={1.4} aria-hidden="true" /></button>)}
             <button type="button" onClick={() => x.run("panel", "share")} className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-[#e4e4e4]"><UsersRound className="h-[17px] w-[17px]" strokeWidth={1.4} aria-hidden="true" /><span className="max-md:sr-only">Share</span></button>
             <button type="button" className={cn(icon, "max-md:hidden")} aria-label="Open file location" title="Open file location" onClick={x.leave}><Sym id="folderGo" size={19} /></button>
             <button type="button" className={cn(icon, "max-md:hidden")} aria-label={x.starred ? "Remove from favourites" : "Add to favourites"} title={x.starred ? "Remove from favourites" : "Add to favourites"} aria-pressed={x.starred} onClick={x.star}><Star className={cn("h-[18px] w-[18px]", x.starred && "fill-[#f5b301] text-[#f5b301]")} strokeWidth={1.4} aria-hidden="true" /></button>
@@ -56,7 +57,7 @@ export default function SheetRibbon({ x, tab, onTab, onFile, people }) {
         </div>
         {shown && (
           <div className="px-2.5 max-md:px-0">
-            <div role="tabpanel" aria-label={tab} className="flex h-[84px] items-stretch gap-0.5 overflow-x-auto overflow-y-hidden rounded-b-[10px] rounded-t-[4px] bg-white px-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.22)] no-scrollbar max-md:rounded-none">
+            <div role="tabpanel" aria-label={tab} style={tab === "View" ? { zoom: 0.95, height: 88 } : undefined} className="flex h-[84px] items-stretch gap-0.5 overflow-x-auto overflow-y-hidden rounded-b-[10px] rounded-t-[4px] bg-white px-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.22)] no-scrollbar max-md:rounded-none">
               <ClipGroup x={x} />
               <Body x={x} />
             </div>

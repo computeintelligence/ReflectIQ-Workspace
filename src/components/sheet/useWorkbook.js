@@ -48,12 +48,12 @@ export default function useWorkbook({ file, onSnapshot }) {
 
   const set = useCallback((next) => { now.current = next; setState(next); }, []);
 
-  const flush = useCallback(async () => {
+  const flush = useCallback(async (force) => {
     clearTimeout(timer.current);
-    if (busy.current || !pending.current) return;
+    if (busy.current || !pending.current || (holding.current && !force)) return;
     busy.current = true;
     let failed = false;
-    while (pending.current && !failed) {
+    while (pending.current && !failed && (force || !holding.current)) {
       // Someone else's change may have arrived since, so the newest state is saved.
       const doc = now.current.doc;
       pending.current = null;
@@ -61,21 +61,22 @@ export default function useWorkbook({ file, onSnapshot }) {
       try { await send.current?.({ snapshot: doc }); } catch { pending.current ||= doc; failed = true; }
     }
     busy.current = false;
-    setStatus(failed ? "error" : "saved");
+    setStatus(failed ? "error" : pending.current ? "held" : "saved");
   }, []);
+  const retry = useCallback(() => flush(true), [flush]);
   const save = useCallback((doc) => {
     pending.current = doc;
     clearTimeout(timer.current);
     if (holding.current) { setStatus("held"); return; }
     setStatus("saving");
-    timer.current = setTimeout(flush, 800);
+    timer.current = setTimeout(() => flush(), 800);
   }, [flush]);
 
   // Nothing typed is lost when the page is left within that second.
   useEffect(() => {
-    const warn = (event) => { if (pending.current || busy.current) { flush(); event.preventDefault(); } };
+    const warn = (event) => { if (pending.current || busy.current) { flush(true); event.preventDefault(); } };
     window.addEventListener("beforeunload", warn);
-    return () => { window.removeEventListener("beforeunload", warn); flush(); };
+    return () => { window.removeEventListener("beforeunload", warn); flush(true); };
   }, [flush]);
 
   // Changes made with the same key within a moment undo together.
@@ -136,5 +137,5 @@ export default function useWorkbook({ file, onSnapshot }) {
     return answers.current;
   }, [doc.sheets, doc.names, doc.region, doc.active, doc.manual, asked]);
   const recalc = useCallback(() => setAsked((count) => count + 1), []);
-  return { doc, sel, now, index: doc.active, sheet: doc.sheets[doc.active], area: sel.areas[sel.areas.length - 1], calc, commit, quiet, receive, recalc, select, open, undo, redo, canUndo: steps[0] > 0, canRedo: steps[1] > 0, status, retry: flush, holding };
+  return { doc, sel, now, index: doc.active, sheet: doc.sheets[doc.active], area: sel.areas[sel.areas.length - 1], calc, commit, quiet, receive, recalc, select, open, undo, redo, canUndo: steps[0] > 0, canRedo: steps[1] > 0, status, retry, holding };
 }

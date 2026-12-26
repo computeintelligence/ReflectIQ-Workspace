@@ -86,11 +86,11 @@ export function ViewTab({ x }) {
       <Sep />
       <BigMenu art={<Sym id="freeze" />} label="Freeze|Panes">{(close) => <>{[["here", "Freeze panes here"], ["row", "Freeze top row"], ["col", "Freeze first column"], ["none", "Unfreeze panes"]].map(([kind, name]) => <Item key={kind} onClick={pick(close, run, "freeze", kind)}>{name}</Item>)}</>}</BigMenu>
       <Sep />
-      <Col className="mx-1">{show("bar", "Formula Bar")}{show("headings", "Headings")}</Col>
-      <Col className="mx-1"><Tick label="Gridlines" checked={sheet.gridlines !== false} onChange={() => run("gridlines")} /><Tick label="Show Zeros" checked={sheet.zeros !== false} onChange={() => run("zeros")} /></Col>
+      <Col className="-mx-0.5">{show("bar", "Formula Bar")}{show("headings", "Headings")}</Col>
+      <Col className="-mx-0.5"><Tick label="Gridlines" checked={sheet.gridlines !== false} onChange={() => run("gridlines")} /><Tick label="Show Zeros" checked={sheet.zeros !== false} onChange={() => run("zeros")} /></Col>
       <Sep />
-      <Col className="mx-1">{show("toolbar", "Always Show Toolbar")}{show("combine", "Combine Sheet and Status Bars")}</Col>
-      <Col className="mx-1">{show("left", "Left Panel")}{show("right", "Right Panel")}</Col>
+      <Col className="-mx-0.5">{show("toolbar", "Always Show Toolbar")}{show("combine", "Combine Sheet and Status Bars")}</Col>
+      <Col className="-mx-0.5">{show("left", "Left Panel")}{show("right", "Right Panel")}</Col>
       <Sep />
       <Big art={<Sym id="macros" />} label="Macros" onClick={() => run("panel", "macros")} />
       <Col><Line art={<Sym id="record" size={18} />} label={x.recording ? "Stop recording" : "Record macro"} active={x.recording} onClick={x.record} /><Line art={<Sym id="pause" size={18} />} label={x.paused ? "Resume recording" : "Pause recording"} disabled={!x.recording} onClick={x.pause} /></Col>

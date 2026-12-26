@@ -129,7 +129,7 @@ export default function SheetEditor({ file, title = file.title, name: nameField,
     const { v } = typedIn.value;
     if (view.tidy && typeof v === "string" && v[0] !== "=" && typograf(v) !== v) act.run("writeCells", [[typedIn.r, typedIn.c, typograf(v)]]);
   };
-  const input = useSheetInput({ wb, act: doing, onTyped, grid, setChosen, setPanel, setDialog, paint, setPaint, onChoices, onSearch: () => setPalette(true), onSave: () => { if (room.held) { room.sync(); toast.success("Your changes were sent"); return; } wb.retry(); toast("Everything saves by itself"); } });
+  const input = useSheetInput({ wb, act: doing, onTyped, grid, setChosen, setPanel, setDialog, paint, setPaint, onChoices, onSearch: () => setPalette(true), onSave: () => { if (room.mode === "strict" && room.others.length) { room.sync(); toast.success("Your changes were sent"); return; } wb.retry(); toast("Everything saves by itself"); } });
   const { edit, startEdit, finishEdit } = input;
   const ai = useSheetAi({ wb, title });
 
@@ -301,7 +301,7 @@ export default function SheetEditor({ file, title = file.title, name: nameField,
   const people = room.others;
 
   const x = {
-    run, view, sheet, doc, calc, index, sel, cell, s: cell?.s || {}, format, region: doc.region, theme, picked, chosen, object, me, shared, sealed, starred, dark, room, arrows, errors: errorCount, busy: ai.busy,
+    run, view, sheet, doc, calc, index, sel, cell, s: cell?.s || {}, format, region: doc.region, theme, picked, chosen, object, me, shared, sealed, starred, dark, room, arrows, errors: errorCount, busy: ai.busy, canUndo: wb.canUndo, canRedo: wb.canRedo,
     painting: Boolean(paint), copy: input.copyButton, paste: input.pasteButton, pasteMenu: (event) => setPopup({ kind: "menu", paste: true, at: { x: event.clientX, y: event.clientY } }),
     useFunction: pickFunction, useName: (word) => insertText(word, () => beginFormula(`=${word}`)), recent: view.recent || [], symbol: (mark) => insertText(mark, () => run("symbol", mark)),
     pickImage: () => pictureInput.current.click(), imageFrom, openFile: () => openInput.current.click(), comment: () => setPanel("comments"), ask,
