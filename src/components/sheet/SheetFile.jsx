@@ -26,6 +26,7 @@ export default function SheetFile({ file, save, user }) {
       onSeal={setPassword}
       onStar={() => { const next = !starred; setStarred(next); if (!file.shared) save({ starred: next }).catch(() => setStarred(!next)); }}
       onLeave={() => navigate({ to: "/sheets" })}
+      onWorkspace={() => navigate({ to: "/home" })}
       onSnapshot={async ({ snapshot }) => save({ snapshot: password ? await seal(snapshot, password) : snapshot })}
       name={<DocTitle value={file.title} onSave={(title) => save({ title })} className="h-10 w-full rounded-md border-[#d4d4d4] bg-white px-2 text-[16px] font-semibold text-[#262626]" />}
     />

@@ -72,7 +72,7 @@ function statsOf(calc, index, areas) {
 
 // The spreadsheet editor. The workbook, its commands and its keyboard live in
 // hooks; this puts them on the page.
-export default function SheetEditor({ file, title = file.title, name: nameField, me, shared = false, sealed = false, starred = false, onSeal, onStar, onLeave, onSnapshot }) {
+export default function SheetEditor({ file, title = file.title, name: nameField, me, shared = false, sealed = false, starred = false, onSeal, onStar, onLeave, onWorkspace, onSnapshot }) {
   const wb = useWorkbook({ file, onSnapshot });
   const { doc, sheet, calc, index, sel, area, commit } = wb;
   const [view, setView] = useState(() => ({ zoom: 1, formulas: false, headings: true, ...saved() }));
@@ -407,7 +407,7 @@ export default function SheetEditor({ file, title = file.title, name: nameField,
         status={wb.status === "error" ? <button type="button" className="font-semibold text-[#b42318] underline" onClick={wb.retry}>Not saved. Try again</button> : room.held ? <button type="button" className="font-semibold text-[#1a5c38] underline" onClick={room.sync}>{status}. Send now</button> : status}
         stats={stats.count > 1 ? `Average ${say(stats.sum / stats.count)}   Count ${stats.filled}   Min ${say(stats.min)}   Max ${say(stats.max)}   Sum ${say(stats.sum)}` : stats.filled > 1 ? `Count ${stats.filled}` : sheet.filter && Object.keys(sheet.filter.cols || {}).length ? `${sheet.filter.area.r2 - sheet.filter.area.r1 - Object.keys(sheet.filtered || {}).length} of ${sheet.filter.area.r2 - sheet.filter.area.r1} rows shown` : ""}
       />
-      {fileMenu && <FileMenu x={x} wb={wb} title={title} name={nameField} onClose={() => { setFileMenu(false); grid.current?.focus(); }} onExcel={excel} onCsv={() => downloadCsv(calc, index, title)} onPdf={() => print()} onNew={() => setTemplates(true)} />}
+      {fileMenu && <FileMenu x={x} wb={wb} title={title} name={nameField} onClose={() => { setFileMenu(false); grid.current?.focus(); }} onWorkspace={onWorkspace} onExcel={excel} onCsv={() => downloadCsv(calc, index, title)} onPdf={() => print()} onNew={() => setTemplates(true)} />}
       {asking && <RangeAsk range={asking} onClose={() => setAsking(null)} onOpen={() => { setUnlocked((now) => new Set([...now, asking.id])); setAsking(null); toast.success(`You can change ${asking.name} now`); }} />}
 
       {popup?.kind === "menu" && <SheetMenu key={`${popup.at.x}${popup.at.y}`} at={popup.at} items={menuItems()} onClose={() => { setPopup(null); grid.current?.focus(); }} />}

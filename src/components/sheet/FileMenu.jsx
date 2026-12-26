@@ -1,4 +1,4 @@
-import { ArrowLeft, FileDown, FilePlus2, FolderOpen, History, Info, Lock, Printer, Settings, UsersRound } from "lucide-react";
+import { ArrowLeft, FileDown, FilePlus2, FolderOpen, History, Info, Lock, Printer, Settings, UsersRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { REGIONS } from "@/lib/sheet/format";
 import { cn } from "@/lib/utils";
@@ -6,16 +6,20 @@ import { cn } from "@/lib/utils";
 const status = { saving: "Saving…", error: "Not saved yet", saved: "All changes are saved", held: "Changes wait until you press Save" };
 
 // What the File tab opens: everything about the file rather than its cells.
-export default function FileMenu({ x, wb, title, name, onClose, onExcel, onCsv, onPdf, onNew }) {
+export default function FileMenu({ x, wb, title, name, onClose, onWorkspace, onExcel, onCsv, onPdf, onNew }) {
   const [page, setPage] = useState("download");
   const box = useRef(null);
   useEffect(() => { box.current?.focus(); }, []);
   const go = (work) => () => { onClose(); work(); };
-  const menu = [["back", "Close menu", ArrowLeft, onClose], null, ["download", "Download as…", FileDown], ["print", "Print", Printer, go(() => x.run("panel", "print"))], ["encrypt", "Protect", Lock, go(() => x.run("panel", "encrypt"))], null, ["open", "Open…", FolderOpen, go(x.openFile)], ["new", "Create new…", FilePlus2, go(onNew)], null, ["info", "File info…", Info], ["share", "Access rights…", UsersRound, go(() => x.run("panel", "share"))], ["versions", "Version history", History, go(() => x.run("panel", "versions"))], ["settings", "Advanced settings…", Settings]];
+  const menu = [["download", "Download as…", FileDown], ["print", "Print", Printer, go(() => x.run("panel", "print"))], ["encrypt", "Protect", Lock, go(() => x.run("panel", "encrypt"))], null, ["open", "Open…", FolderOpen, go(x.openFile)], ["new", "Create new…", FilePlus2, go(onNew)], null, ["info", "File info…", Info], ["share", "Access rights…", UsersRound, go(() => x.run("panel", "share"))], ["versions", "Version history", History, go(() => x.run("panel", "versions"))], ["settings", "Advanced settings…", Settings]];
   const card = "flex w-full items-center gap-3 rounded-lg border border-[#d9d9d9] bg-white p-3 text-left hover:border-[#217346]";
   return (
     <div ref={box} tabIndex={-1} role="dialog" aria-label="File" onKeyDown={(event) => { if (event.key === "Escape") onClose(); }} className="absolute inset-0 z-50 flex bg-white text-[13.5px] text-[#262626] outline-none max-md:flex-col">
       <nav className="w-[230px] shrink-0 overflow-y-auto border-r border-[#d9d9d9] bg-[#f1f1f1] py-2 max-md:w-full max-md:border-b max-md:border-r-0">
+        <div className="flex items-center gap-1 pb-1.5">
+          <button type="button" onClick={onWorkspace} className="flex h-10 flex-1 items-center gap-3 px-5 text-left hover:bg-[#e0e0e0]"><ArrowLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />Back to workspace</button>
+          <button type="button" onClick={onClose} aria-label="Close menu" title="Close menu" className="mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-[#e0e0e0]"><X className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" /></button>
+        </div>
         {menu.map((item, i) => { if (!item) return <hr key={`h${i}`} className="mx-4 my-1.5 border-[#d4d4d4]" />; const [id, label, Icon, does] = item; return <button key={id} type="button" aria-current={page === id ? "page" : undefined} onClick={does || (() => setPage(id))} className={cn("flex h-10 w-full items-center gap-3 px-5 text-left hover:bg-[#e0e0e0]", page === id && "bg-[#d4e5da] font-semibold")}><Icon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />{label}</button>; })}
       </nav>
       <section className="min-h-0 min-w-0 flex-1 overflow-y-auto p-6 md:p-10">
