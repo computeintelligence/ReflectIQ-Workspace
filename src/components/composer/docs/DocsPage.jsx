@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import MarkdownPreview from "@/components/composer/MarkdownPreview";
 import DocsRuler from "@/components/composer/docs/DocsRuler";
 import DocEditor from "@/components/composer/editor/DocEditor";
 import DocHeader from "@/components/composer/docs/DocHeader";
@@ -13,6 +12,8 @@ export default function DocsPage({
   title,
   content,
   initialDoc,
+  json,
+  fit,
   onDocChange,
   prefs,
   preview,
@@ -25,6 +26,7 @@ export default function DocsPage({
   onEditChrome,
   issues,
   onPickIssue,
+  onPoint,
   onPages,
 }) {
   const paged = prefs.pageView === "pages";
@@ -41,7 +43,13 @@ export default function DocsPage({
     Math.max(1, (landscape ? size.h : size.w) - margin * 2) *
     Math.max(1, (landscape ? size.w : size.h) - margin * 2);
   const charsPerPage = Math.max(400, Math.round(area / ((Number(prefs.size) || 16) ** 2 * 2.2)));
-  const pages = Math.max(1, Math.ceil(String(content || "").length / charsPerPage));
+  // A figure's saved data is not prose: each one counts as the third of a page it
+  // roughly fills, and a page break starts a new page wherever it stands.
+  const text = String(content || "");
+  const pages = text.split("<!--pagebreak-->").reduce((sum, part) => {
+    const drawn = (part.match(/<!--(?:figure|shape):/g) || []).length;
+    return sum + Math.max(1, Math.ceil(part.replace(/<!--[\s\S]*?-->/g, "").trim().length / charsPerPage + drawn * 0.33));
+  }, 0);
 
   // The status bar shows the page count this page is actually drawing.
   useEffect(() => {
@@ -52,7 +60,9 @@ export default function DocsPage({
 
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-auto bg-muted/40 px-2 py-4 sm:px-6">
-      <div className="mx-auto" style={paged ? { width: `${width}px` } : undefined}>
+      {/* On a small screen, or beside an open tool, the sheet narrows to fit
+          instead of running off the side. */}
+      <div className={cn("mx-auto max-lg:max-w-full", fit && "max-w-full")} style={paged ? { width: `${width}px` } : undefined}>
         {paged && prefs.ruler && !prefs.focus && <DocsRuler />}
 
         <div
@@ -66,10 +76,11 @@ export default function DocsPage({
           style={
             paged
               ? {
+                  ...(prefs.pageColor ? { "--paper": prefs.pageColor, background: prefs.pageColor } : {}),
                   padding: `${margin}px`,
                   minHeight: `${height}px`,
-                  paddingLeft: margin + (Number(prefs.indentLeft) || 0),
-                  paddingRight: margin + (Number(prefs.indentRight) || 0),
+                  paddingLeft: `${((margin + (Number(prefs.indentLeft) || 0)) / width) * 100}%`,
+                  paddingRight: `${((margin + (Number(prefs.indentRight) || 0)) / width) * 100}%`,
                   columnCount: columns,
                   columnGap: columns ? "28px" : undefined,
                   "--para-before": `${Number(prefs.spaceBefore) || 0}px`,
@@ -83,28 +94,29 @@ export default function DocsPage({
               {prefs.watermark}
             </span>
           ) : null}
+          {paged && prefs.pageBorder ? <span aria-hidden="true" className="pointer-events-none absolute inset-3" style={{ border: prefs.pageBorder }} /> : null}
           {paged && (
             <DocHeader prefs={prefs} pages={pages} documentTitle={title} onEdit={onEditChrome} />
           )}
 
-          {preview ? (
-            <MarkdownPreview content={content} />
-          ) : (
-            <DocEditor
-              content={content}
-              initialDoc={initialDoc}
-              prefs={prefs}
-              placeholder={placeholder}
-              commandRef={commandRef}
-              onDocChange={onDocChange}
-              onStateChange={onStateChange}
-              onPaintDone={onPaintDone}
-              paintArmed={paintArmed}
-              onShortcut={onShortcut}
-              issues={issues}
-              onPickIssue={onPickIssue}
-            />
-          )}
+          {/* A preview is the same page with the pen put down, so nothing the
+              author styled goes missing in it. */}
+          <DocEditor
+            content={content}
+            initialDoc={initialDoc}
+            json={json}
+            prefs={preview ? { ...prefs, protected: true, showMarks: false } : prefs}
+            placeholder={placeholder}
+            commandRef={commandRef}
+            onDocChange={onDocChange}
+            onStateChange={onStateChange}
+            onPaintDone={onPaintDone}
+            paintArmed={paintArmed}
+            onShortcut={onShortcut}
+            issues={preview ? undefined : issues}
+            onPickIssue={onPickIssue}
+            onPoint={onPoint}
+          />
 
           {paged && <DocFooter prefs={prefs} pages={pages} onEdit={onEditChrome} />}
         </div>

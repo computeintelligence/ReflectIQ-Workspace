@@ -490,6 +490,105 @@
     z-index: 2;
   }
 
+  .doc-prose .doc-page-break {
+    border-top: 1px dashed hsl(var(--brand-ink-muted) / 0.6);
+    color: hsl(var(--brand-ink-muted));
+    cursor: pointer;
+    font-family: Inter, sans-serif;
+    font-size: 11px;
+    line-height: 1;
+    margin: 1.8em 0;
+    text-align: center;
+  }
+
+  .doc-prose .doc-page-break::after {
+    background: var(--paper, hsl(var(--card)));
+    content: "Page break";
+    padding: 0 10px;
+    position: relative;
+    top: -6px;
+  }
+
+  .doc-prose .doc-page-break.ProseMirror-selectednode {
+    border-top: 2px solid hsl(var(--brand-violet));
+  }
+
+  .doc-prose .doc-toc {
+    border-bottom: 1px solid hsl(var(--border));
+    border-top: 1px solid hsl(var(--border));
+    margin: 1em 0;
+    padding: 0.7em 0;
+  }
+
+  .doc-prose .doc-toc-title {
+    font-weight: 700;
+    margin: 0 0 0.4em;
+  }
+
+  .doc-prose .doc-toc button {
+    display: block;
+    line-height: 1.7;
+    text-align: left;
+    width: 100%;
+  }
+
+  .doc-prose .doc-toc button:hover {
+    text-decoration: underline;
+  }
+
+  .doc-prose ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 0.2em;
+  }
+
+  .doc-prose ul[data-type="taskList"] li {
+    align-items: flex-start;
+    display: flex;
+    gap: 0.55em;
+  }
+
+  .doc-prose ul[data-type="taskList"] li > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .doc-prose ul[data-type="taskList"] p {
+    margin: 0;
+  }
+
+  .doc-prose li[data-checked="true"] > div > p {
+    opacity: 0.6;
+    text-decoration: line-through;
+  }
+
+  .doc-prose [data-n]::before {
+    content: attr(data-n) ". ";
+    font-weight: 600;
+  }
+
+  .doc-prose [data-note-ref] {
+    color: hsl(var(--brand-violet));
+    font-weight: 600;
+  }
+
+  .doc-prose .doc-comment {
+    background: hsl(45 100% 80% / 0.65);
+    border-bottom: 2px solid hsl(40 95% 52%);
+    color: inherit;
+  }
+
+  .doc-prose ins[data-change] {
+    background: hsl(145 60% 88%);
+    color: hsl(150 70% 24%);
+    text-decoration: underline;
+  }
+
+  .doc-prose del[data-change] {
+    background: hsl(0 80% 95%);
+    color: hsl(0 65% 42%);
+    text-decoration: line-through;
+  }
+
   .doc-prose .ProseMirror-selectednode {
     outline: none;
   }

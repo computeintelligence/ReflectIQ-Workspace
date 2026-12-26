@@ -40,6 +40,8 @@ export default function WritingTools({
   tab: controlledTab,
   onTabChange,
   scopeLabel = null,
+  onFixIssue,
+  onRewrite,
 }) {
   const check = useServerFn(checkChapterText);
   const review = useServerFn(reviewChapterText);
@@ -90,6 +92,11 @@ export default function WritingTools({
   };
 
   const applyIssue = (issue, index) => {
+    if (onFixIssue) {
+      if (onFixIssue(issue)) setApplied((prev) => [...prev, index]);
+      else setError("That phrase has already changed — run the check again.");
+      return;
+    }
     const at = text.indexOf(issue.original);
     if (at === -1) {
       setError("That phrase has already changed — run the check again.");
@@ -100,6 +107,10 @@ export default function WritingTools({
   };
 
   const applyAll = () => {
+    if (onFixIssue) {
+      setApplied(checks.map((_, index) => index).filter((index) => applied.includes(index) || onFixIssue(checks[index])));
+      return;
+    }
     let next = text;
     const done = [...applied];
     checks.forEach((issue, index) => {
@@ -127,6 +138,11 @@ export default function WritingTools({
   };
 
   const runPolish = async () => {
+    if (onRewrite) {
+      setOpen(false);
+      onRewrite();
+      return;
+    }
     setBusy("polish");
     setError(null);
     setPolished(null);

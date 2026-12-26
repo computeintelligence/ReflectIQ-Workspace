@@ -292,27 +292,3 @@ export function parseShapeMarker(line) {
 export function shapeMarker(attrs = {}) {
   return `<!--shape:${JSON.stringify(shapeAttrs(attrs.kind, attrs))}-->`;
 }
-
-// A chapter cut into prose and shapes, for the reader that only understands
-// Markdown (preview, print).
-export function splitShapes(markdown = "") {
-  const parts = [];
-  let buffer = [];
-
-  String(markdown)
-    .replace(/\r\n?/g, "\n")
-    .split("\n")
-    .forEach((line) => {
-      const attrs = parseShapeMarker(line);
-      if (attrs) {
-        if (buffer.join("\n").trim()) parts.push({ type: "md", text: buffer.join("\n") });
-        buffer = [];
-        parts.push({ type: "shape", attrs });
-      } else {
-        buffer.push(line);
-      }
-    });
-
-  if (buffer.join("\n").trim()) parts.push({ type: "md", text: buffer.join("\n") });
-  return parts;
-}

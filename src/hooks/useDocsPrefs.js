@@ -46,6 +46,8 @@ export const DEFAULT_DOCS_PREFS = {
   lineNumbers: false,
   hyphenate: false,
   watermark: "",
+  pageColor: "",
+  pageBorder: "",
   // Home and Protection tabs.
   showMarks: false,
   protected: false,

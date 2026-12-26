@@ -1,6 +1,8 @@
 // A miniature page: the title, then the first lines of the document's text.
 export function plainText(markdown = "") {
   return String(markdown)
+    // Saved figures and styles travel as comments; a card shows only the words.
+    .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/^\s*[-*+]\s+/gm, "• ")
     .replace(/\\([[\]()*_#.-])/g, "$1")
     .replace(/[#>*_`|]/g, "")

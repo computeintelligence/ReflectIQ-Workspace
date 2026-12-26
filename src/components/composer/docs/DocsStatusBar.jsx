@@ -7,7 +7,7 @@ export default function DocsStatusBar({ pages = 1, words = 0, status, zoom = 100
   const saved = status === "saving" ? "Saving…" : status === "error" ? "Couldn't save" : "All changes saved";
 
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#D8D8D8] bg-[#F3F3F3] px-2 py-1 text-[11px] text-[#444]">
+    <div className="flex shrink-0 items-center justify-between gap-3 overflow-hidden whitespace-nowrap border-t border-[#D8D8D8] bg-[#F3F3F3] px-2 py-1 text-[11px] text-[#444]">
       <div className="flex items-center gap-3">
         <span className="tabular-nums">Page 1 of {pages}</span>
         <button
@@ -22,17 +22,17 @@ export default function DocsStatusBar({ pages = 1, words = 0, status, zoom = 100
         </button>
       </div>
 
-      <div className={cn("flex items-center gap-1", status === "error" && "text-[#C0504D]")}>
+      <div className={cn("flex items-center gap-1 max-sm:hidden", status === "error" && "text-[#C0504D]")}>
         {status === "saving" ? null : <Check className="h-3 w-3" aria-hidden="true" />}
         <span>{saved}</span>
       </div>
 
       <div className="flex items-center gap-2">
-        <button type="button" className="flex items-center gap-1 rounded-[3px] px-1 py-0.5 transition-colors hover:bg-[#E4E4E4]">
+        <button type="button" className="hidden md:flex items-center gap-1 rounded-[3px] px-1 py-0.5 transition-colors hover:bg-[#E4E4E4]">
           English - United States
         </button>
-        <Globe className="h-3.5 w-3.5 text-[#6B6B6B]" aria-hidden="true" />
-        <span className="flex h-5 w-5 items-center justify-center rounded-[2px] border border-[#C9C9C9] bg-white">
+        <Globe className="hidden h-3.5 md:block w-3.5 text-[#6B6B6B]" aria-hidden="true" />
+        <span className="hidden h-5 w-5 items-center justify-center rounded-[2px] border border-[#C9C9C9] bg-white sm:flex">
           <SpellCheck className="h-3 w-3 text-[#3572B0]" aria-hidden="true" />
         </span>
         <button
@@ -52,7 +52,7 @@ export default function DocsStatusBar({ pages = 1, words = 0, status, zoom = 100
         >
           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
-        <span className="w-[52px] text-center tabular-nums">Zoom {zoom}%</span>
+        <span className="min-w-[36px] text-center tabular-nums">{zoom}%</span>
         <button
           type="button"
           onClick={() => onCommand("zoom", Math.min(200, zoom + 10))}
