@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
 import BrandPlate from "@/components/welcome/BrandPlate";
@@ -11,7 +12,7 @@ export default function HeroSection({ signedIn, enter }) {
       <div className="grid gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-12">
         <div className="max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3.5 py-1.5 text-xs text-ink-muted shadow-soft ring-1 ring-line/60">
-            <Sparkles className="h-3.5 w-3.5 text-ink" strokeWidth={1.6} aria-hidden="true" />
+            <AiMark className="h-3.5 w-3.5 text-ink" strokeWidth={1.6} aria-hidden="true" />
             {BRAND_TAGLINE}
           </span>
 
@@ -64,7 +65,7 @@ export default function HeroSection({ signedIn, enter }) {
             />
 
             <div className="absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-3 py-1.5 text-[11px] font-medium text-ink shadow-soft backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+              <AiMark className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
               ReflectIQ · drafting your deck
             </div>
 

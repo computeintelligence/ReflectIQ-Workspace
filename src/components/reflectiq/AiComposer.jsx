@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { FileImage, FileText, ImagePlus, Loader2, Megaphone, Mic, MoreHorizontal, Navigation, Plus, Presentation, Search, Snowflake, Sparkles, Table2 } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
+import { FileImage, FileText, ImagePlus, Loader2, Megaphone, Mic, MoreHorizontal, Navigation, Plus, Presentation, Search, Snowflake, Table2 } from "lucide-react";
 import AttachedFiles from "@/components/reflectiq/AttachedFiles";
 import useDictation from "@/components/reflectiq/useDictation";
 import { useShell } from "@/components/shell/ShellContext";
@@ -29,7 +30,7 @@ export default function AiComposer({ composer }) {
   return (
     <div className="mx-auto w-full max-w-[528px] shrink-0 rounded-[20px] bg-[rgba(230,233,246,0.6)] p-1.5 pt-0 backdrop-blur dark:bg-white/5 xl:max-w-[660px]">
       <div className="flex h-8 items-center justify-between gap-3 px-2 text-[11px] text-ink-muted xl:h-9 xl:text-[12px]">
-        <span className="flex items-center gap-1.5 truncate"><Sparkles className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />Works with your files and apps</span>
+        <span className="flex items-center gap-1.5 truncate"><AiMark className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />Works with your files and apps</span>
         <span className="flex shrink-0 items-center gap-1.5"><Snowflake className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />Powered by ReflectIQ</span>
       </div>
 

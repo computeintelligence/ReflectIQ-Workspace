@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { cn } from "@/lib/utils";
 
 // ReflectIQ's face in a conversation: one dark round mark, used by every reply
@@ -9,7 +9,7 @@ export default function AssistantAvatar({ className }) {
       aria-hidden="true"
       className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-white", className)}
     >
-      <Sparkles className="h-3.5 w-3.5" />
+      <AiMark className="h-3.5 w-3.5" />
     </span>
   );
 }

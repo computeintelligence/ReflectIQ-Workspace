@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bell, BookOpen, Bot, PanelLeftClose, Plug, Settings } from "lucide-react";
+import { Bell, BookOpen, PanelLeftClose, Plug, Settings } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
+import AiMark from "@/components/reflectiq/AiMark";
 import { ACCOUNT_ITEMS, isActivePath } from "@/components/shell/nav";
 import MenuSections from "@/components/shell/MenuSections";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ export default function MenuOpen({ pathname, onCollapse, onNavigate, className }
       <div className="min-h-0 flex-1 overflow-y-auto pt-4 [scrollbar-width:none]">
         <div className="px-3 pb-3">
           <Link to="/reflectiq" onClick={onNavigate} aria-current={pathname === "/reflectiq" ? "page" : undefined} className="flex h-11 items-center justify-center gap-2 rounded-full bg-white text-[13px] font-medium text-ink shadow-[0_10px_22px_-16px_rgba(35,38,90,0.6)] transition-transform hover:-translate-y-px dark:bg-white/10">
-            <Bot className="h-4 w-4" fill="currentColor" fillOpacity={0.25} aria-hidden="true" />
+            <AiMark className="h-4 w-4" aria-hidden="true" />
             Ask ReflectIQ
           </Link>
         </div>

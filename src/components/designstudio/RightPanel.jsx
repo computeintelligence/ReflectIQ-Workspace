@@ -1,4 +1,5 @@
-import { Bot, Clapperboard, ImagePlus, Sparkles, Wand2, X } from "lucide-react";
+import { Clapperboard, ImagePlus, Wand2, X } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { isImageProject } from "@/lib/studio/project";
 import { Assistant, TextToImage, TextToVideo } from "@/components/designstudio/AiPanels";
 import Inspector from "@/components/designstudio/Inspector";
@@ -6,7 +7,7 @@ import MagicPanel from "@/components/designstudio/MagicPanel";
 import { Panel, TabStrip } from "@/components/designstudio/ui";
 
 const TABS = [
-  { id: "assistant", label: "Assistant", icon: Bot },
+  { id: "assistant", label: "Assistant", icon: AiMark },
   { id: "magic", label: "Picture", icon: Wand2 },
   { id: "image", label: "Image", icon: ImagePlus },
   { id: "video", label: "Video", icon: Clapperboard },
@@ -24,7 +25,7 @@ export default function RightPanel({ aiOpen, onCloseAi, magic, selectedId, tab, 
         <>
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-[#141418]">
-              <Sparkles className="h-3.5 w-3.5 text-[#5a3de0]" aria-hidden="true" /> ReflectIQ
+              <AiMark className="h-3.5 w-3.5 text-[#5a3de0]" aria-hidden="true" /> ReflectIQ
             </h2>
             <button type="button" aria-label="Close ReflectIQ" onClick={onCloseAi} className="rounded-md p-1 text-[#6f6f78] hover:bg-[#f3f3f5]">
               <X className="h-4 w-4" />

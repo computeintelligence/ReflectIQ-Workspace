@@ -1,6 +1,7 @@
 import { useState } from "react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Loader2, Sparkles, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { proofreadMailText, rewriteMailText } from "@/lib/mail-ai-fns";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +79,7 @@ export default function WritingTools({ value, onChange, disabled }) {
     <div>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted">
-          <Sparkles className="h-3.5 w-3.5 text-brand-violet" strokeWidth={1.6} aria-hidden="true" />
+          <AiMark className="h-3.5 w-3.5 text-brand-violet" strokeWidth={1.6} aria-hidden="true" />
           AI writing
         </span>
         <ToolButton onClick={runProofread} busy={busy === "proofread"} disabled={disabled || working} emphasis>

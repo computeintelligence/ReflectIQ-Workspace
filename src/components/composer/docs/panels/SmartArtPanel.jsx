@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { ArrowDown, ArrowUp, IndentDecrease, IndentIncrease, Plus, Sparkles, Trash2 } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
+import { ArrowDown, ArrowUp, IndentDecrease, IndentIncrease, Plus, Trash2 } from "lucide-react";
 import { field, ghost } from "@/components/slides/studio/ui";
 import { SMART_LAYOUTS, SMART_MAX, smartArtSvg, smartLayout } from "@/lib/smart-art";
 import { cn } from "@/lib/utils";
@@ -65,7 +66,7 @@ export default function SmartArtPanel({ data, point, onChange, onFill, busy }) {
       </ol>
       <div className="grid grid-cols-2 gap-1.5">
         <button type="button" className={ghost} disabled={items.length >= SMART_MAX} onClick={() => add()}><Plus className="h-4 w-4" aria-hidden="true" />Add point</button>
-        <button type="button" className={ghost} disabled={busy} onClick={onFill} title="Fill the diagram from this document's text"><Sparkles className="h-4 w-4" aria-hidden="true" />{busy ? "Reading…" : "Fill with AI"}</button>
+        <button type="button" className={ghost} disabled={busy} onClick={onFill} title="Fill the diagram from this document's text"><AiMark className="h-4 w-4" aria-hidden="true" />{busy ? "Reading…" : "Fill with AI"}</button>
       </div>
       <h3 className="pt-1 text-[12px] font-semibold">Layout</h3>
       <div className="grid grid-cols-3 gap-1.5">

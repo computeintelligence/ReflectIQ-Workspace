@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronDown, History, MessageSquarePlus, Plug, Snowflake, Sparkles } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
+import { ChevronDown, History, MessageSquarePlus, Plug, Snowflake } from "lucide-react";
 import { useReflectIQ } from "@/components/reflectiq/reflectiq-context";
 import { useShell } from "@/components/shell/ShellContext";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -25,7 +26,7 @@ export default function AiTopbar({ onNewChat }) {
       </DropdownMenu>
       <p className="text-[12.5px] font-medium text-ink">Daily ReflectIQ</p>
       <button type="button" onClick={onNewChat} disabled={busy || composing} className="btn-brand inline-flex h-9 items-center gap-2 justify-self-end rounded-full px-3.5 text-[12.5px] disabled:opacity-50">
-        <Sparkles className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+        <AiMark className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
         New chat
       </button>
     </header>

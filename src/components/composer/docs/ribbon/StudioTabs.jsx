@@ -1,50 +1,6 @@
 import { useState } from "react";
-import {
-  BookMarked,
-  BookOpen,
-  Check,
-  ChevronDown,
-  Copy,
-  Download,
-  Eraser,
-  Eye,
-  FileCheck2,
-  FileDiff,
-  FileSignature,
-  FileText,
-  FileType2,
-  Folder,
-  Globe,
-  Highlighter,
-  Image as ImageIcon,
-  Languages,
-  Link2,
-  List,
-  Loader2,
-  Lock,
-  Maximize,
-  MessageSquarePlus,
-  MessagesSquare,
-  Moon,
-  MousePointer2,
-  PanelLeft,
-  Pencil,
-  PenTool,
-  Printer,
-  Quote,
-  Ruler,
-  Save,
-  ScanText,
-  Search,
-  Shapes,
-  Sparkles,
-  SpellCheck,
-  Wand2,
-  Workflow,
-  X,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
+import { BookMarked, BookOpen, Check, ChevronDown, Copy, Download, Eraser, Eye, FileCheck2, FileDiff, FileSignature, FileText, FileType2, Folder, Globe, Highlighter, Image as ImageIcon, Languages, Link2, List, Loader2, Lock, Maximize, MessageSquarePlus, MessagesSquare, Moon, MousePointer2, PanelLeft, Pencil, PenTool, Printer, Quote, Ruler, Save, ScanText, Search, Shapes, SpellCheck, Wand2, Workflow, X, ZoomIn, ZoomOut } from "lucide-react";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { LANGUAGES } from "@/components/slides/studio/presets";
 import { cn } from "@/lib/utils";
@@ -210,7 +166,7 @@ export function AiToolsTab({ onCommand, busy, marks }) {
         <RibbonButton icon={Workflow} label="Make SmartArt" disabled={off} onClick={() => onCommand("smartartAi")} />
       </RibbonGroup>
       <RibbonGroup label="Writing">
-        <RibbonButton icon={Sparkles} label="Rewrite" disabled={off} onClick={() => onCommand("rewrite")} />
+        <RibbonButton icon={AiMark} label="Rewrite" disabled={off} onClick={() => onCommand("rewrite")} />
         <RibbonButton icon={FileCheck2} label="Review Document" onClick={() => onCommand("ai", "review")} />
         <RibbonMenu icon={SpellCheck} label="Grammar & Spelling">
           {item("Mark mistakes as I write", () => onCommand("proofread"))}

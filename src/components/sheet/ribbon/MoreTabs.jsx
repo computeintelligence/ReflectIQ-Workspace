@@ -1,4 +1,5 @@
-import { ArrowDownAZ, ArrowUpAZ, BarChart3, Bot, Calculator, Filter, FilterX, History, Lightbulb, Lock, MessageCircleMore, Network, Table2, Users, WandSparkles } from "lucide-react";
+import { ArrowDownAZ, ArrowUpAZ, BarChart3, Calculator, Filter, FilterX, History, Lightbulb, Lock, MessageCircleMore, Network, Table2, Users, WandSparkles } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { Big, BigMenu, Col, Item, Mini, Sep, Tick } from "@/components/slides/studio/ui";
 import { PLUGIN_ART, Sym } from "./art";
 import { Line } from "./FormulaTab";
@@ -114,7 +115,7 @@ export function PluginsTab({ x }) {
 export function AiTab({ x }) {
   return (
     <>
-      <Big icon={Bot} label="Ask about|this sheet" onClick={() => x.run("panel", "ai")} />
+      <Big icon={AiMark} label="Ask about|this sheet" onClick={() => x.run("panel", "ai")} />
       <Sep />
       {[["formula", Calculator, "Write a|formula"], ["explain", Lightbulb, "Explain|formula"], ["insights", BarChart3, "Find|insights"], ["fix", WandSparkles, "Clean up|data"], ["table", Table2, "Make a|table"], ["smartart", Network, "SmartArt|from cells"]].map(([task, icon, label]) => <Big key={task} icon={icon} label={label} disabled={x.busy} onClick={() => x.ask(task)} />)}
     </>

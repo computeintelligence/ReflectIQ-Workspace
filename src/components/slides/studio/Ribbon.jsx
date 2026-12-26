@@ -1,10 +1,5 @@
-import {
-  AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalSpaceBetween, AlignJustify, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, AlignVerticalSpaceBetween,
-  ArrowDownToLine, ArrowUpToLine, Award, Baseline, Bold, CalendarClock, ChartColumn, ChevronDown, ChevronUp, Clipboard, Copy, CopyCheck, Eraser, FileText, FoldVertical, GalleryHorizontalEnd, Group,
-  Highlighter, History, Image as ImageIcon, IndentDecrease, IndentIncrease, Italic, Languages, LayoutGrid, LayoutPanelTop, Link as LinkIcon, List, ListOrdered, Maximize, MessageCircleMore, MessageSquarePlus, MessageSquareX, MousePointer2,
-  MoveHorizontal, NotebookPen, Omega, PaintBucket, Paintbrush, Palette, PanelsTopLeft, PenLine, PenTool, Pencil, Play, Presentation, Puzzle, Radical, Redo2, RefreshCw, RotateCcw, Ruler, Scissors, Search, Shapes, SquarePlus,
-  Strikethrough, Subscript, Superscript, Table as TableIcon, Timer, Trash2, Type, Underline, Undo2, Ungroup, UserPen, Users, Wand2, X, ZoomIn, ZoomOut, Video, ImagePlus, Quote, Sparkles, SlidersHorizontal, MessageSquareText, AudioLines, SquareSplitHorizontal, UnfoldVertical,
-} from "lucide-react";
+import { AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalSpaceBetween, AlignJustify, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical, AlignVerticalSpaceBetween, ArrowDownToLine, ArrowUpToLine, Award, Baseline, Bold, CalendarClock, ChartColumn, ChevronDown, ChevronUp, Clipboard, Copy, CopyCheck, Eraser, FileText, FoldVertical, GalleryHorizontalEnd, Group, Highlighter, History, Image as ImageIcon, IndentDecrease, IndentIncrease, Italic, Languages, LayoutGrid, LayoutPanelTop, Link as LinkIcon, List, ListOrdered, Maximize, MessageCircleMore, MessageSquarePlus, MessageSquareX, MousePointer2, MoveHorizontal, NotebookPen, Omega, PaintBucket, Paintbrush, Palette, PanelsTopLeft, PenLine, PenTool, Pencil, Play, Presentation, Puzzle, Radical, Redo2, RefreshCw, RotateCcw, Ruler, Scissors, Search, Shapes, SquarePlus, Strikethrough, Subscript, Superscript, Table as TableIcon, Timer, Trash2, Type, Underline, Undo2, Ungroup, UserPen, Users, Wand2, X, ZoomIn, ZoomOut, Video, ImagePlus, Quote, SlidersHorizontal, MessageSquareText, AudioLines, SquareSplitHorizontal, UnfoldVertical } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { ScaledSlide } from "@/components/slides/SlideView";
 import { Big, BigMenu, Caption, Col, Item, Mini, MiniMenu, Num, Pop, Row, Sep, Swatches, Tick, miniClass } from "@/components/slides/studio/ui";
 import { EffectArt, Picture, TransitionArt } from "@/components/slides/studio/art";
@@ -572,13 +567,13 @@ export function AiTab({ ui }) {
       <Big art={<Picture id="chat" />} label="AI|Chat" onClick={ui.chatAi} />
       <Sep />
       <BigMenu icon={Wand2} label="Create Quick|AI Action" disabled={busy}>
-        {(close) => (<div className="w-[270px]">{[...ui.actions, ...ACTIONS].map((text) => <Item key={text} icon={Sparkles} onClick={() => { close(); ui.runAi("action", { request: text }); }}>{text}</Item>)}<Item icon={SquarePlus} onClick={() => { close(); ui.open("action"); }}>Create your own action…</Item></div>)}
+        {(close) => (<div className="w-[270px]">{[...ui.actions, ...ACTIONS].map((text) => <Item key={text} icon={AiMark} onClick={() => { close(); ui.runAi("action", { request: text }); }}>{text}</Item>)}<Item icon={SquarePlus} onClick={() => { close(); ui.open("action"); }}>Create your own action…</Item></div>)}
       </BigMenu>
       <Big icon={FileText} label="Summarization" disabled={busy} onClick={() => ui.runAi("summary")} />
       <BigMenu icon={Languages} label="Translation" disabled={busy}>
         {(close) => LANGUAGES.map(([id, name]) => <Item key={id} onClick={() => { close(); ui.runAi("translate", { request: `Translate into ${name}`, lang: id }); }}>{name}</Item>)}
       </BigMenu>
-      <Big icon={Sparkles} label="Generate|Presentation" disabled={busy} onClick={() => ui.open("generate")} />
+      <Big icon={AiMark} label="Generate|Presentation" disabled={busy} onClick={() => ui.open("generate")} />
       <Big icon={RotateCcw} label="Rewrite|Slides" disabled={busy} onClick={() => ui.open("rewrite")} />
       <Big icon={AudioLines} label="Prepare|Talk" disabled={busy} onClick={() => ui.runAi("talk")} />
       <Big icon={Award} label="Check Before|Presenting" disabled={busy} onClick={() => ui.runAi("check")} />

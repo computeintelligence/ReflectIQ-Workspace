@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
+
 import { useReflectIQ } from "@/components/reflectiq/reflectiq-context";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,7 @@ export default function ReflectIQButton({ variant = "bar", className }) {
           className
         )}
       >
-        <Sparkles className="h-4 w-4" aria-hidden="true" />
+        <AiMark className="h-4 w-4" aria-hidden="true" />
         ReflectIQ
       </button>
     );
@@ -42,7 +43,7 @@ export default function ReflectIQButton({ variant = "bar", className }) {
         className
       )}
     >
-      <Sparkles className="h-4 w-4" aria-hidden="true" />
+      <AiMark className="h-4 w-4" aria-hidden="true" />
       <span className="hidden sm:inline">ReflectIQ</span>
     </button>
   );

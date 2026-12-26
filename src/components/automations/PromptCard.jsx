@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUp, Loader2, Sparkles } from "lucide-react";
+import { ArrowUp, Loader2 } from "lucide-react";
 import { PANEL } from "@/components/automations/helpers";
 import { draftAutomation } from "@/lib/automation-fns";
 import { createAutomation } from "@/lib/automations/client";
@@ -37,7 +38,7 @@ export default function PromptCard({ onCreated }) {
   return (
     <form onSubmit={submit} className={cn(PANEL, "p-4 transition-shadow focus-within:ring-ring/50 sm:p-5")}>
       <div className="flex items-start gap-3">
-        <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-brand-violet" strokeWidth={1.6} aria-hidden="true" />
+        <AiMark className="mt-0.5 h-5 w-5 shrink-0 text-brand-violet" strokeWidth={1.6} aria-hidden="true" />
         <textarea
           ref={input}
           rows={2}

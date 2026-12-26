@@ -1,6 +1,7 @@
 import { useState } from "react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Loader2, SpellCheck, Sparkles, Wand2 } from "lucide-react";
+import { Check, Loader2, SpellCheck, Wand2 } from "lucide-react";
 import { checkChapterText, polishChapterText, reviewChapterText } from "@/lib/ai-fns";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -174,7 +175,7 @@ export default function WritingTools({
             variant="outline"
             className="h-10 rounded-xl border-line bg-surface px-3 text-xs font-semibold text-ink"
           >
-            <Sparkles className="mr-1.5 h-4 w-4 text-brand-violet" aria-hidden="true" />
+            <AiMark className="mr-1.5 h-4 w-4 text-brand-violet" aria-hidden="true" />
             Writing tools
           </Button>
         </DialogTrigger>
@@ -322,7 +323,7 @@ export default function WritingTools({
                 {busy === "review" ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
+                  <AiMark className="mr-2 h-4 w-4" aria-hidden="true" />
                 )}
                 Review this chapter
               </Button>

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, FileText, Presentation, Sparkles, Table2 } from "lucide-react";
+import AiMark from "@/components/reflectiq/AiMark";
+import { ArrowRight, FileText, Presentation, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const CAN = [
@@ -15,7 +16,7 @@ export default function ReflectIQBand({ signedIn, enter }) {
         <div className="relative grid gap-9 lg:grid-cols-[1fr_0.92fr] lg:items-center">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3.5 py-1.5 text-[12px] text-ink-muted ring-1 ring-line/60">
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+              <AiMark className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
               ReflectIQ assistant
             </span>
 

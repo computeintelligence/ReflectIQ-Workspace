@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import AiMark from "@/components/reflectiq/AiMark";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronDown, Cloud, CloudOff, Film, ImageIcon, Loader2, PanelsTopLeft, Pencil, Share2, Sparkles, Upload } from "lucide-react";
+import { ArrowLeft, ChevronDown, Cloud, CloudOff, Film, ImageIcon, Loader2, PanelsTopLeft, Pencil, Share2, Upload } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import { IconButton } from "@/components/designstudio/ui";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -79,7 +80,7 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
             aiOpen ? "border-[#6d4aff] bg-[#6d4aff] text-white" : "border-[#d9d0ff] bg-[#f4f1ff] text-[#5a3de0] hover:bg-[#ebe6ff]"
           )}
         >
-          <Sparkles className="h-3.5 w-3.5" /> ReflectIQ
+          <AiMark className="h-3.5 w-3.5" /> ReflectIQ
         </button>
 
         <button
