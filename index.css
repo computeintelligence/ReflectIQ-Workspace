@@ -370,6 +370,101 @@
     border-bottom: 2px solid hsl(var(--brand-ink) / 0.4);
   }
 
+  /* The first page of a document, shrunk onto a file card. */
+  .doc-card-page {
+    color: #4b5563;
+    font-size: 5.5px;
+    line-height: 1.5;
+  }
+
+  .doc-card-page h1,
+  .doc-card-page h2,
+  .doc-card-page h3 {
+    color: #111827;
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 0 0 2px;
+  }
+
+  .doc-card-page h1 {
+    font-size: 8px;
+  }
+
+  .doc-card-page h2 {
+    font-size: 6.6px;
+  }
+
+  .doc-card-page h3 {
+    font-size: 6px;
+  }
+
+  .doc-card-page p {
+    margin: 0 0 3px;
+  }
+
+  .doc-card-page ul,
+  .doc-card-page ol {
+    list-style: disc;
+    margin: 0 0 3px;
+    padding-left: 7px;
+  }
+
+  .doc-card-page ol {
+    list-style: decimal;
+  }
+
+  .doc-card-page li {
+    margin: 0 0 1px;
+  }
+
+  .doc-card-page blockquote {
+    border-left: 1.5px solid #d8c9ef;
+    color: #6b7280;
+    font-style: italic;
+    margin: 0 0 3px;
+    padding-left: 3px;
+  }
+
+  .doc-card-page strong {
+    color: #111827;
+    font-weight: 700;
+  }
+
+  .doc-card-page img {
+    border-radius: 2px;
+    display: block;
+    height: auto;
+    margin: 2px 0;
+    max-height: 34px;
+    max-width: 100%;
+    object-fit: cover;
+  }
+
+  .doc-card-page table {
+    border-collapse: collapse;
+    font-size: 5px;
+    margin: 0 0 3px;
+    width: 100%;
+  }
+
+  .doc-card-page th,
+  .doc-card-page td {
+    border: 1px solid #e5e7eb;
+    padding: 1px 2px;
+    text-align: left;
+  }
+
+  .doc-card-page hr {
+    border: 0;
+    border-top: 1px solid #e5e7eb;
+    margin: 3px 0;
+  }
+
+  .doc-card-page .doc-shape-block,
+  .doc-card-page [data-figure] {
+    display: none;
+  }
+
   /* The structured editor surface (ProseMirror). */
   .doc-prose {
     min-height: 62vh;
