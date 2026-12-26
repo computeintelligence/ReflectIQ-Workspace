@@ -56,7 +56,7 @@ function wrap(text, width, size) {
 }
 
 // A point's title and detail inside a box, shrunk until both fit.
-function words(item, x, y, w, h, { color = INK, size = 24, align = "middle" } = {}) {
+export function svgWords(item, x, y, w, h, { color = INK, size = 24, align = "middle" } = {}) {
   let at = size;
   let title = [];
   let detail = [];
@@ -75,6 +75,8 @@ function words(item, x, y, w, h, { color = INK, size = 24, align = "middle" } = 
   };
   return title.map((text) => line(text, at, 600, 1.2)).join("") + detail.map((text) => line(text, at * 0.72, 400, 1.3)).join("");
 }
+
+const words = svgWords;
 
 /* ---------- pieces ---------- */
 

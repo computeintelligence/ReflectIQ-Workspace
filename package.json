@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"tests/**/*.test.js\""
   },
   "dependencies": {
     "@cesdk/cesdk-js": "^1.89.1",

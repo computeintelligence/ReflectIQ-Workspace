@@ -13,7 +13,7 @@ function SheetsPage() {
     <DocGrid
       kind="sheet"
       title="Spreadsheets"
-      subtitle="Grids, formulas and formatting — powered by Univer. Every sheet saves itself into Storage."
+      subtitle="Formulas, charts, SmartArt and Excel files. Every sheet saves itself into Storage."
       createLabel="New spreadsheet"
       icon={Table2}
     />
