@@ -444,6 +444,40 @@ export function duplicatePage(project) {
   return openPage(synced, at);
 }
 
+// Plays every page back to back as one video: each page becomes a scene that
+// starts where the previous one ends, on shared lanes. Used once footage joins
+// a multi-page design, so the video editor, playback and export show them all.
+export function mergePages(project) {
+  const synced = syncPages(project);
+  if (synced.pages.length < 2) return project;
+  const tracks = [];
+  let offset = 0;
+  synced.pages.forEach((page) => {
+    const used = new Set();
+    let length = 0;
+    page.tracks.forEach((source) => {
+      if (!source.clips.length) return;
+      let lane = tracks.find((track) => track.kind === source.kind && !used.has(track));
+      if (!lane) {
+        lane = { ...clone(source), id: uid("t"), clips: [] };
+        tracks.push(lane);
+      }
+      used.add(lane);
+      source.clips.forEach((clip) => {
+        lane.clips.push({ ...clone(clip), start: clip.start + offset });
+        length = Math.max(length, clipEnd(clip));
+      });
+    });
+    offset += Math.max(length, STILL_SECONDS);
+  });
+  // Lanes for every kind stay available, even if no page used one.
+  newProject({ mode: synced.mode }).tracks.forEach((empty) => {
+    if (!tracks.some((track) => track.kind === empty.kind)) tracks.push(empty);
+  });
+  const first = synced.pages[0];
+  return { ...synced, tracks, bg: first.bg, page: 0, pages: [{ id: first.id, tracks: clone(tracks), bg: first.bg }] };
+}
+
 export function deletePage(project) {
   const synced = syncPages(project);
   if (synced.pages.length < 2) return project;

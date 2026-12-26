@@ -36,6 +36,8 @@ import {
   isImageProject,
   layersOf,
   makeClip,
+  mergePages,
+  pageCount,
   projectDuration,
   reorderLayer,
   resizeCanvas,
@@ -215,6 +217,18 @@ export default function Editor({ row, initialProject }) {
     [place]
   );
 
+  // A still design with several pages becomes one video once footage joins it:
+  // its pages play back to back, so none drops out of the timeline.
+  const mergeIntoVideo = useCallback(() => {
+    const current = projectRef.current;
+    if (!isImageProject(current) || pageCount(current) < 2 || !hasMedia(current)) return false;
+    const merged = mergePages(current);
+    projectRef.current = merged;
+    commit(merged);
+    toast.success("Pages merged into one video", { description: "Each page plays in order on the timeline. Undo keeps them as pages." });
+    return true;
+  }, [commit]);
+
   // — Adding things.
   const addMedia = useCallback(
     async (item) => {
@@ -274,6 +288,7 @@ export default function Editor({ row, initialProject }) {
               return added;
             })
           : put(clip, "overlay");
+        if (isVideo && mergeIntoVideo()) seek(findClip(projectRef.current, id)?.clip.start ?? 0);
         setSelectedId(id);
         setAiOpen(false);
         return id;
@@ -298,7 +313,7 @@ export default function Editor({ row, initialProject }) {
       const clip = makeClip("image", { src: item.src, thumb: item.thumb || item.src, label: item.label, dur: 4, kenburns: false });
       return place((p) => addClip(p, clip, { kind: "main", append: true }));
     },
-    [place, put, seek]
+    [place, put, seek, mergeIntoVideo]
   );
 
   const importFile = useCallback(
@@ -721,6 +736,7 @@ export default function Editor({ row, initialProject }) {
 
   // — More options (the menu on the canvas and on asset thumbnails).
   const editAsVideo = (id) => {
+    mergeIntoVideo();
     const target = findClip(projectRef.current, id)?.clip;
     if (!target) return;
     setVideoOpen(true);

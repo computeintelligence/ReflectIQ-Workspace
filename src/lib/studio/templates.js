@@ -1,3 +1,4 @@
+import { CHURCH_STILLS, CHURCH_VIDEOS } from "@/lib/design-templates/church";
 import { PREMIUM_STILLS } from "@/lib/design-templates/premium";
 import { PREMIUM_VIDEOS } from "@/lib/design-templates/premium-videos";
 import { EXTRA_STILLS } from "@/lib/design-templates/stills";
@@ -92,7 +93,7 @@ function build({ name, ratio, bg = "#0b0b0d", lanes }) {
 
 const dark = (alpha = 0.45) => S("tint", 0, 5, { fill: `rgba(0,0,0,${alpha})`, w: 1, h: 1, x: 0, y: 0 });
 
-export const TEMPLATE_CATEGORIES = ["All", "Social", "Poster", "YouTube", "Business", "Food", "Events", "Fitness", "Education", "Presentation", "Business Card", "Resume", "Certificate", "Invitation", "Logo", "Infographic", "Video"];
+export const TEMPLATE_CATEGORIES = ["All", "Social", "Poster", "YouTube", "Business", "Food", "Events", "Fitness", "Education", "Presentation", "Business Card", "Resume", "Certificate", "Invitation", "Logo", "Infographic", "Church", "Video"];
 
 const VIDEO_AND_CLASSIC = [
   {
@@ -863,8 +864,8 @@ export const TEMPLATES = [
   ...VIDEO_AND_CLASSIC.map((item) =>
     item.kind === "image" ? { ...item, build: () => toStill(item.build()) } : item
   ),
-  ...EXTRA_STILLS, ...PREMIUM_STILLS,
-  ...EXTRA_VIDEOS, ...PREMIUM_VIDEOS,
+  ...EXTRA_STILLS, ...PREMIUM_STILLS, ...CHURCH_STILLS,
+  ...EXTRA_VIDEOS, ...PREMIUM_VIDEOS, ...CHURCH_VIDEOS,
 ];
 
 export const templateById = (id) => TEMPLATES.find((item) => item.id === id);
