@@ -425,7 +425,7 @@ export function goToPage(project, index) {
 export function addPage(project) {
   const synced = syncPages(project);
   const at = synced.page + 1;
-  synced.pages.splice(at, 0, { id: uid("pg"), tracks: newProject({ mode: "image" }).tracks, bg: project.bg });
+  synced.pages.splice(at, 0, { id: uid("pg"), tracks: newProject({ mode: project.mode }).tracks, bg: project.bg });
   return openPage(synced, at);
 }
 

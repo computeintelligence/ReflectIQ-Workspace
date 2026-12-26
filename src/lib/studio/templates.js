@@ -1,3 +1,5 @@
+import { PREMIUM_STILLS } from "@/lib/design-templates/premium";
+import { PREMIUM_VIDEOS } from "@/lib/design-templates/premium-videos";
 import { EXTRA_STILLS } from "@/lib/design-templates/stills";
 import { EXTRA_VIDEOS } from "@/lib/design-templates/videos";
 import { AUDIO, PHOTOS, SHAPES, STILL_SHAPES, TEXT_PRESETS, VIDEOS, effectById } from "@/lib/studio/library";
@@ -861,8 +863,8 @@ export const TEMPLATES = [
   ...VIDEO_AND_CLASSIC.map((item) =>
     item.kind === "image" ? { ...item, build: () => toStill(item.build()) } : item
   ),
-  ...EXTRA_STILLS,
-  ...EXTRA_VIDEOS,
+  ...EXTRA_STILLS, ...PREMIUM_STILLS,
+  ...EXTRA_VIDEOS, ...PREMIUM_VIDEOS,
 ];
 
 export const templateById = (id) => TEMPLATES.find((item) => item.id === id);

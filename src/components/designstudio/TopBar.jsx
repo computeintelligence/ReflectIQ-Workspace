@@ -33,19 +33,26 @@ export default function TopBar({ name, onName, save, panels, onPanels, onShare, 
         to="/design"
         search={{ tab: "projects" }}
         aria-label="Back to your projects"
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e8e8eb] bg-white text-[#2a2a30] hover:bg-[#f3f3f5]"
+        className="flex h-8 w-6 shrink-0 items-center justify-center text-[#141418] transition-opacity hover:opacity-60"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.75} />
       </Link>
 
       <label className="group flex min-w-0 items-center gap-1.5">
-        <input
-          value={name}
-          onChange={(event) => onName(event.target.value)}
-          aria-label="Design name"
-          maxLength={80}
-          className="w-[min(34vw,320px)] min-w-0 truncate rounded-md bg-transparent px-1 py-0.5 text-[14px] font-semibold text-[#141418] outline-none focus:bg-white focus:ring-1 focus:ring-[#141418]"
-        />
+        {/* The hidden copy sizes the field to the title, so the pencil sits beside it. */}
+        <span className="grid min-w-0 max-w-[320px]">
+          <span aria-hidden="true" className="invisible col-start-1 row-start-1 overflow-hidden whitespace-pre px-1 py-0.5 text-[14px] font-semibold">
+            {name || " "}
+          </span>
+          <input
+            value={name}
+            onChange={(event) => onName(event.target.value)}
+            aria-label="Design name"
+            maxLength={80}
+            size={1}
+            className="col-start-1 row-start-1 w-full min-w-0 truncate rounded-md bg-transparent px-1 py-0.5 text-[14px] font-semibold text-[#141418] outline-none focus:bg-white focus:ring-1 focus:ring-[#141418]"
+          />
+        </span>
         <Pencil className="h-3.5 w-3.5 shrink-0 text-[#8a8a93]" aria-hidden="true" />
       </label>
 

@@ -24,7 +24,7 @@ export function MenuLink({ to, label, icon: Icon, active, onNavigate }) {
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex h-9 items-center gap-2.5 rounded-full px-3 text-[13px] transition-colors",
-        active ? "bg-white font-medium text-ink shadow-[0_6px_16px_-12px_rgba(35,38,90,0.5)] dark:bg-white/10" : "text-ink-muted hover:bg-white/60 hover:text-ink dark:hover:bg-white/5"
+        active ? "bg-white font-medium text-ink ring-1 ring-line/70 dark:bg-white/10" : "text-ink-muted hover:bg-white/60 hover:text-ink dark:hover:bg-white/5"
       )}
     >
       <Icon className="h-[15px] w-[15px] shrink-0" fill="currentColor" fillOpacity={0.28} strokeWidth={2} aria-hidden="true" />

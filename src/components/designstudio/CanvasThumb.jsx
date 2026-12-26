@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadStudioFonts } from "@/lib/studio/fonts";
 import { MediaPool } from "@/lib/studio/media";
 import { drawFrame } from "@/lib/studio/render";
@@ -10,12 +10,21 @@ import { cn } from "@/lib/utils";
 export default function CanvasThumb({ project, width = 360, className }) {
   const ref = useRef(null);
 
+  // Large template grids only paint the thumbnails that come into view.
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { rootMargin: "300px" });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return undefined;
     const ratio = project.h / project.w;
     canvas.width = width;
     canvas.height = Math.round(width * ratio);
+    if (!seen) return undefined;
     const ctx = canvas.getContext("2d");
     let frame = 0;
     const pool = new MediaPool(() => {
@@ -34,7 +43,7 @@ export default function CanvasThumb({ project, width = 360, className }) {
       cancelAnimationFrame(frame);
       pool.onUpdate = null;
     };
-  }, [project, width]);
+  }, [project, width, seen]);
 
   return (
     <canvas

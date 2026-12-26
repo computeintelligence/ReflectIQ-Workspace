@@ -4,7 +4,8 @@ import { allClips, clipEnd, findClip, projectDuration } from "@/lib/studio/proje
 // Lets asset thumbnails anywhere in the side panels offer "more options".
 export const AssetActions = createContext(null);
 
-export const hasVideo = (project) => project.tracks.some((track) => track.clips.some((clip) => clip.type === "video"));
+// Footage or music gives a design a running time: play, the video editor and video export.
+export const hasMedia = (project) => project.tracks.some((track) => track.clips.some((clip) => clip.type === "video" || clip.type === "audio"));
 
 // A design's layers share one length. When a change makes the design longer
 // (a video or music arrives), the layers that spanned all of it — and any new

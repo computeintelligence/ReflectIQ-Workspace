@@ -291,7 +291,7 @@ export default function Stage({
           </button>
         )}
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5">
           <IconButton label="Show guides" active={grid} onClick={() => setGrid(!grid)} className="h-9 w-9">
             <Grid3x3 className="h-4 w-4" />
           </IconButton>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useNavigate } from "@tanstack/react-router";
 import ElementMenu from "@/components/designstudio/ElementMenu";
-import { AssetActions, hasVideo, reorderLane, stretchStill } from "@/components/designstudio/media-helpers";
+import { AssetActions, hasMedia, reorderLane, stretchStill } from "@/components/designstudio/media-helpers";
 import { backend } from "@/api/backend";
 import ImageLeftPanel from "@/components/designstudio/ImagePanels";
 import LeftPanel from "@/components/designstudio/LeftPanel";
@@ -10,6 +11,7 @@ import RightPanel from "@/components/designstudio/RightPanel";
 import Stage from "@/components/designstudio/Stage";
 import StillBar from "@/components/designstudio/StillBar";
 import StudioRail from "@/components/designstudio/StudioRail";
+import StudioPages from "@/components/designstudio/StudioPages";
 import Timeline from "@/components/designstudio/Timeline";
 import TopBar from "@/components/designstudio/TopBar";
 import useHistory from "@/components/designstudio/useHistory";
@@ -86,7 +88,7 @@ async function videoPoster(file) {
 export default function Editor({ row, initialProject }) {
   const history = useHistory(initialProject);
   const { project, commit, live, mark } = history;
-  const [brand] = useBrand();
+  const [brand, updateBrand] = useBrand();
 
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -99,8 +101,11 @@ export default function Editor({ row, initialProject }) {
   const [copied, setCopied] = useState(null);
   const replaceRef = useRef(null);
   const replaceId = useRef(null);
-  const motion = !still || hasVideo(project);
+  const motion = !still || hasMedia(project);
   const showTimeline = videoOpen && motion;
+  // The rail's pages (Home, Projects, Audio…) open in the left panel.
+  const [section, setSection] = useState(null);
+  const navigate = useNavigate();
   const [leftTab, setLeftTab] = useState(still ? "templates" : "media");
   const [rightTab, setRightTab] = useState("assistant");
   const [aiOpen, setAiOpen] = useState(false);
@@ -234,14 +239,12 @@ export default function Editor({ row, initialProject }) {
     async (item) => {
       if (isImageProject(projectRef.current)) {
         if (item.type === "audio") {
-          if (!hasVideo(projectRef.current)) {
-            toast("Add a video first — music plays along with it.");
-            return undefined;
-          }
           const length = (await probeDuration(item.src, "audio")) || 30;
-          const dur = Math.min(length, projectDuration(projectRef.current));
+          const dur = Math.min(length, Math.max(10, projectDuration(projectRef.current)));
           const sound = makeClip("audio", { src: item.src, label: item.label, dur, srcDur: length, volume: 0.7 });
           const soundId = place((p) => addClip(p, sound, { kind: "audio", at: 0 }));
+          setVideoOpen(true);
+          setSelectedId(soundId);
           toast.success("Music added");
           return soundId;
         }
@@ -898,6 +901,21 @@ export default function Editor({ row, initialProject }) {
     }
   }, [place]);
 
+  // Opens another design without leaving the studio, saving this one first.
+  const openDesign = useCallback(
+    async (id) => {
+      if (id === row.id) return setSection(null);
+      try {
+        await saveDesign(row.id, projectRef.current, Boolean(row.design?.owned));
+      } catch {
+        toast.error("We couldn't save this design, so it stays open.");
+        return undefined;
+      }
+      return navigate({ to: "/design/$bookId", params: { bookId: id } });
+    },
+    [navigate, row.id, row.design?.owned]
+  );
+
   // — Export and share.
   const runExport = useCallback(
     async (kind) => {
@@ -1001,7 +1019,7 @@ export default function Editor({ row, initialProject }) {
       } else if (meta && event.key.toLowerCase() === "d") {
         event.preventDefault();
         duplicate();
-      } else if (isImageProject(projectRef.current) && !hasVideo(projectRef.current) && (event.key === "s" || event.key === " ")) {
+      } else if (isImageProject(projectRef.current) && !hasMedia(projectRef.current) && (event.key === "s" || event.key === " ")) {
         // Nothing to play or split in a still.
       } else if (event.key === " ") {
         event.preventDefault();
@@ -1074,7 +1092,13 @@ export default function Editor({ row, initialProject }) {
         The design studio needs a wider screen. Open it on a laptop or tablet in landscape.
       </div>
       <div className="hidden h-screen w-full overflow-hidden bg-[#f1f1f3] text-[#141418] md:flex">
-        <StudioRail active="projects" />
+        <StudioRail
+          active={panels ? section : null}
+          onSelect={(id) => {
+            setSection((current) => (current === id && panels ? null : id));
+            setPanels(true);
+          }}
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-2 py-2 pr-2">
           <TopBar
             name={project.name}
@@ -1097,7 +1121,9 @@ export default function Editor({ row, initialProject }) {
           <div className="flex min-h-0 flex-1 gap-2">
             {panels && (
               <div className="w-[236px] shrink-0 lg:w-[300px] xl:w-[330px]">
-                {still ? (
+                {section ? (
+                  <StudioPages section={section} onClose={() => setSection(null)} project={project} selected={selected} uploading={uploading} brand={brand} onBrand={updateBrand} actions={actions} onOpenDesign={openDesign} />
+                ) : still ? (
                   <ImageLeftPanel project={project} selected={selected} uploading={uploading} actions={actions} tab={leftTab} onTab={setLeftTab} />
                 ) : (
                   <LeftPanel project={project} selected={selected} uploading={uploading} actions={actions} tab={leftTab} onTab={setLeftTab} />
@@ -1126,15 +1152,13 @@ export default function Editor({ row, initialProject }) {
                 onMenu={setMenu}
                 onEditVideo={showTimeline ? null : editAsVideo}
                 pageControls={
-                  still ? (
-                    <PageControls
-                      project={project}
-                      onGo={(i) => changePage((p) => goToPage(p, i))}
-                      onAdd={() => changePage(addPage)}
-                      onDuplicate={() => changePage(duplicatePage)}
-                      onDelete={() => changePage(deletePage)}
-                    />
-                  ) : null
+                  <PageControls
+                    project={project}
+                    onGo={(i) => changePage((p) => goToPage(p, i))}
+                    onAdd={() => changePage(addPage)}
+                    onDuplicate={() => changePage(duplicatePage)}
+                    onDelete={() => changePage(deletePage)}
+                  />
                 }
                 toolbar={
                   still ? (

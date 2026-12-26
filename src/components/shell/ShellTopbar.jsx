@@ -26,7 +26,7 @@ export default function ShellTopbar({ page, pathname, onRefresh }) {
         </button>
       </AppsPopover>
 
-      <button type="button" onClick={openSearch} className="flex h-10 w-10 items-center gap-2 rounded-full bg-surface px-3 text-[13px] text-ink-muted shadow-soft ring-1 ring-line/70 transition-colors hover:text-ink lg:w-[260px]">
+      <button type="button" onClick={openSearch} className="flex h-10 w-10 items-center gap-2 rounded-full bg-surface px-3 text-[13px] text-ink-muted ring-1 ring-line/70 transition-colors hover:text-ink lg:w-[260px]">
         <Search className="h-4 w-4 shrink-0" strokeWidth={1.7} aria-hidden="true" />
         <span className="sr-only lg:not-sr-only lg:flex-1 lg:text-left">Search your workspace</span>
         <kbd className="hidden font-sans text-[11px] lg:inline">Ctrl K</kbd>

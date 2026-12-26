@@ -320,7 +320,7 @@ export default function Dashboard({ tab }) {
                         type="button"
                         disabled={starting}
                         onClick={() => startImage(preset)}
-                        className="flex items-center gap-2.5 rounded-2xl bg-surface/85 shadow-soft px-3.5 py-2.5 text-left backdrop-blur transition-colors hover:bg-surface disabled:opacity-60"
+                        className="flex items-center gap-2.5 rounded-2xl bg-surface/85 ring-1 ring-line/70 px-3.5 py-2.5 text-left backdrop-blur transition-colors hover:bg-surface disabled:opacity-60"
                       >
                         <span className="rounded-[4px] border-2 border-ink/70" style={{ width: preset.size.w >= preset.size.h ? 24 : (24 * preset.size.w) / preset.size.h, height: preset.size.h >= preset.size.w ? 24 : (24 * preset.size.h) / preset.size.w }} />
                         <span>
@@ -341,7 +341,7 @@ export default function Dashboard({ tab }) {
                         type="button"
                         disabled={starting}
                         onClick={() => start(newProject({ name: `Untitled ${preset.label.toLowerCase()}`, ratio: preset.ratio }))}
-                        className="flex items-center gap-2.5 rounded-2xl bg-surface/85 shadow-soft px-3.5 py-2.5 text-left backdrop-blur transition-colors hover:bg-surface disabled:opacity-60"
+                        className="flex items-center gap-2.5 rounded-2xl bg-surface/85 ring-1 ring-line/70 px-3.5 py-2.5 text-left backdrop-blur transition-colors hover:bg-surface disabled:opacity-60"
                       >
                         <Film className="h-4 w-4 text-ink" aria-hidden="true" />
                         <span>

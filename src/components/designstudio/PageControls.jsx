@@ -8,7 +8,7 @@ export default function PageControls({ project, onGo, onAdd, onDuplicate, onDele
   const total = pageCount(project);
   const current = activePage(project);
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center justify-center gap-1.5">
       <span className="mx-0.5 h-5 w-px bg-[#e8e8eb]" />
       <IconButton label="Previous page" onClick={() => onGo(current - 1)} disabled={current === 0} className="h-9 w-9">
         <ChevronLeft className="h-4 w-4" />
@@ -22,7 +22,7 @@ export default function PageControls({ project, onGo, onAdd, onDuplicate, onDele
       <button
         type="button"
         onClick={onAdd}
-        className="flex h-9 items-center gap-1.5 rounded-xl border border-[#e8e8eb] bg-white px-3 text-[12px] font-semibold text-[#141418] hover:bg-[#f3f3f5]"
+        className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#e8e8eb] bg-white px-3 text-[12px] font-semibold text-[#141418] hover:bg-[#f3f3f5]"
       >
         <Plus className="h-4 w-4" /> Add page
       </button>
