@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Building2, Check, ChevronsUpDown, ImagePlus, Loader2, Plus, Trash2, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -53,6 +54,7 @@ export default function WorkspaceSwitcher({ onNavigate }) {
   const [uploading, setUploading] = useState(false);
   const [switching, setSwitching] = useState(null);
   const file = useRef(null);
+  const queryClient = useQueryClient();
 
   const memberLabel = members.length ? `${members.length} member${members.length === 1 ? "" : "s"}` : "Just you";
   const currentName = workspace?.name || displayName;
@@ -93,6 +95,8 @@ export default function WorkspaceSwitcher({ onNavigate }) {
     try {
       await switchWorkspace({ data: { id: item.id } });
       await refresh();
+      // Everything cached belonged to the workspace being left.
+      await queryClient.invalidateQueries();
       toast.success(`Switched to ${item.name}`);
       setOpen(false);
     } catch (error) {

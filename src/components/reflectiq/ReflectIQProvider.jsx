@@ -4,8 +4,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import ReflectIQPanel from "@/components/reflectiq/ReflectIQPanel";
 import { ReflectIQContext } from "@/components/reflectiq/reflectiq-context";
+import { useAccountRefresh } from "@/hooks/useAccount";
 import { CHATS_QUERY_KEY, getChat, saveChat } from "@/lib/assistant-chats";
 import { askReflectIQ, composeArtifact } from "@/lib/reflectiq-fns";
+import { getActiveWorkspaceId, onWorkspaceChange } from "@/lib/workspace-scope";
 
 // `messages` and `artifact` hold what was last saved for the chat; `pending` is
 // set while an answer or a file is on its way.
@@ -29,6 +31,7 @@ export function ReflectIQProvider({ children }) {
   const [mounted, setMounted] = useState(false);
   const ask = useServerFn(askReflectIQ);
   const composeCall = useServerFn(composeArtifact);
+  const refreshAccount = useAccountRefresh();
 
   // The panel is a dialog: it is only mounted in the browser, so it can never
   // interfere with the first render of a page.
@@ -100,6 +103,23 @@ export function ReflectIQProvider({ children }) {
     newChat();
   }, [newChat, studioId, session?.label]);
 
+  // A different workspace is a different conversation: the transcript on screen
+  // and the list of previous chats both belong to the workspace being left. The
+  // first answer only says which workspace this is — it is not a switch, so the
+  // conversation on screen stays exactly as it was.
+  const previousWorkspace = useRef(null);
+  useEffect(
+    () =>
+      onWorkspaceChange((id) => {
+        const previous = previousWorkspace.current;
+        previousWorkspace.current = id;
+        if (!id || !previous) return;
+        newChat();
+        queryClient.invalidateQueries({ queryKey: CHATS_QUERY_KEY });
+      }),
+    [newChat, queryClient]
+  );
+
   // An answer can arrive after its chat was left: it is then saved to that chat
   // rather than shown in the one on screen.
   const addMessages = useCallback(
@@ -132,6 +152,7 @@ export function ReflectIQProvider({ children }) {
         const made = await composeCall({
           data: {
             kind: file.kind,
+            workspaceId: getActiveWorkspaceId() || undefined,
             flavor: file.flavor || "image",
             prompt: String(file.brief || "").slice(0, 1200),
             context: String(session?.getContext?.() || "").slice(0, 4000),
@@ -142,9 +163,10 @@ export function ReflectIQProvider({ children }) {
         showError(chat, fileError?.message || "ReflectIQ couldn't make that file. Try again.");
       } finally {
         setComposing(false);
+        refreshAccount();
       }
     },
-    [addArtifact, composeCall, session, showError]
+    [addArtifact, composeCall, refreshAccount, session, showError]
   );
 
   const send = useCallback(
@@ -167,6 +189,7 @@ export function ReflectIQProvider({ children }) {
         const result = await ask({
           data: {
             studio: studioId,
+            workspaceId: getActiveWorkspaceId() || undefined,
             message: text,
             context: String(session?.getContext?.() || "").slice(0, 8000),
             canFormat: Boolean(session?.canFormat),
@@ -178,6 +201,7 @@ export function ReflectIQProvider({ children }) {
           {
             role: "assistant",
             text: result.reply || "I couldn't put that into words. Try asking again.",
+            thinking: Array.isArray(result.thinking) ? result.thinking : [],
             insert: result.insert || "",
             actions: Array.isArray(result.actions) ? result.actions : [],
           },
@@ -188,9 +212,11 @@ export function ReflectIQProvider({ children }) {
       } finally {
         chat.pending = false;
         setBusy(false);
+        // The plan's credits were spent by this call: show what is left.
+        refreshAccount();
       }
     },
-    [addMessages, ask, busy, deliver, messages, session, showError, studioId]
+    [addMessages, ask, busy, deliver, messages, refreshAccount, session, showError, studioId]
   );
 
   // Nothing reaches the file until this runs.
@@ -249,6 +275,7 @@ export function ReflectIQProvider({ children }) {
         const result = await composeCall({
           data: {
             kind,
+            workspaceId: getActiveWorkspaceId() || undefined,
             flavor,
             prompt: prompt.slice(0, 1200),
             context: String(session?.getContext?.() || "").slice(0, 4000),
@@ -266,9 +293,10 @@ export function ReflectIQProvider({ children }) {
       } finally {
         chat.pending = false;
         setComposing(false);
+        refreshAccount();
       }
     },
-    [addArtifact, addMessages, composeCall, composing, session, showError]
+    [addArtifact, addMessages, composeCall, composing, refreshAccount, session, showError]
   );
 
   const clearArtifact = useCallback(() => setArtifact(null), []);

@@ -47,6 +47,14 @@ async function ensureWorkspace(admin, userId) {
     .select(COLUMNS)
     .single();
   if (error) throw error;
+
+  // Everything made before workspaces existed joins this first one, so no file
+  // or chat disappears the first time the app scopes by workspace.
+  await Promise.all(
+    ["doc_files", "books", "chapters", "assistant_chats"].map((table) =>
+      admin.from(table).update({ workspace_id: data.id }).eq("user_id", userId).is("workspace_id", null),
+    ),
+  );
   return [data];
 }
 

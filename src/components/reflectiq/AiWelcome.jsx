@@ -39,7 +39,7 @@ export default function AiWelcome({ onPick }) {
             {index === 2 && (
               <>
                 <img src="/images/robot.webp" alt="" width="640" height="624" className="pointer-events-none absolute bottom-[calc(100%-7px)] left-[20%] z-10 w-[98px] xl:w-[122px]" />
-                <p className="absolute bottom-[calc(100%+58px)] left-[70%] z-10 whitespace-nowrap rounded-xl rounded-bl-[3px] bg-white px-2.5 py-1.5 text-[11px] leading-[1.25] text-[#4b5160] shadow-[0_10px_24px_-16px_rgba(35,38,90,0.6)] max-sm:left-[54%] xl:bottom-[calc(100%+76px)] xl:text-[12.5px]">
+                <p className="absolute bottom-[calc(100%+58px)] left-[70%] z-10 whitespace-nowrap rounded-xl rounded-bl-[3px] bg-white px-2.5 py-1.5 text-[11px] leading-[1.25] text-[#4b5160] shadow-[0_10px_24px_-16px_rgba(35,38,90,0.6)] max-sm:left-auto max-sm:right-2 xl:bottom-[calc(100%+76px)] xl:text-[12.5px]">
                   Hey there! 👋<br />
                   <span className="font-medium text-[#17162b]">Need a boost?</span>
                 </p>

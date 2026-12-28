@@ -43,7 +43,7 @@ export default function AppShell({ children }) {
   const [searching, setSearching] = useState(false);
   const [recent, setRecent] = useState(false);
   const { needsOnboarding } = useAccount();
-  const { displayName, logoUrl } = useWorkspace();
+  const { workspace, displayName, logoUrl } = useWorkspace();
   const actions = useMemo(() => ({ openSearch: () => setSearching(true), openRecent: () => setRecent(true) }), []);
 
   // A new account finishes its setup before it lands anywhere in the workspace.
@@ -101,7 +101,13 @@ export default function AppShell({ children }) {
           <div className="shell-page flex min-w-0 flex-1 flex-col overflow-hidden md:rounded-[28px] print:overflow-visible print:bg-white print:bg-none">
             {!flush && <div className="hidden md:block print:hidden"><ShellTopbar page={pageFor(pathname)} pathname={pathname} onRefresh={() => router.invalidate()} /></div>}
             <main id="page-scroll" data-scroll-restoration-id="page" className={cn("min-h-0 min-w-0 flex-1", flush ? "flex flex-col pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0" : "px-4 pb-28 pt-4 print:px-0 sm:px-6 md:overflow-y-auto md:[scrollbar-width:thin] md:[scrollbar-color:hsl(var(--brand-ink-muted)/0.3)_transparent] md:pb-10 md:pt-2 xl:px-9")}>
-              {flush ? children : <div className="mx-auto w-full max-w-[1180px]">{children}</div>}
+              {/* A different workspace is different work: the page is rebuilt so
+                  every list it loads is the workspace now selected. */}
+              {flush ? (
+                <div key={workspace?.id || "none"} className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+              ) : (
+                <div key={workspace?.id || "none"} className="mx-auto w-full max-w-[1180px]">{children}</div>
+              )}
             </main>
           </div>
         </div>

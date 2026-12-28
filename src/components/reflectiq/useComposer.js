@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { useReflectIQ } from "@/components/reflectiq/reflectiq-context";
-import { detectFileRequest } from "@/lib/reflectiq-intent";
 
 const DRAFT_KEY = "reflectiq.draft";
 const MAX_FILES = 6;
@@ -80,11 +79,10 @@ export default function useComposer({ initialPrompt } = {}) {
     setFiles([]);
     setDraft("");
 
-    // On its own page nothing is open, so a request that names a format is
-    // designed and delivered straight away instead of only being discussed.
-    const wanted = !attached.length && !session ? detectFileRequest(text) : null;
-    if (wanted) compose(wanted.kind, text, wanted.flavor);
-    else send(text || "What should I know about the attached file?", attached);
+    // A message is answered as a message. A file is only built when the person
+    // picks a format from the composer, or the assistant is explicitly asked for
+    // one in their words.
+    send(text || "What should I know about the attached file?", attached);
   };
 
   const create = (kind, flavor) => {

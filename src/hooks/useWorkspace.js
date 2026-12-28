@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useAccount } from "@/hooks/useAccount";
 import { useAuth } from "@/lib/AuthContext";
 import { getWorkspaces, updateWorkspace } from "@/lib/workspace-fns";
 import { uploadWorkspaceLogo } from "@/lib/workspace-logo";
+import { setActiveWorkspaceId } from "@/lib/workspace-scope";
 
 // The workspace the app speaks for: its name, its logo and the people in it. One
 // query serves the menu selector, the profile icon and the greeting, and every
@@ -22,6 +24,12 @@ export function useWorkspace() {
   const workspace = workspaces.find((item) => item.is_current) || workspaces[0] || null;
   const members = query.data?.members || [];
   const organization = (workspace?.type || account?.type) === "organization";
+
+  // Files, documents and chats read this, so the lists a page loads belong to the
+  // workspace the menu is showing.
+  useEffect(() => {
+    setActiveWorkspaceId(workspace?.id);
+  }, [workspace?.id]);
 
   // An organization is named by its workspace; a person is named by their own
   // name, so a personal workspace never turns into a company.

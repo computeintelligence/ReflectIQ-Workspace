@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { connectedAppContext } from "@/lib/composio-assistant.server";
+import { detectFileRequest } from "@/lib/reflectiq-intent";
 
 // ReflectIQ: one assistant shared by every studio. It reads the studio's own
 // context, answers in plain language, and — only when the studio can take it —
@@ -79,6 +80,7 @@ const FONTS = [
 
 const Input = z.object({
   studio: z.enum(STUDIOS).default("general"),
+  workspaceId: z.string().uuid().optional(),
   message: z.string().min(1).max(2000),
   context: z.string().max(8000).default(""),
   canFormat: z.boolean().default(false),
@@ -96,9 +98,13 @@ const Input = z.object({
 // there, so it builds on those files instead of asking the same questions again.
 // Only records this person may read come back, and nothing is written here — a
 // delivered file is saved when they press the button that saves it.
-async function storageContext(context) {
+async function storageContext(context, workspaceId) {
   try {
-    const page = await (await context.getBackend()).entities.DocFile.list({ sort: "-updated_date", limit: 25 });
+    const files = (await context.getBackend()).entities.DocFile;
+    // The workspace on screen, not everything the person owns.
+    const page = workspaceId
+      ? await files.filter({ workspace_id: workspaceId }, { sort: "-updated_date", limit: 25 })
+      : await files.list({ sort: "-updated_date", limit: 25 });
     const items = Array.isArray(page) ? page : page?.items || [];
     if (!items.length) return "";
 
@@ -146,6 +152,12 @@ async function attachmentContext(files, context) {
 const SCHEMA = {
   type: "object",
   properties: {
+    thinking: {
+      type: "array",
+      description:
+        "Two to four short steps of how you approached this, in plain language the user can read — what you worked out first, what you decided and what you produced. No private reasoning.",
+      items: { type: "string" },
+    },
     reply: { type: "string" },
     insert: { type: "string" },
     actions: {
@@ -170,7 +182,7 @@ const SCHEMA = {
       description: "The design brief the file is made from. Empty when file_kind is none.",
     },
   },
-  required: ["reply", "insert", "actions", "file_kind", "file_brief"],
+  required: ["thinking", "reply", "insert", "actions", "file_kind", "file_brief"],
 };
 
 // The finished file the assistant decided to deliver: what to make, and the
@@ -184,7 +196,10 @@ const FILE_KINDS = {
   image: { kind: "image", flavor: "image" },
 };
 
+// A file is only built when the message itself asks for one. The assistant may
+// suggest a file in its reply, but it never makes one on its own.
 function requestedFile(result, message) {
+  if (!detectFileRequest(message)) return null;
   const wanted = FILE_KINDS[String(result?.file_kind || "")];
   if (!wanted) return null;
   const brief = String(result?.file_brief || "").trim() || String(message || "").trim();
@@ -197,7 +212,7 @@ export const askReflectIQ = createServerFn({ method: "POST" })
   .validator(Input)
   .handler(async ({ data, context }) => {
     const format = INSERT_FORMAT[data.studio];
-    const storage = await storageContext(context);
+    const storage = await storageContext(context, data.workspaceId);
     const attachments = await attachmentContext(data.attachments, context);
     // The apps this person has connected. Their tools run as that person, and a
     // Composio failure never stops the assistant from answering.
@@ -223,12 +238,14 @@ export const askReflectIQ = createServerFn({ method: "POST" })
 
 Answer in the user's own terms, without mentioning that you are an AI model.
 
+"thinking" is your working, shown to the user above the answer: two to four short steps in plain language — the plan you set, the decision you took (audience, structure, length), and what you produced. Never reveal private reasoning, never restate the question, never leave it empty.
+
 "reply" is what you say to the user: concise, specific and ready to act on (at most 180 words). Write it as Markdown — **bold** for the few words that carry the point, "- " for lists, and a blank line between paragraphs.
 
 How to answer:
-- Do the thing they asked. If they want content, write the finished content. If they want a file, hand them the file. If they want something done in a connected app, it has already been done below — say what you did.
-- Never ask a question you can answer with a sensible professional default. Choose the audience, length, structure and tone yourself and mention the choice in half a line.
-- Ask only when the task genuinely cannot be done without a fact only they know — a real client name, a real date, an account to charge. Then ask one short question and put nothing else in "reply".
+- Plan, then do it, in this one turn: work out the smallest correct answer, produce it, and state the result. Never stop at a plan you could have carried out, and never describe work instead of doing it.
+- Do the thing they asked. If they want content, write the finished content. If they want something done in a connected app, it has already been done below — say what you did.
+- Ask a question only when the task cannot be done without a fact only they know — a real client name, a real date, an account to charge, a document only they have. Then ask one short question and put nothing else in "reply". Everywhere else decide with a sensible professional default and name the choice in half a line.
 - Never ask for confirmation, and never offer to do something instead of doing it ("I can write that if you like"). Deliver it.
 
 ${
@@ -239,7 +256,7 @@ ${
 
 ${styling}
 
-"file_kind" hands them a finished, designed file, and it is how you answer any request for a whole document, deck, spreadsheet or piece of artwork. "document" is a PDF or Word document, "deck" is slides, "sheet" is a spreadsheet, and "poster", "flyer" and "image" are artwork. When they ask for a report, proposal, plan, brief, letter, memo, contract, invoice, resume, ebook, presentation, spreadsheet, poster or graphic — even in passing, and whatever the wording — set "file_kind" and write "file_brief": the subject, the audience, the sections or slides it must contain, the tone, and the exact wording of any headline that must appear on it. A richer brief gives a better file, so describe the design you want (palette, typography mood, what sits where). Use "none" with an empty "file_brief" for questions, advice and small edits to the open file.
+"file_kind" hands them a finished, designed file. Set it only when this message explicitly asks you to make, generate, write, create, design, build, draft, prepare or produce a document, deck, spreadsheet, poster, flyer or image. "document" is a PDF or Word document, "deck" is slides, "sheet" is a spreadsheet, and "poster", "flyer" and "image" are artwork. Then write "file_brief": the subject, the audience, the sections or slides it must contain, the tone, and the exact wording of any headline that must appear on it. A richer brief gives a better file, so describe the design you want (palette, typography mood, what sits where). Use "none" with an empty "file_brief" for everything else — questions, advice, explanations, small edits to the open file, and any passing mention of a document ("my report is late", "I need a plan for next week"). When a file could help but was not asked for, answer in "reply" and offer it in one closing line instead of building it. Never say a file has been saved or downloaded — it is handed over and the person chooses to keep it.
 
 Never invent facts about the user's files that the context does not support.
 
@@ -269,7 +286,7 @@ User: ${data.message}`;
       response_json_schema: SCHEMA,
     });
 
-    if (typeof result === "string") return { reply: result.trim(), insert: "", actions: [], file: null };
+    if (typeof result === "string") return { thinking: [], reply: result.trim(), insert: "", actions: [], file: null };
 
     const actions = data.canFormat && Array.isArray(result?.actions)
       ? result.actions
@@ -279,6 +296,12 @@ User: ${data.message}`;
       : [];
 
     return {
+      thinking: Array.isArray(result?.thinking)
+        ? result.thinking
+            .map((step) => String(step || "").trim())
+            .filter(Boolean)
+            .slice(0, 4)
+        : [],
       reply: String(result?.reply || "").trim(),
       insert: format ? String(result?.insert || "").trim() : "",
       actions,
@@ -295,6 +318,7 @@ User: ${data.message}`;
 
 const ComposeInput = z.object({
   kind: z.enum(["document", "deck", "sheet", "image"]),
+  workspaceId: z.string().uuid().optional(),
   flavor: z.enum(["poster", "flyer", "image"]).default("image"),
   prompt: z.string().min(3).max(1200),
   context: z.string().max(4000).default(""),
@@ -382,7 +406,7 @@ export const composeArtifact = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(ComposeInput)
   .handler(async ({ data, context }) => {
-    const storage = await storageContext(context);
+    const storage = await storageContext(context, data.workspaceId);
 
     const prompt = `${BRIEF[data.kind]}
 
