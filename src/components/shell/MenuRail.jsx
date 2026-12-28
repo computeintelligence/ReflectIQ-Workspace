@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { PanelLeftOpen } from "lucide-react";
+import { PanelLeftOpen, Sparkles } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { NAV_SECTIONS, isActivePath } from "@/components/shell/nav";
 import { cn } from "@/lib/utils";
@@ -41,6 +41,8 @@ export default function MenuRail({ pathname, onExpand }) {
           </div>
         ))}
       </div>
+
+      <Link to="/billing" aria-label="Plan and storage" title="Plan and storage" className="mb-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-white/70 hover:text-ink dark:hover:bg-white/10"><Sparkles {...ICON} /></Link>
 
       <button type="button" onClick={onExpand} aria-label="Open the menu" title="Open the menu" aria-expanded="false" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-white/70 hover:text-ink dark:hover:bg-white/10"><PanelLeftOpen {...ICON} /></button>
     </aside>

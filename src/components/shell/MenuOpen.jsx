@@ -5,6 +5,7 @@ import BrandLogo from "@/components/BrandLogo";
 import AiMark from "@/components/reflectiq/AiMark";
 import { ACCOUNT_ITEMS, isActivePath } from "@/components/shell/nav";
 import MenuSections from "@/components/shell/MenuSections";
+import PlanCard from "@/components/shell/PlanCard";
 import { cn } from "@/lib/utils";
 
 const FOOT = "grid h-8 w-8 place-items-center rounded-full text-ink-muted transition-colors hover:bg-muted hover:text-ink";
@@ -38,6 +39,9 @@ export default function MenuOpen({ pathname, onCollapse, onNavigate, className }
       </div>
 
       <div className="shrink-0 border-t border-line/80 p-2">
+        <div className="mb-1.5">
+          <PlanCard onNavigate={onNavigate} />
+        </div>
         <div className="rounded-2xl bg-white/80 p-1.5 shadow-[0_14px_30px_-24px_rgba(35,38,90,0.6)] dark:bg-white/5">
           {resources && (
             <ul className="pb-1.5">

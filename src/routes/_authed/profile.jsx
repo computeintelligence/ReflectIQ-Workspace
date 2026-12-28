@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { FileText, FolderOpen, LogOut, Mail, Palette, Settings } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Building2, CreditCard, LogOut, Mail, Sparkles, UserRound, Users } from "lucide-react";
 import { backend } from "@/api/backend";
-import { useAuth } from "@/lib/AuthContext";
+import AccountForm from "@/components/account/AccountForm";
+import BillingPanel from "@/components/billing/BillingPanel";
 import PageHero from "@/components/PageHero";
+import AiSettingsPanel from "@/components/profile/AiSettingsPanel";
+import TeamPanel from "@/components/teams/TeamPanel";
 import UserAvatar from "@/components/UserAvatar";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAccount } from "@/hooks/useAccount";
+import { useAuth } from "@/lib/AuthContext";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/profile")({
   ssr: false,
@@ -13,10 +20,17 @@ export const Route = createFileRoute("/_authed/profile")({
   component: ProfilePage,
 });
 
+const TABS = [
+  { id: "details", label: "Details", icon: UserRound },
+  { id: "billing", label: "Billing", icon: CreditCard },
+  { id: "assistant", label: "AI agent", icon: Sparkles },
+  { id: "team", label: "Team", icon: Users },
+];
+
 function Stat({ label, value }) {
   return (
     <div className="rounded-2xl bg-canvas/60 px-4 py-3 ring-1 ring-line/60">
-      <p className="text-[22px] font-medium tracking-tight tabular-nums text-ink">{value}</p>
+      <p className="text-[20px] font-medium tracking-tight tabular-nums text-ink">{value}</p>
       <p className="text-[11px] font-medium text-ink-muted">{label}</p>
     </div>
   );
@@ -24,7 +38,14 @@ function Stat({ label, value }) {
 
 function ProfilePage() {
   const { user, logout } = useAuth();
+  const { account, plan, refresh } = useAccount();
+  const [tab, setTab] = useState("details");
+  const [draftType, setDraftType] = useState("individual");
   const [books, setBooks] = useState(null);
+
+  useEffect(() => {
+    if (account?.type) setDraftType(account.type);
+  }, [account?.type]);
 
   useEffect(() => {
     let alive = true;
@@ -40,87 +61,124 @@ function ProfilePage() {
     };
   }, []);
 
+  const isOrganization = (account?.type || draftType) === "organization";
+  const displayName = isOrganization ? account?.company_name : account?.full_name;
   const totalWords = (books || []).reduce((sum, book) => sum + (book.word_count || 0), 0);
   const memberSince = user?.created_date
-    ? new Date(user.created_date).toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC",
-      })
+    ? new Date(user.created_date).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
     : null;
-
-  const links = [
-    { to: "/composer", label: "Documents", icon: FileText },
-    { to: "/design", label: "Design studio", icon: Palette },
-    { to: "/storage", label: "Storage", icon: FolderOpen },
-    { to: "/settings", label: "Settings", icon: Settings },
-  ];
 
   return (
     <div className="w-full space-y-6">
       <PageHero
         lead="Your"
         title="profile"
-        subtitle="Who you are in this workspace, and what you've made."
+        subtitle={
+          isOrganization
+            ? "Your organization's details, plan, assistant and team in one place."
+            : "Your details, plan and assistant in one place."
+        }
       />
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <section className="xl:col-span-2 rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
-          <div className="flex items-center gap-4">
-            <UserAvatar user={user} size="lg" />
-            <div className="min-w-0">
-              <p className="truncate text-lg font-medium text-ink">{user?.full_name || "Author"}</p>
-              <p className="flex items-center gap-1.5 truncate text-sm text-ink-muted">
-                <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                {user?.email}
-              </p>
-              {memberSince && (
-                <p className="mt-1 text-xs text-ink-muted">Member since {memberSince}</p>
-              )}
+      <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <UserAvatar user={user} size="lg" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-medium text-ink">{displayName || user?.full_name || "Your account"}</p>
+            <p className="flex items-center gap-1.5 truncate text-sm text-ink-muted">
+              <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
+              {user?.email}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink ring-1 ring-line/60">
+                {isOrganization ? <Building2 className="h-3 w-3" aria-hidden="true" /> : <UserRound className="h-3 w-3" aria-hidden="true" />}
+                {isOrganization ? "Organization" : "Individual"}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-medium text-white">
+                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                {plan.name} plan
+              </span>
+              {memberSince && <span className="text-[11.5px] text-ink-muted">Member since {memberSince}</span>}
             </div>
           </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Stat label="Documents" value={books ? books.length : "—"} />
-            <Stat label="Words written" value={totalWords.toLocaleString("en-US")} />
-            <Stat label="Designs" value={(books || []).filter((book) => book.design).length} />
-          </div>
-
-          <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-            Your name and email come from your sign-in and can't be edited here. The author name used on
-            designs is set per document in the design studio.
-          </p>
-        </section>
-
-        <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
-          <h2 className="text-[16px] font-medium tracking-tight text-ink">Jump back in</h2>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {links.map(({ to, label, icon: Icon }) => (
-              <li key={to}>
-                <Link
-                  to={to}
-                  className="flex h-11 items-center gap-2.5 rounded-full border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-ink/25"
-                >
-                  <Icon className="h-4 w-4 text-ink-muted" strokeWidth={1.6} aria-hidden="true" />
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
-          <h2 className="text-[16px] font-medium tracking-tight text-ink">Session</h2>
-          <Button
-            onClick={() => logout()}
-            variant="outline"
-            className="mt-4 h-11 rounded-full border-line bg-surface px-4 text-sm font-medium"
-          >
+          <Button onClick={() => logout()} variant="outline" className="h-10 rounded-full border-line bg-surface px-4 text-[12.5px] font-medium">
             <LogOut className="mr-2 h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
             Sign out
           </Button>
-        </section>
-      </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <Stat label="Documents" value={books ? books.length : "—"} />
+          <Stat label="Words written" value={totalWords.toLocaleString("en-US")} />
+          <Stat label="Designs" value={(books || []).filter((book) => book.design).length} />
+        </div>
+      </section>
+
+      <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-full bg-muted/60 p-1 sm:w-auto">
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <TabsTrigger key={id} value={id} className="h-9 gap-1.5 rounded-full px-3.5 text-[12.5px] data-[state=active]:bg-surface data-[state=active]:shadow-sm">
+              <Icon className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        <TabsContent value="details" className="mt-0">
+          <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[15px] font-medium text-ink">Account details</h2>
+                <p className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">
+                  {isOrganization ? "What the workspace and its invoices say about your organization." : "The personal details behind your account."}
+                </p>
+              </div>
+              <div className="flex rounded-full bg-muted/70 p-1" role="group" aria-label="Account type">
+                {[
+                  { id: "individual", label: "Individual", icon: UserRound },
+                  { id: "organization", label: "Organization", icon: Building2 },
+                ].map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setDraftType(id)}
+                    aria-pressed={draftType === id}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors",
+                      draftType === id ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink",
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-5">
+              <AccountForm
+                key={draftType}
+                type={draftType}
+                account={draftType === account?.type ? account : { ...account, company_name: "", company_size: "", industry: "", website: "", registration_number: "", billing_email: "", address: "" }}
+                email={user?.email}
+                onSaved={() => refresh()}
+                submitLabel="Save details"
+              />
+            </div>
+          </section>
+        </TabsContent>
+
+        <TabsContent value="billing" className="mt-0">
+          <BillingPanel />
+        </TabsContent>
+
+        <TabsContent value="assistant" className="mt-0">
+          <AiSettingsPanel />
+        </TabsContent>
+
+        <TabsContent value="team" className="mt-0">
+          <TeamPanel />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

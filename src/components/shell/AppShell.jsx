@@ -12,6 +12,7 @@ import ShellTopbar from "@/components/shell/ShellTopbar";
 import ChatHistory from "@/components/reflectiq/ChatHistory";
 import ReflectIQButton from "@/components/reflectiq/ReflectIQButton";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useAccount } from "@/hooks/useAccount";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +41,13 @@ export default function AppShell({ children }) {
   const [menuOpen, setMenuOpen] = useState(savedMenu);
   const [searching, setSearching] = useState(false);
   const [recent, setRecent] = useState(false);
+  const { needsOnboarding } = useAccount();
   const actions = useMemo(() => ({ openSearch: () => setSearching(true), openRecent: () => setRecent(true) }), []);
+
+  // A new account finishes its setup before it lands anywhere in the workspace.
+  useEffect(() => {
+    if (needsOnboarding) navigate({ to: "/onboarding", replace: true });
+  }, [needsOnboarding, navigate]);
 
   const fullWindow = FULL_WINDOW_PATH.test(pathname);
   const flush = FLUSH_PATH.test(pathname);

@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, Bell, CalendarDays, ClipboardList, FileText, FolderOpen, Home, Mail, Palette, PenTool, Plug, Presentation, Settings, Table2, UserRound, Video, Workflow,
+  ArrowLeftRight, Bell, CalendarDays, ClipboardList, CreditCard, FileText, FolderOpen, Home, Mail, Palette, PenTool, Plug, Presentation, Settings, Table2, UserRound, Users, Video, Workflow,
 } from "lucide-react";
 
 // Every destination in the workspace, grouped the way the open menu shows them.
@@ -41,6 +41,8 @@ export const NAV_SECTIONS = [
 
 export const ACCOUNT_ITEMS = [
   { to: "/notifications", label: "Notifications", icon: Bell },
+  { to: "/teams", label: "Teams", icon: Users },
+  { to: "/billing", label: "Billing", icon: CreditCard },
   { to: "/profile", label: "Profile", icon: UserRound },
   { to: "/settings", label: "Settings", icon: Settings },
 ];

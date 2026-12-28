@@ -4,6 +4,7 @@ import { createBackend } from "@/api/backend";
 import { supabase } from "@/api/supabaseClient";
 import { bearerToken, createRequestClient, getServiceClient, userFromToken } from "@/lib/supabase-admin.server";
 import { generateImage, generateVideo, invokeLLM, readStoredDocument } from "@/lib/ai.server";
+import { AI_COST, assertAiAllowed, recordAiUse } from "@/lib/billing.server";
 
 // Every server function and server route gets `context.getBackend()`: the app's
 // data layer acting as the visitor whose Supabase access token the call carried,
@@ -12,14 +13,26 @@ import { generateImage, generateVideo, invokeLLM, readStoredDocument } from "@/l
 export const buildBackend = createServerOnlyFn(async (token) => {
   const visitor = createBackend(createRequestClient(token));
   const admin = createBackend(await getServiceClient());
+  // Every signed-in AI call is checked against the plan first — its daily request
+  // limit and its monthly credits — and charged afterwards. A job with no visitor
+  // behind it (an automation running on its own) belongs to nobody's allowance.
+  const charged = (run, credits) => async (args) => {
+    const user = await userFromToken(token);
+    if (!user) return run(args);
+    await assertAiAllowed(user.id);
+    const result = await run(args);
+    await recordAiUse(user.id, credits);
+    return result;
+  };
+
   const serviceRole = {
     ...admin,
     integrations: {
       Core: {
         ...admin.integrations.Core,
-        InvokeLLM: invokeLLM,
-        GenerateImage: generateImage,
-        GenerateVideo: generateVideo,
+        InvokeLLM: charged(invokeLLM, AI_COST.text),
+        GenerateImage: charged(generateImage, AI_COST.image),
+        GenerateVideo: charged(generateVideo, AI_COST.video),
         // Turns a stored document's bytes into Markdown, so an upload's real
         // words reach the model instead of being dropped.
         ConvertDocument: ({ file_uri }) => readStoredDocument(file_uri),
