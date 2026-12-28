@@ -85,7 +85,7 @@ export default function AppShell({ children }) {
         <header className="pt-safe sticky top-0 z-40 shrink-0 bg-surface/85 backdrop-blur-xl print:hidden md:hidden">
           <div className="flex h-14 items-center gap-2 px-3">
             <button type="button" onClick={() => setDrawer(true)} aria-label="Open the menu" className="round-button h-10 w-10"><Menu className="h-[18px] w-[18px]" aria-hidden="true" /></button>
-            <Link to="/home" aria-label="ReflectIQ Workspace home" className="mr-auto"><BrandLogo size={26} /></Link>
+            <Link to="/home" aria-label="ReflectIQ Workspace home" className="mr-auto"><BrandLogo size={26} showMark={false} /></Link>
             <button type="button" onClick={() => setSearching(true)} aria-label="Search" className="round-button h-10 w-10"><Search className="h-[18px] w-[18px]" aria-hidden="true" /></button>
             {pathname !== "/reflectiq" && <ReflectIQButton className="h-10 px-3" />}
             <Link to="/profile" aria-label="Your profile"><UserAvatar user={user} size="sm" /></Link>
