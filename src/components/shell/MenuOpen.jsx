@@ -1,15 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { PanelLeftClose } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
-import AiMark from "@/components/reflectiq/AiMark";
-import { isActivePath } from "@/components/shell/nav";
 import MenuSections from "@/components/shell/MenuSections";
 import PlanCard from "@/components/shell/PlanCard";
+import WorkspaceSwitcher from "@/components/shell/WorkspaceSwitcher";
 import { cn } from "@/lib/utils";
 
 const FOOT = "grid h-8 w-8 place-items-center rounded-full text-ink-muted transition-colors hover:bg-muted hover:text-ink";
 
-// The menu opened out: the assistant first, every app by name, and the plan at the
+// The menu opened out: the workspace first, every app by name, and the plan at the
 // foot. The phone drawer shows the same thing.
 export default function MenuOpen({ pathname, onCollapse, onNavigate, className }) {
   return (
@@ -28,10 +27,7 @@ export default function MenuOpen({ pathname, onCollapse, onNavigate, className }
 
       <div className="min-h-0 flex-1 overflow-y-auto pt-4 [scrollbar-width:none]">
         <div className="px-3 pb-3">
-          <Link to="/reflectiq" onClick={onNavigate} aria-current={pathname === "/reflectiq" ? "page" : undefined} className="flex h-11 items-center justify-center gap-2 rounded-full bg-white text-[13px] font-medium text-ink shadow-[0_10px_22px_-16px_rgba(35,38,90,0.6)] transition-transform hover:-translate-y-px dark:bg-white/10">
-            <AiMark className="h-4 w-4" aria-hidden="true" />
-            Ask ReflectIQ
-          </Link>
+          <WorkspaceSwitcher onNavigate={onNavigate} />
         </div>
         <MenuSections pathname={pathname} onNavigate={onNavigate} />
       </div>

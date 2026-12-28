@@ -38,6 +38,13 @@ export function greeting() {
   return "Good evening";
 }
 
+// The one word a greeting uses from a workspace or a person's name.
+export function firstWord(name) {
+  const clean = String(name || "").trim();
+  if (!clean) return "there";
+  return clean.split(/\s+/)[0];
+}
+
 export function firstName(user) {
   const name = user?.full_name?.trim();
   if (name) return name.split(/\s+/)[0];

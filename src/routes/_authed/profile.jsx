@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Building2, CreditCard, LogOut, Mail, Sparkles, UserRound, Users } from "lucide-react";
+import { Building2, CreditCard, ImagePlus, Loader2, LogOut, Mail, Sparkles, UserRound, Users } from "lucide-react";
+import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import AccountForm from "@/components/account/AccountForm";
 import BillingPanel from "@/components/billing/BillingPanel";
@@ -11,6 +12,7 @@ import UserAvatar from "@/components/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAccount } from "@/hooks/useAccount";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 
@@ -39,9 +41,12 @@ function Stat({ label, value }) {
 function ProfilePage() {
   const { user, logout } = useAuth();
   const { account, plan, refresh } = useAccount();
+  const { workspace, displayName, logoUrl, saveLogo } = useWorkspace();
   const [tab, setTab] = useState("details");
   const [draftType, setDraftType] = useState("individual");
   const [books, setBooks] = useState(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const logoFile = useRef(null);
 
   useEffect(() => {
     if (account?.type) setDraftType(account.type);
@@ -62,7 +67,21 @@ function ProfilePage() {
   }, []);
 
   const isOrganization = (account?.type || draftType) === "organization";
-  const displayName = isOrganization ? account?.company_name : account?.full_name;
+
+  const changeLogo = async (event) => {
+    const chosen = event.target.files?.[0];
+    event.target.value = "";
+    if (!chosen) return;
+    setLogoBusy(true);
+    try {
+      await saveLogo(chosen);
+      toast.success("Logo updated");
+    } catch (error) {
+      toast.error(error?.message || "We couldn't save that logo.");
+    } finally {
+      setLogoBusy(false);
+    }
+  };
   const totalWords = (books || []).reduce((sum, book) => sum + (book.word_count || 0), 0);
   const memberSince = user?.created_date
     ? new Date(user.created_date).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
@@ -82,9 +101,26 @@ function ProfilePage() {
 
       <section className="rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
         <div className="flex flex-wrap items-center gap-4">
-          <UserAvatar user={user} size="lg" />
+          <div className="relative shrink-0">
+            <UserAvatar user={user} name={displayName} logoUrl={logoUrl} size="lg" />
+            <button
+              type="button"
+              onClick={() => logoFile.current?.click()}
+              disabled={logoBusy || !workspace}
+              aria-label="Change workspace logo"
+              title="Change logo"
+              className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-surface text-ink-muted ring-1 ring-line/70 transition-colors hover:text-ink disabled:opacity-60"
+            >
+              {logoBusy ? (
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              ) : (
+                <ImagePlus className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
+              )}
+            </button>
+            <input ref={logoFile} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" onChange={changeLogo} />
+          </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-lg font-medium text-ink">{displayName || user?.full_name || "Your account"}</p>
+            <p className="truncate text-lg font-medium text-ink">{displayName}</p>
             <p className="flex items-center gap-1.5 truncate text-sm text-ink-muted">
               <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
               {user?.email}

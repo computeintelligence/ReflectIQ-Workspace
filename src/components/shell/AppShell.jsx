@@ -13,6 +13,7 @@ import ChatHistory from "@/components/reflectiq/ChatHistory";
 import ReflectIQButton from "@/components/reflectiq/ReflectIQButton";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useAccount } from "@/hooks/useAccount";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ export default function AppShell({ children }) {
   const [searching, setSearching] = useState(false);
   const [recent, setRecent] = useState(false);
   const { needsOnboarding } = useAccount();
+  const { displayName, logoUrl } = useWorkspace();
   const actions = useMemo(() => ({ openSearch: () => setSearching(true), openRecent: () => setRecent(true) }), []);
 
   // A new account finishes its setup before it lands anywhere in the workspace.
@@ -88,7 +90,7 @@ export default function AppShell({ children }) {
             <Link to="/home" aria-label="ReflectIQ Workspace home" className="mr-auto"><BrandLogo size={26} showMark={false} /></Link>
             <button type="button" onClick={() => setSearching(true)} aria-label="Search" className="round-button h-10 w-10"><Search className="h-[18px] w-[18px]" aria-hidden="true" /></button>
             {pathname !== "/reflectiq" && <ReflectIQButton className="h-10 px-3" />}
-            <Link to="/profile" aria-label="Your profile"><UserAvatar user={user} size="sm" /></Link>
+            <Link to="/profile" aria-label="Your profile"><UserAvatar user={user} name={displayName} logoUrl={logoUrl} size="sm" /></Link>
           </div>
         </header>
 

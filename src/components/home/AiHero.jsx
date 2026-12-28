@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUp } from "lucide-react";
-import { firstName } from "@/lib/format";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { firstWord } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const CATEGORIES = [
@@ -47,8 +48,9 @@ const SUGGESTIONS = {
 
 // The home page opens with a quiet greeting and the assistant's composer: one
 // prompt field, the categories inside it, and the suggestions that fill it.
-export default function AiHero({ user }) {
+export default function AiHero() {
   const navigate = useNavigate();
+  const { displayName } = useWorkspace();
   const [category, setCategory] = useState("all");
   const [prompt, setPrompt] = useState("");
 
@@ -70,7 +72,7 @@ export default function AiHero({ user }) {
         id="ai-hero-heading"
         className="break-words text-center font-display text-[30px] font-medium leading-[1.1] tracking-[-0.025em] text-ink sm:text-[42px]"
       >
-        <span className="block text-ink-muted">Hi {firstName(user)},</span>
+        <span className="block text-ink-muted">Hi {firstWord(displayName)},</span>
         what shall we make today?
       </h1>
       <p className="mx-auto mt-3 max-w-md text-center text-[14px] leading-relaxed text-ink-muted">

@@ -4,6 +4,7 @@ import { Bell, Download, Loader2, LogOut, Moon, Settings, Sun, Trash2, UserRound
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
 import { useAuth } from "@/lib/AuthContext";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useTheme } from "@/components/ThemeProvider";
 import PageHero from "@/components/PageHero";
 import UserAvatar from "@/components/UserAvatar";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/_authed/settings")({
 
 function SettingsPage() {
   const { user, logout } = useAuth();
+  const { displayName, logoUrl } = useWorkspace();
   const { theme, setTheme } = useTheme();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
@@ -94,9 +96,9 @@ function SettingsPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         <section className="xl:col-span-2 rounded-3xl bg-surface p-5 shadow-soft ring-1 ring-line/60 sm:p-6">
           <div className="flex items-center gap-3.5">
-            <UserAvatar user={user} size="lg" />
+            <UserAvatar user={user} name={displayName} logoUrl={logoUrl} size="lg" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-medium text-ink">{user?.full_name || "Author"}</p>
+              <p className="truncate text-base font-medium text-ink">{displayName}</p>
               <p className="truncate text-sm text-ink-muted">{user?.email}</p>
             </div>
             <Button

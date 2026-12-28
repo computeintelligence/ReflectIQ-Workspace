@@ -1,5 +1,5 @@
-import { useAuth } from "@/lib/AuthContext";
-import { firstName } from "@/lib/format";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { firstWord } from "@/lib/format";
 import { CalendarIcon, LayersIcon, TeamIcon } from "@/components/reflectiq/welcome-icons";
 
 const CARDS = [
@@ -26,11 +26,11 @@ const CARDS = [
 // An empty conversation: a greeting, three ways to begin, and the assistant
 // itself peeking over the last card.
 export default function AiWelcome({ onPick }) {
-  const { user } = useAuth();
+  const { displayName } = useWorkspace();
   return (
     <section aria-labelledby="ai-welcome" className="mx-auto w-full max-w-[528px] pt-4 sm:pt-7 xl:max-w-[660px]">
       <h1 id="ai-welcome" className="max-w-[440px] font-display text-[27px] font-medium leading-[1.03] tracking-[-0.02em] text-ink sm:text-[31px] xl:max-w-[540px] xl:text-[39px]">
-        <span className="text-[#5c6b78] dark:text-ink-muted">Hi {firstName(user)},</span> Ready to Achieve Great Things?
+        <span className="text-[#5c6b78] dark:text-ink-muted">Hi {firstWord(displayName)},</span> Ready to Achieve Great Things?
       </h1>
 
       <ul className="mt-28 grid items-start gap-1 sm:mt-9 sm:grid-cols-3 xl:mt-12 xl:gap-1.5">
