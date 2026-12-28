@@ -4,14 +4,9 @@ import { toast } from "sonner";
 import { Download, FileDown, FolderPlus, Loader2, X } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { backend } from "@/api/backend";
-import {
-  deckSnapshot,
-  documentPdf,
-  downloadDocx,
-  downloadXlsx,
-  fileSlug,
-  sheetSnapshot,
-} from "@/lib/reflectiq-files";
+import { deckSnapshot, downloadXlsx, fileSlug, sheetSnapshot } from "@/lib/reflectiq-files";
+import { documentPdf } from "@/lib/doc-pdf";
+import { downloadDocx } from "@/lib/doc-docx";
 import { exportHandoutPdf } from "@/lib/slide-export";
 import { downloadImage, saveImageToStorage } from "@/lib/image-files";
 import { cn } from "@/lib/utils";

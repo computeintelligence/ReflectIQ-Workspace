@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ACCOUNT_ITEMS, NAV_SECTIONS, isActivePath } from "@/components/shell/nav";
+import { NAV_SECTIONS, isActivePath } from "@/components/shell/nav";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-const GROUPS = [...NAV_SECTIONS, { id: "account", label: "Account", items: ACCOUNT_ITEMS }];
+const GROUPS = NAV_SECTIONS;
 
 // Every app at once, for when the menu is folded to its icons.
 export default function AppsPopover({ pathname, children }) {

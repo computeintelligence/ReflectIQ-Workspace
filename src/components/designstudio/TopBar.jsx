@@ -31,7 +31,7 @@ export default function TopBar({ name, onName, save, onRetrySave, panels, onPane
 
       <label className="group flex min-w-0 items-center gap-1.5">
         {/* The hidden copy sizes the field to the title, so the pencil sits beside it. */}
-        <span className="grid min-w-0 max-w-[320px]">
+        <span className="grid min-w-0 max-w-[130px] sm:max-w-[320px]">
           <span aria-hidden="true" className="invisible col-start-1 row-start-1 overflow-hidden whitespace-pre px-1 py-0.5 text-[14px] font-semibold">
             {name || " "}
           </span>
@@ -68,7 +68,7 @@ export default function TopBar({ name, onName, save, onRetrySave, panels, onPane
                 : `Last saved ${ago(save.at, now)}`}
         </span>
         <UserAvatar user={user} size="sm" className="h-8 w-8 ring-2 ring-white" />
-        <IconButton label={panels ? "Hide the side panels" : "Show the side panels"} active={!panels} onClick={onPanels}>
+        <IconButton label={panels ? "Hide the side panels" : "Show the side panels"} active={!panels} onClick={onPanels} className="hidden md:inline-flex">
           <PanelsTopLeft className="h-4 w-4" />
         </IconButton>
 
@@ -81,14 +81,14 @@ export default function TopBar({ name, onName, save, onRetrySave, panels, onPane
             aiOpen ? "border-[#6d4aff] bg-[#6d4aff] text-white" : "border-[#d9d0ff] bg-[#f4f1ff] text-[#5a3de0] hover:bg-[#ebe6ff]"
           )}
         >
-          <AiMark className="h-3.5 w-3.5" /> ReflectIQ
+          <AiMark className="h-3.5 w-3.5" /> <span className="hidden sm:inline">ReflectIQ</span>
         </button>
 
         <button
           type="button"
           onClick={onShare}
           disabled={busy}
-          className="flex h-9 items-center gap-1.5 rounded-xl border border-[#e8e8eb] bg-white px-3.5 text-[12.5px] font-semibold text-[#141418] hover:bg-[#f3f3f5] disabled:opacity-60"
+          className="hidden h-9 items-center gap-1.5 rounded-xl border border-[#e8e8eb] bg-white px-3.5 text-[12.5px] font-semibold text-[#141418] hover:bg-[#f3f3f5] disabled:opacity-60 sm:flex"
         >
           <Share2 className="h-3.5 w-3.5" /> Share
         </button>

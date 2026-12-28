@@ -6,7 +6,7 @@ import { AuthProvider } from "@/lib/AuthContext";
 import { ReflectIQProvider } from "@/components/reflectiq/ReflectIQProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ServiceWorker from "@/components/ServiceWorker";
-import { BRAND_LOGO_URL } from "@/lib/brand";
+import SplashScreen from "@/components/shell/SplashScreen";
 import appCss from "@/index.css?url";
 
 export const Route = createRootRoute({
@@ -29,8 +29,8 @@ export const Route = createRootRoute({
         href: "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&family=Inter:wght@300..800&family=Outfit:wght@400..700&family=Lora:wght@400;600&family=Merriweather:wght@400;700&family=Playfair+Display:wght@400;600&family=Libre+Baskerville:wght@400;700&family=Crimson+Text:wght@400;600&family=DM+Serif+Display&family=Roboto+Slab:wght@400;600&family=Poppins:wght@400;600&family=Montserrat:wght@400;600&family=Source+Sans+3:wght@400;600&family=Nunito:wght@400;600&family=Work+Sans:wght@400;600&family=Roboto:wght@400;700&family=Open+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap",
       },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "icon", href: BRAND_LOGO_URL },
-      { rel: "apple-touch-icon", href: BRAND_LOGO_URL },
+      { rel: "icon", href: "/images/robot.webp" },
+      { rel: "apple-touch-icon", href: "/images/robot.webp" },
     ],
   }),
   errorComponent: DefaultCatchBoundary,
@@ -42,6 +42,7 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <ThemeProvider>
+      <SplashScreen />
       <AuthProvider>
         <ReflectIQProvider>
           <Outlet />

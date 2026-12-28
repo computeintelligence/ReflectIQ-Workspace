@@ -1,7 +1,9 @@
 import { useRef } from "react";
+import { Link } from "@tanstack/react-router";
 import AiMark from "@/components/reflectiq/AiMark";
-import { FileImage, FileText, ImagePlus, Loader2, Megaphone, Mic, MoreHorizontal, Navigation, Plus, Presentation, Search, Snowflake, Table2 } from "lucide-react";
+import { FileImage, FileText, ImagePlus, Loader2, Megaphone, Mic, MoreHorizontal, Navigation, Plus, Presentation, Search, Sparkles, Table2 } from "lucide-react";
 import AttachedFiles from "@/components/reflectiq/AttachedFiles";
+import CreditsMeter from "@/components/reflectiq/CreditsMeter";
 import useDictation from "@/components/reflectiq/useDictation";
 import { useShell } from "@/components/shell/ShellContext";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -29,9 +31,18 @@ export default function AiComposer({ composer }) {
 
   return (
     <div className="mx-auto w-full max-w-[528px] shrink-0 rounded-[20px] bg-[rgba(230,233,246,0.6)] p-1.5 pt-0 backdrop-blur dark:bg-white/5 xl:max-w-[660px]">
-      <div className="flex h-8 items-center justify-between gap-3 px-2 text-[11px] text-ink-muted xl:h-9 xl:text-[12px]">
-        <span className="flex items-center gap-1.5 truncate"><AiMark className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />Works with your files and apps</span>
-        <span className="flex shrink-0 items-center gap-1.5"><Snowflake className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />Powered by ReflectIQ</span>
+      <div className="flex h-8 items-center justify-between gap-2 px-2 text-[11px] text-ink-muted xl:h-9 xl:text-[12px]">
+        <span className="hidden min-w-0 items-center gap-1.5 truncate sm:flex"><AiMark className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} aria-hidden="true" />Works with your files and apps</span>
+        <span className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <CreditsMeter className="min-w-0" />
+          <Link
+            to="/billing"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-1 font-medium text-ink transition-colors hover:bg-white/70 dark:hover:bg-white/10"
+          >
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
+            Upgrade
+          </Link>
+        </span>
       </div>
 
       <div className="rounded-2xl bg-surface p-3.5 shadow-[0_10px_30px_-24px_rgba(35,38,90,0.6)]">
@@ -60,7 +71,9 @@ export default function AiComposer({ composer }) {
           </button>
         </div>
 
-        <div className="mt-3 flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+        {/* Wrapped rather than scrolled sideways, so every shortcut stays visible
+            on a phone instead of being cut off at the edge. */}
+        <div className="mt-3 flex flex-wrap gap-1 pb-0.5">
           <button type="button" disabled={working} onClick={() => create("document")} className={CHIP}><FileText {...CHIP_ICON} />Write a report</button>
           <button type="button" disabled={working} onClick={() => create("image", "image")} className={CHIP}><ImagePlus {...CHIP_ICON} />Make an image</button>
           <button type="button" onClick={openSearch} className={CHIP}><Search {...CHIP_ICON} />Search</button>

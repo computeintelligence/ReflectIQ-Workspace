@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { backend } from "@/api/backend";
-import { useAuth } from "@/lib/AuthContext";
 import { createDocument as createDocumentRecord } from "@/lib/documents";
 import AiHero from "@/components/home/AiHero";
 import AppsGrid from "@/components/home/AppsGrid";
@@ -21,7 +20,6 @@ const MONTHS = 8;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function HomePage() {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
@@ -150,7 +148,7 @@ function HomePage() {
 
   return (
     <div className="space-y-7 pb-2">
-      <AiHero user={user} />
+      <AiHero />
 
       <AppsGrid counts={counts} />
 

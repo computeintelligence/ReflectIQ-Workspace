@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useAuth } from "@/lib/AuthContext";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import useMeetLevels from "@/hooks/useMeetLevels";
 import useMeetMedia from "@/hooks/useMeetMedia";
 import useMeetPeers from "@/hooks/useMeetPeers";
@@ -25,8 +25,8 @@ const EMPTY_SCENE = { tiles: [], screen: null, audio: [] };
 // One meeting from start to finish: the green room, the call, and the screen
 // after it. Nothing is announced or sent until `phase` is "call".
 export default function MeetRoom({ roomId }) {
-  const { user } = useAuth();
-  const name = user?.full_name || user?.email?.split("@")[0] || "Guest";
+  const { displayName } = useWorkspace();
+  const name = displayName || "Guest";
   const title = `ReflectIQ Meet, ${meetingDateLabel()}`;
 
   const [phase, setPhase] = useState("lobby");

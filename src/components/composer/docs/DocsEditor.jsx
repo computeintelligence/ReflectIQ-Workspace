@@ -35,7 +35,7 @@ import useProofread from "@/hooks/useProofread";
 import useReflectIQStudio from "@/hooks/useReflectIQStudio";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { backend } from "@/api/backend";
-import { useAuth } from "@/lib/AuthContext";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { downloadDocx, downloadHtml, printDocument } from "@/lib/export/document";
 import { downloadMarkdown, fontStack, outlineOf } from "@/lib/docs-editor";
 import { mdToHtml } from "@/lib/rich-text";
@@ -103,8 +103,8 @@ export default function DocsEditor({
   const [citing, setCiting] = useState(false);
   const [pens, setPens] = useState(START_PENS);
   const [tool, setTool] = useState(null);
-  const { user } = useAuth();
-  const author = user?.full_name?.trim() || user?.email || "You";
+  const { displayName } = useWorkspace();
+  const author = displayName || "You";
 
   useCommandShortcut(setPalette);
 

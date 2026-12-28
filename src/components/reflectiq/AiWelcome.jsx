@@ -1,5 +1,5 @@
-import { useAuth } from "@/lib/AuthContext";
-import { firstName } from "@/lib/format";
+import { useWorkspace } from "@/hooks/useWorkspace";
+import { firstWord } from "@/lib/format";
 import { CalendarIcon, LayersIcon, TeamIcon } from "@/components/reflectiq/welcome-icons";
 
 const CARDS = [
@@ -26,11 +26,11 @@ const CARDS = [
 // An empty conversation: a greeting, three ways to begin, and the assistant
 // itself peeking over the last card.
 export default function AiWelcome({ onPick }) {
-  const { user } = useAuth();
+  const { displayName } = useWorkspace();
   return (
     <section aria-labelledby="ai-welcome" className="mx-auto w-full max-w-[528px] pt-4 sm:pt-7 xl:max-w-[660px]">
       <h1 id="ai-welcome" className="max-w-[440px] font-display text-[27px] font-medium leading-[1.03] tracking-[-0.02em] text-ink sm:text-[31px] xl:max-w-[540px] xl:text-[39px]">
-        <span className="text-[#5c6b78] dark:text-ink-muted">Hi {firstName(user)},</span> Ready to Achieve Great Things?
+        <span className="text-[#5c6b78] dark:text-ink-muted">Hi {firstWord(displayName)},</span> Ready to Achieve Great Things?
       </h1>
 
       <ul className="mt-28 grid items-start gap-1 sm:mt-9 sm:grid-cols-3 xl:mt-12 xl:gap-1.5">
@@ -39,7 +39,7 @@ export default function AiWelcome({ onPick }) {
             {index === 2 && (
               <>
                 <img src="/images/robot.webp" alt="" width="640" height="624" className="pointer-events-none absolute bottom-[calc(100%-7px)] left-[20%] z-10 w-[98px] xl:w-[122px]" />
-                <p className="absolute bottom-[calc(100%+58px)] left-[70%] z-10 whitespace-nowrap rounded-xl rounded-bl-[3px] bg-white px-2.5 py-1.5 text-[11px] leading-[1.25] text-[#4b5160] shadow-[0_10px_24px_-16px_rgba(35,38,90,0.6)] max-sm:left-[54%] xl:bottom-[calc(100%+76px)] xl:text-[12.5px]">
+                <p className="absolute bottom-[calc(100%+58px)] left-[70%] z-10 whitespace-nowrap rounded-xl rounded-bl-[3px] bg-white px-2.5 py-1.5 text-[11px] leading-[1.25] text-[#4b5160] shadow-[0_10px_24px_-16px_rgba(35,38,90,0.6)] max-sm:left-auto max-sm:right-2 xl:bottom-[calc(100%+76px)] xl:text-[12.5px]">
                   Hey there! 👋<br />
                   <span className="font-medium text-[#17162b]">Need a boost?</span>
                 </p>

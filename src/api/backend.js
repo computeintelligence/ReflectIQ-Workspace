@@ -1,4 +1,11 @@
 import { FILES_BUCKET, MEDIA_BUCKET, supabase } from "@/api/supabaseClient";
+import { whenWorkspaceId } from "@/lib/workspace-scope";
+
+// The records that belong to one workspace: the files in Storage, the documents
+// and designs written in the app, and the chapters inside them. Reads see the
+// workspace the menu has selected and writes are filed under it, so each
+// workspace keeps its own work.
+const WORKSPACE_TABLES = new Set(["doc_files", "books", "chapters"]);
 
 // The app's backend, on Supabase. `backend` keeps the shape the pages already
 // call (entities, auth, integrations.Core) so the data layer stays the same
@@ -76,8 +83,20 @@ function applyUpdate(values) {
 }
 
 export function createEntityApi(client, table) {
+  const scoped = WORKSPACE_TABLES.has(table);
+
+  const inWorkspace = async (values) => {
+    if (!scoped) return values;
+    const workspaceId = values.workspace_id || (await whenWorkspaceId());
+    return workspaceId ? { ...values, workspace_id: workspaceId } : values;
+  };
+
   const select = async (filters, options = {}) => {
     let query = client.from(table).select("*", { count: "exact" });
+    if (scoped) {
+      const workspaceId = await whenWorkspaceId();
+      if (workspaceId) query = query.eq("workspace_id", workspaceId);
+    }
     query = applySort(applyFilters(query, filters), options.sort);
     const limit = Number(options.limit) || 1000;
     const skip = Number(options.skip) || 0;
@@ -109,7 +128,7 @@ export function createEntityApi(client, table) {
       return data;
     },
     async create(values) {
-      const { data, error } = await client.from(table).insert(values).select().single();
+      const { data, error } = await client.from(table).insert(await inWorkspace(values)).select().single();
       if (error) throw fail(error, "We couldn't save that.");
       return data;
     },
@@ -134,17 +153,23 @@ export function createEntityApi(client, table) {
       return true;
     },
     async bulkCreate(rows = []) {
-      const { data, error } = await client.from(table).insert(rows).select();
+      const filed = await Promise.all(rows.map((row) => inWorkspace(row)));
+      const { data, error } = await client.from(table).insert(filed).select();
       if (error) throw fail(error, "We couldn't save those.");
       return data ?? [];
     },
     async bulkUpdate(rows = []) {
-      const { data, error } = await client.from(table).upsert(rows).select();
+      const filed = await Promise.all(rows.map((row) => inWorkspace(row)));
+      const { data, error } = await client.from(table).upsert(filed).select();
       if (error) throw fail(error, "We couldn't save those.");
       return data ?? [];
     },
     async count(filters = {}) {
       let query = client.from(table).select("id", { count: "exact", head: true });
+      if (scoped) {
+        const workspaceId = await whenWorkspaceId();
+        if (workspaceId) query = query.eq("workspace_id", workspaceId);
+      }
       query = applyFilters(query, filters);
       const { count, error } = await query;
       if (error) throw fail(error, "We couldn't count those.");

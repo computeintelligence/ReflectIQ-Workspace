@@ -4,16 +4,18 @@ import { LockKeyhole } from "lucide-react";
 import DocTitle from "@/components/office/DocTitle";
 import SheetEditor from "@/components/office/SheetEditor";
 import { seal, unseal } from "@/lib/sheet/crypt";
+import { useWorkspace } from "@/hooks/useWorkspace";
 
 // One spreadsheet as it is stored. A file with a password is opened here, in the
 // browser, and sealed again every time it is saved.
 export default function SheetFile({ file, save, user }) {
   const navigate = useNavigate();
+  const { displayName } = useWorkspace();
   const [open, setOpen] = useState(() => (file.snapshot?.sealed ? null : { file }));
   const [password, setPassword] = useState("");
   const [starred, setStarred] = useState(Boolean(file.starred));
   if (!open) return <Gate file={file} onOpen={(snapshot, pass) => { setPassword(pass); setOpen({ file: { ...file, snapshot } }); }} />;
-  const me = { id: user?.id, name: user?.full_name || user?.email?.split("@")[0] || "You" };
+  const me = { id: user?.id, name: displayName || "You" };
   return (
     <SheetEditor
       key={file.id}

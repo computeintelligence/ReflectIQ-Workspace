@@ -195,3 +195,25 @@ preview and in the EPUB stylesheet, and the print view adds a repeating running 
 `@bottom-center` folio rule for engines that support CSS margin boxes. Browsers that do not print
 page numbers themselves are honest about it: the on-screen preview shows the folio the layout asks
 for.
+
+## 27. The account, plan and credits are one server-owned record
+
+An account is either an individual's or an organization's, and both forms write the same `accounts`
+row the profile edits later — the onboarding asks for the choice first so the organization form
+collects company details (name, size, industry, VAT number, billing email, address) while the
+individual form collects only personal ones. The plan, its credit balance and its team live in
+`subscriptions` and `team_members`, which the browser may read but never write: changing a plan,
+buying credits or adding a teammate runs in a server function that checks the caller and then writes
+with the service role. That keeps a plan from being set by editing a request, and it is the same
+reason the AI allowance is applied where the AI itself is called — every signed-in AI call in
+`buildBackend` checks the plan's daily request limit and monthly credits first and records what it
+spent afterwards, so a limit cannot be bypassed by calling the assistant from a different screen. A
+background job with no visitor behind it (an automation running on its own) belongs to nobody's
+allowance and is not charged.
+
+Plans are Free (5 GB, 25 credits, 5 AI requests a day, no teams), Premium ($20: 25 GB, 100 credits,
+36 a day, teams) and Ultra ($40: 50 GB, 250 credits, 65 a day, teams), with credit packs on the two
+paid plans. Storage in use is summed from the files and assets a person owns through the
+`account_storage` view, so the sidebar card and the billing page read the same number. Card payments
+are not connected yet: choosing a plan or a credit pack applies it to the account immediately and
+charges nothing, and the billing page says so rather than implying a subscription was bought.

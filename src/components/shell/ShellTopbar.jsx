@@ -5,12 +5,14 @@ import { useShell } from "@/components/shell/ShellContext";
 import ReflectIQButton from "@/components/reflectiq/ReflectIQButton";
 import { useTheme } from "@/components/ThemeProvider";
 import UserAvatar from "@/components/UserAvatar";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/lib/AuthContext";
 
 // The bar above every page: where you are, a way to search the workspace, and
 // the few things that apply everywhere.
 export default function ShellTopbar({ page, pathname, onRefresh }) {
   const { user } = useAuth();
+  const { displayName, logoUrl } = useWorkspace();
   const { openSearch } = useShell();
   const { theme, setTheme } = useTheme();
   const Icon = page?.icon || LayoutGrid;
@@ -38,7 +40,7 @@ export default function ShellTopbar({ page, pathname, onRefresh }) {
           {dark ? <Sun className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" /> : <Moon className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
         </button>
         <Link to="/notifications" aria-label="Notifications" title="Notifications" className="round-button h-9 w-9"><Bell className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" /></Link>
-        <Link to="/profile" aria-label="Your profile" title="Your profile"><UserAvatar user={user} size="sm" /></Link>
+        <Link to="/profile" aria-label="Your profile" title="Your profile"><UserAvatar user={user} name={displayName} logoUrl={logoUrl} size="sm" /></Link>
         <ReflectIQButton />
       </div>
     </header>

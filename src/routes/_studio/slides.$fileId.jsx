@@ -10,6 +10,7 @@ import ErrorState from "@/components/ErrorState";
 import LoadingState from "@/components/LoadingState";
 import { Button } from "@/components/ui/button";
 import { openSharedDeck, saveSharedDeck } from "@/lib/deck-fns";
+import { useWorkspace } from "@/hooks/useWorkspace";
 
 export const Route = createFileRoute("/_studio/slides/$fileId")({
   ssr: false,
@@ -22,6 +23,9 @@ function SlidePage() {
   const { fileId } = Route.useParams();
   const { key } = Route.useSearch();
   const { user } = Route.useRouteContext();
+  // Comments, chat and versions carry the workspace's name, or the person's own
+  // name on a personal workspace, rather than a bare login name.
+  const { displayName } = useWorkspace();
   const openShared = useServerFn(openSharedDeck);
   const saveShared = useServerFn(saveSharedDeck);
   const [state, setState] = useState({ status: "loading" });
@@ -52,7 +56,7 @@ function SlidePage() {
     await backend.entities.DocFile.update(fileId, next);
   }, [fileId, key, shared, saveShared]);
 
-  if (state.status === "ready") return <DeckStudio key={fileId} file={state.file} onSave={save} shareKey={shared ? key : ""} user={user} />;
+  if (state.status === "ready") return <DeckStudio key={fileId} file={state.file} onSave={save} shareKey={shared ? key : ""} user={{ ...user, full_name: displayName }} />;
   return (
     <div className="flex h-dvh items-center justify-center bg-[#f3f3f3] p-6">
       {state.status === "loading" && <LoadingState rows={3} label="Opening your presentation" />}

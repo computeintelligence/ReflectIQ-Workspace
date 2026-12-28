@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { profileContext } from "@/lib/ai-context.server";
 import { connectedAppContext } from "@/lib/composio-assistant.server";
+import { detectFileRequest } from "@/lib/reflectiq-intent";
 
 // ReflectIQ: one assistant shared by every studio. It reads the studio's own
 // context, answers in plain language, and — only when the studio can take it —
@@ -77,8 +79,20 @@ const FONTS = [
   "jetbrains",
 ];
 
+// The brand kit lives on the person's device, so the browser sends it along;
+// everything else about them is read on the server.
+const Brand = z
+  .object({
+    colors: z.array(z.string().max(9)).max(6).default([]),
+    heading: z.string().max(24).default(""),
+    body: z.string().max(24).default(""),
+  })
+  .optional();
+
 const Input = z.object({
   studio: z.enum(STUDIOS).default("general"),
+  workspaceId: z.string().uuid().optional(),
+  brand: Brand,
   message: z.string().min(1).max(2000),
   context: z.string().max(8000).default(""),
   canFormat: z.boolean().default(false),
@@ -96,9 +110,13 @@ const Input = z.object({
 // there, so it builds on those files instead of asking the same questions again.
 // Only records this person may read come back, and nothing is written here — a
 // delivered file is saved when they press the button that saves it.
-async function storageContext(context) {
+async function storageContext(context, workspaceId) {
   try {
-    const page = await (await context.getBackend()).entities.DocFile.list({ sort: "-updated_date", limit: 25 });
+    const files = (await context.getBackend()).entities.DocFile;
+    // The workspace on screen, not everything the person owns.
+    const page = workspaceId
+      ? await files.filter({ workspace_id: workspaceId }, { sort: "-updated_date", limit: 25 })
+      : await files.list({ sort: "-updated_date", limit: 25 });
     const items = Array.isArray(page) ? page : page?.items || [];
     if (!items.length) return "";
 
@@ -146,6 +164,12 @@ async function attachmentContext(files, context) {
 const SCHEMA = {
   type: "object",
   properties: {
+    thinking: {
+      type: "array",
+      description:
+        "Two to four short steps of how you approached this, in plain language the user can read — what you worked out first, what you decided and what you produced. No private reasoning.",
+      items: { type: "string" },
+    },
     reply: { type: "string" },
     insert: { type: "string" },
     actions: {
@@ -170,7 +194,7 @@ const SCHEMA = {
       description: "The design brief the file is made from. Empty when file_kind is none.",
     },
   },
-  required: ["reply", "insert", "actions", "file_kind", "file_brief"],
+  required: ["thinking", "reply", "insert", "actions", "file_kind", "file_brief"],
 };
 
 // The finished file the assistant decided to deliver: what to make, and the
@@ -184,7 +208,10 @@ const FILE_KINDS = {
   image: { kind: "image", flavor: "image" },
 };
 
+// A file is only built when the message itself asks for one. The assistant may
+// suggest a file in its reply, but it never makes one on its own.
 function requestedFile(result, message) {
+  if (!detectFileRequest(message)) return null;
   const wanted = FILE_KINDS[String(result?.file_kind || "")];
   if (!wanted) return null;
   const brief = String(result?.file_brief || "").trim() || String(message || "").trim();
@@ -197,7 +224,10 @@ export const askReflectIQ = createServerFn({ method: "POST" })
   .validator(Input)
   .handler(async ({ data, context }) => {
     const format = INSERT_FORMAT[data.studio];
-    const storage = await storageContext(context);
+    const [storage, profile] = await Promise.all([
+      storageContext(context, data.workspaceId),
+      profileContext(context.user.id, { workspaceId: data.workspaceId, brand: data.brand }),
+    ]);
     const attachments = await attachmentContext(data.attachments, context);
     // The apps this person has connected. Their tools run as that person, and a
     // Composio failure never stops the assistant from answering.
@@ -223,12 +253,14 @@ export const askReflectIQ = createServerFn({ method: "POST" })
 
 Answer in the user's own terms, without mentioning that you are an AI model.
 
+"thinking" is your working, shown to the user above the answer: two to four short steps in plain language — the plan you set, the decision you took (audience, structure, length), and what you produced. Never reveal private reasoning, never restate the question, never leave it empty.
+
 "reply" is what you say to the user: concise, specific and ready to act on (at most 180 words). Write it as Markdown — **bold** for the few words that carry the point, "- " for lists, and a blank line between paragraphs.
 
 How to answer:
-- Do the thing they asked. If they want content, write the finished content. If they want a file, hand them the file. If they want something done in a connected app, it has already been done below — say what you did.
-- Never ask a question you can answer with a sensible professional default. Choose the audience, length, structure and tone yourself and mention the choice in half a line.
-- Ask only when the task genuinely cannot be done without a fact only they know — a real client name, a real date, an account to charge. Then ask one short question and put nothing else in "reply".
+- Plan, then do it, in this one turn: work out the smallest correct answer, produce it, and state the result. Never stop at a plan you could have carried out, and never describe work instead of doing it.
+- Do the thing they asked. If they want content, write the finished content. If they want something done in a connected app, it has already been done below — say what you did.
+- Ask a question only when the task cannot be done without a fact only they know — a real client name, a real date, an account to charge, a document only they have. Then ask one short question and put nothing else in "reply". Everywhere else decide with a sensible professional default and name the choice in half a line.
 - Never ask for confirmation, and never offer to do something instead of doing it ("I can write that if you like"). Deliver it.
 
 ${
@@ -239,10 +271,18 @@ ${
 
 ${styling}
 
-"file_kind" hands them a finished, designed file, and it is how you answer any request for a whole document, deck, spreadsheet or piece of artwork. "document" is a PDF or Word document, "deck" is slides, "sheet" is a spreadsheet, and "poster", "flyer" and "image" are artwork. When they ask for a report, proposal, plan, brief, letter, memo, contract, invoice, resume, ebook, presentation, spreadsheet, poster or graphic — even in passing, and whatever the wording — set "file_kind" and write "file_brief": the subject, the audience, the sections or slides it must contain, the tone, and the exact wording of any headline that must appear on it. A richer brief gives a better file, so describe the design you want (palette, typography mood, what sits where). Use "none" with an empty "file_brief" for questions, advice and small edits to the open file.
+"file_kind" hands them a finished, designed file. Set it only when this message explicitly asks you to make, generate, write, create, design, build, draft, prepare or produce a document, deck, spreadsheet, poster, flyer or image. "document" is a PDF or Word document, "deck" is slides, "sheet" is a spreadsheet, and "poster", "flyer" and "image" are artwork. Then write "file_brief": the subject, the audience, the sections or slides it must contain, the tone, and the exact wording of any headline that must appear on it. A richer brief gives a better file, so describe the design you want (palette, typography mood, what sits where). Use "none" with an empty "file_brief" for everything else — questions, advice, explanations, small edits to the open file, and any passing mention of a document ("my report is late", "I need a plan for next week"). When a file could help but was not asked for, answer in "reply" and offer it in one closing line instead of building it. Never say a file has been saved or downloaded — it is handed over and the person chooses to keep it.
 
 Never invent facts about the user's files that the context does not support.
 
+${
+  profile
+    ? `Who you are working for. Use these facts naturally — their real name, company, workspace and brand — instead of asking for them or writing placeholders. Never add a fact that is not here:
+${profile}
+When you design something for them — a file, a palette, a headline, an image — use their brand kit by default unless this request names another look.
+`
+    : ""
+}
 ${storage ? `Their Storage already holds these files. Read them and build on them rather than asking the person to repeat anything:\n${storage}\n` : ""}
 ${
   apps.apps.length
@@ -269,7 +309,7 @@ User: ${data.message}`;
       response_json_schema: SCHEMA,
     });
 
-    if (typeof result === "string") return { reply: result.trim(), insert: "", actions: [], file: null };
+    if (typeof result === "string") return { thinking: [], reply: result.trim(), insert: "", actions: [], file: null };
 
     const actions = data.canFormat && Array.isArray(result?.actions)
       ? result.actions
@@ -279,6 +319,12 @@ User: ${data.message}`;
       : [];
 
     return {
+      thinking: Array.isArray(result?.thinking)
+        ? result.thinking
+            .map((step) => String(step || "").trim())
+            .filter(Boolean)
+            .slice(0, 4)
+        : [],
       reply: String(result?.reply || "").trim(),
       insert: format ? String(result?.insert || "").trim() : "",
       actions,
@@ -295,6 +341,8 @@ User: ${data.message}`;
 
 const ComposeInput = z.object({
   kind: z.enum(["document", "deck", "sheet", "image"]),
+  workspaceId: z.string().uuid().optional(),
+  brand: Brand,
   flavor: z.enum(["poster", "flyer", "image"]).default("image"),
   prompt: z.string().min(3).max(1200),
   context: z.string().max(4000).default(""),
@@ -351,8 +399,9 @@ const ARTIFACT_SCHEMA = {
 
 const BRIEF = {
   document: `You are a senior document designer and writer producing a finished, client-ready document. It must read like work from a top consultancy: a clear title, an executive summary that earns attention, well-ordered numbered sections, and a close that says what happens next.
-Write "markdown" as the whole body: "# " for the title, "## " for main sections, "### " for sub-sections, "- " for bullets, "> " for a pull quote, "---" for a rule between parts. Open with a "## Executive summary" of two or three sentences, then the sections, then "## Next steps". Use between 700 and 1100 words of substantive, specific content — real detail, real numbers and real names where the brief gives them. Never write placeholders, "lorem ipsum", "[insert]", or notes about being an AI.
-Design: choose an "accent" and a "look" that suit the subject and the audience. Where the person named a design — colours, a typeface mood, a layout, a reference style — follow it exactly.`,
+Write "markdown" as the whole body: "# " for the title, "## " for main sections, "### " for sub-sections, "- " for bullets, "1. " for numbered steps, "> " for a pull quote, "---" for a rule between parts, and **bold** only for the few words that carry the point. Where the brief compares options, lists owners or gives figures, write a Markdown table with a header row and a separator row (| Task | Owner | Due |). Open with "## Executive summary" of two or three sentences, then 3 to 6 main sections, then "## Next steps". Keep every paragraph to two or four sentences so the page breathes; use between 700 and 1100 words of substantive, specific content — real detail, real numbers and real names where the brief gives them. Never write placeholders, "lorem ipsum", "[insert]", code fences, or notes about being an AI.
+The renderer sets this as a designed document: a typographic cover from the title and "summary", numbered section headings, a tinted pull quote, a real table, and a footer. Write for that page, not for a chat reply.
+Design: choose an "accent" and a "look" that suit the subject and the audience. Where the person named a design — colours, a typeface mood, a layout, a reference style, their brand — follow it exactly.`,
   deck: `You are a presentation designer making a premium, investor-grade deck. Slides carry one idea each and are readable at a glance.
 Write "slides" with 8 to 14 slides. Slide 1 has layout "title", a short deck title, and bullets holding a subtitle line plus the audience or date. Use layout "section" for the divider slides and "bullets" for the rest. Every slide title is at most 7 words; each bullet is at most 14 words; 3 to 5 bullets per slide. Leave "markdown", "sheet" and "image_prompt" empty.`,
   sheet: `You are an operations analyst building a working spreadsheet that someone could use today.
@@ -362,6 +411,24 @@ Write "image_prompt" as one rich paragraph describing the finished artwork: the 
 };
 
 const ASPECTS = ["3:4", "4:5", "1:1", "2:3", "16:9", "9:16"];
+
+// The model sometimes answers with Markdown where the schema asks for plain
+// words, and with typographic hyphens not every font carries. Both are tidied
+// here, so a cover never shows a stray "#" or a missing dash.
+const plainText = (value) =>
+  String(value || "")
+    .replace(/[\u2010\u2011]/g, "-")
+    .replace(/[\u00a0\u202f]/g, " ")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const clipText = (value, max) => {
+  const text = plainText(value);
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  return `${cut.slice(0, Math.max(0, cut.lastIndexOf(" "))).replace(/[\s.,;:]+$/, "")}…`;
+};
 
 // Whether the designer's answer actually holds the file it was asked for.
 function hasArtifactContent(kind, value) {
@@ -382,7 +449,10 @@ export const composeArtifact = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(ComposeInput)
   .handler(async ({ data, context }) => {
-    const storage = await storageContext(context);
+    const [storage, profile] = await Promise.all([
+      storageContext(context, data.workspaceId),
+      profileContext(context.user.id, { workspaceId: data.workspaceId, brand: data.brand }),
+    ]);
 
     const prompt = `${BRIEF[data.kind]}
 
@@ -393,6 +463,14 @@ ${data.kind === "image" ? `The piece is a ${FLAVOR[data.flavor]}.` : ""}
 
 Choose an "accent" colour and a "look" that suit the subject and read as premium — never a default blue unless it fits. Where the person named a design, follow it exactly.
 
+${
+  profile
+    ? `Who the file is for. Use these facts by name — the person, their company, the workspace and their brand — instead of placeholders. Never add a fact that is not here:
+${profile}
+Unless this brief names another palette, take the "accent" from their brand colours and write the content in their voice.
+`
+    : ""
+}
 ${storage ? `Their Storage already holds these files. Use them for naming, tone and continuity, and never invent their contents beyond the excerpts given:\n${storage}\n` : ""}
 ${
   data.context
@@ -418,8 +496,8 @@ ${
     }
     if (!usable(value)) throw new Error("ReflectIQ couldn't finish that file. Try again.");
 
-    const title = String(value.title || "Untitled").slice(0, 140);
-    const summary = String(value.summary || "").slice(0, 300);
+    const title = clipText(value.title, 120) || "Untitled";
+    const summary = clipText(value.summary, 220);
     const accent = /^#[0-9a-fA-F]{6}$/.test(String(value.accent || "")) ? String(value.accent) : "#3B5BD9";
     const look = ["modern", "editorial", "classic"].includes(String(value.look)) ? String(value.look) : "modern";
     const aspect = ASPECTS.includes(String(value.aspect)) ? String(value.aspect) : "3:4";
@@ -429,7 +507,7 @@ ${
         prompt: `${String(value.image_prompt || "").trim()}
 
 What it is for: ${data.prompt}
-
+${profile ? `\nWho it is for, and their brand kit — use their real name, company and colours unless the brief names another palette:\n${profile}\n` : ""}
 Render every line of lettering cleanly, spelled correctly and in the right hierarchy. Premium modern graphic design, print-ready, generous negative space, no watermark, no mockup, no device frame.`,
         aspect_ratio: aspect,
       });
@@ -480,7 +558,10 @@ Render every line of lettering cleanly, spelled correctly and in the right hiera
       summary,
       accent,
       look,
-      markdown: String(value.markdown || "").slice(0, 24000),
+      markdown: String(value.markdown || "")
+        .replace(/[\u2010\u2011]/g, "-")
+        .replace(/[\u00a0\u202f]/g, " ")
+        .slice(0, 24000),
       slides,
       sheet,
     };

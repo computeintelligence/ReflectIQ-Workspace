@@ -12,6 +12,8 @@ import ShellTopbar from "@/components/shell/ShellTopbar";
 import ChatHistory from "@/components/reflectiq/ChatHistory";
 import ReflectIQButton from "@/components/reflectiq/ReflectIQButton";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useAccount } from "@/hooks/useAccount";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +42,14 @@ export default function AppShell({ children }) {
   const [menuOpen, setMenuOpen] = useState(savedMenu);
   const [searching, setSearching] = useState(false);
   const [recent, setRecent] = useState(false);
+  const { needsOnboarding } = useAccount();
+  const { workspace, displayName, logoUrl } = useWorkspace();
   const actions = useMemo(() => ({ openSearch: () => setSearching(true), openRecent: () => setRecent(true) }), []);
+
+  // A new account finishes its setup before it lands anywhere in the workspace.
+  useEffect(() => {
+    if (needsOnboarding) navigate({ to: "/onboarding", replace: true });
+  }, [needsOnboarding, navigate]);
 
   const fullWindow = FULL_WINDOW_PATH.test(pathname);
   const flush = FLUSH_PATH.test(pathname);
@@ -78,10 +87,10 @@ export default function AppShell({ children }) {
         <header className="pt-safe sticky top-0 z-40 shrink-0 bg-surface/85 backdrop-blur-xl print:hidden md:hidden">
           <div className="flex h-14 items-center gap-2 px-3">
             <button type="button" onClick={() => setDrawer(true)} aria-label="Open the menu" className="round-button h-10 w-10"><Menu className="h-[18px] w-[18px]" aria-hidden="true" /></button>
-            <Link to="/home" aria-label="ReflectIQ Workspace home" className="mr-auto"><BrandLogo size={26} /></Link>
+            <Link to="/home" aria-label="ReflectIQ Workspace home" className="mr-auto"><BrandLogo size={26} showMark={false} /></Link>
             <button type="button" onClick={() => setSearching(true)} aria-label="Search" className="round-button h-10 w-10"><Search className="h-[18px] w-[18px]" aria-hidden="true" /></button>
             {pathname !== "/reflectiq" && <ReflectIQButton className="h-10 px-3" />}
-            <Link to="/profile" aria-label="Your profile"><UserAvatar user={user} size="sm" /></Link>
+            <Link to="/profile" aria-label="Your profile"><UserAvatar user={user} name={displayName} logoUrl={logoUrl} size="sm" /></Link>
           </div>
         </header>
 
@@ -92,7 +101,13 @@ export default function AppShell({ children }) {
           <div className="shell-page flex min-w-0 flex-1 flex-col overflow-hidden md:rounded-[28px] print:overflow-visible print:bg-white print:bg-none">
             {!flush && <div className="hidden md:block print:hidden"><ShellTopbar page={pageFor(pathname)} pathname={pathname} onRefresh={() => router.invalidate()} /></div>}
             <main id="page-scroll" data-scroll-restoration-id="page" className={cn("min-h-0 min-w-0 flex-1", flush ? "flex flex-col pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0" : "px-4 pb-28 pt-4 print:px-0 sm:px-6 md:overflow-y-auto md:[scrollbar-width:thin] md:[scrollbar-color:hsl(var(--brand-ink-muted)/0.3)_transparent] md:pb-10 md:pt-2 xl:px-9")}>
-              {flush ? children : <div className="mx-auto w-full max-w-[1180px]">{children}</div>}
+              {/* A different workspace is different work: the page is rebuilt so
+                  every list it loads is the workspace now selected. */}
+              {flush ? (
+                <div key={workspace?.id || "none"} className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+              ) : (
+                <div key={workspace?.id || "none"} className="mx-auto w-full max-w-[1180px]">{children}</div>
+              )}
             </main>
           </div>
         </div>

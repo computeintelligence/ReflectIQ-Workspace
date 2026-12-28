@@ -1,4 +1,5 @@
-import { Check, Copy, Paperclip, Wand2 } from "lucide-react";
+import { useState } from "react";
+import { Brain, Check, ChevronDown, Copy, Paperclip, Wand2 } from "lucide-react";
 import AiMark from "@/components/reflectiq/AiMark";
 import { toast } from "sonner";
 import ReflectIQMarkdown from "@/components/reflectiq/ReflectIQMarkdown";
@@ -9,6 +10,33 @@ import { cn } from "@/lib/utils";
 // actually do — copy the words, add them to the file, apply the formatting.
 function MessageActions({ children }) {
   return <div className="flex flex-wrap items-center gap-1">{children}</div>;
+}
+
+// How ReflectIQ approached the answer: the plan it set and what it did, folded
+// away so it never pushes the answer down unless the person wants to read it.
+function Thinking({ steps }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mb-1.5">
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-1.5 rounded-full py-0.5 pr-1.5 text-[11px] font-medium text-ink-muted transition-colors hover:text-ink"
+      >
+        <Brain className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" />
+        {open ? "Hide thinking" : "Show thinking"}
+        <ChevronDown className={cn("h-3 w-3 transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open && (
+        <ol className="mt-1.5 space-y-1 border-l border-line pl-3 text-[11.5px] leading-relaxed text-ink-muted">
+          {steps.map((step, index) => (
+            <li key={`${index}-${step.slice(0, 12)}`}>{step}</li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
 }
 
 // One turn of the conversation. Anything ReflectIQ proposes for the file — words
@@ -48,6 +76,7 @@ export default function ReflectIQMessage({ message, onInsert, insertLabel, onApp
           </div>
         ) : (
           <div className="pt-0.5 text-ink">
+            {Array.isArray(message.thinking) && message.thinking.length > 0 && <Thinking steps={message.thinking} />}
             <ReflectIQMarkdown text={message.text} />
           </div>
         )}

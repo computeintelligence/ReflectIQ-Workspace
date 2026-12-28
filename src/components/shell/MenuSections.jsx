@@ -27,7 +27,7 @@ export function MenuLink({ to, label, icon: Icon, active, onNavigate }) {
         active ? "bg-white font-medium text-ink ring-1 ring-line/70 dark:bg-white/10" : "text-ink-muted hover:bg-white/60 hover:text-ink dark:hover:bg-white/5"
       )}
     >
-      <Icon className="h-[15px] w-[15px] shrink-0" fill="currentColor" fillOpacity={0.28} strokeWidth={2} aria-hidden="true" />
+      <Icon className="h-[15px] w-[15px] shrink-0" strokeWidth={1.6} aria-hidden="true" />
       <span className="truncate">{label}</span>
     </Link>
   );
@@ -59,14 +59,14 @@ export default function MenuSections({ pathname, onNavigate }) {
               ) : (
                 <>
                   <button type="button" onClick={() => change(id, { closed: !closed })} aria-expanded={!closed} className="flex flex-1 items-center gap-1.5 rounded-lg px-1 py-1 text-left text-[12px] hover:text-ink">
-                    <ChevronDown className={cn("h-3 w-3 transition-transform", closed && "-rotate-90")} strokeWidth={3} aria-hidden="true" />
+                    <ChevronDown className={cn("h-3 w-3 transition-transform", closed && "-rotate-90")} strokeWidth={1.8} aria-hidden="true" />
                     {label}
                   </button>
                   <CreateMenu>
-                    <button type="button" aria-label="Create new" title="Create new" className="grid h-7 w-7 place-items-center rounded-full hover:bg-white/60 hover:text-ink dark:hover:bg-white/10"><Plus className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                    <button type="button" aria-label="Create new" title="Create new" className="grid h-7 w-7 place-items-center rounded-full hover:bg-white/60 hover:text-ink dark:hover:bg-white/10"><Plus className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" /></button>
                   </CreateMenu>
                   <DropdownMenu>
-                    <DropdownMenuTrigger aria-label={`Arrange ${label}`} title="Arrange" className="grid h-7 w-7 place-items-center rounded-full hover:bg-white/60 hover:text-ink dark:hover:bg-white/10"><GripVertical className="h-3.5 w-3.5" aria-hidden="true" /></DropdownMenuTrigger>
+                    <DropdownMenuTrigger aria-label={`Arrange ${label}`} title="Arrange" className="grid h-7 w-7 place-items-center rounded-full hover:bg-white/60 hover:text-ink dark:hover:bg-white/10"><GripVertical className="h-3.5 w-3.5" strokeWidth={1.7} aria-hidden="true" /></DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="rounded-2xl">
                       <DropdownMenuItem onSelect={() => change(id, { sorted: true })}><ArrowDownAZ className="mr-2 h-4 w-4" aria-hidden="true" />Sort A to Z</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => change(id, { sorted: false })}><ListRestart className="mr-2 h-4 w-4" aria-hidden="true" />Usual order</DropdownMenuItem>
