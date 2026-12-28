@@ -3,6 +3,8 @@ import {
 } from "lucide-react";
 
 // Every destination in the workspace, grouped the way the open menu shows them.
+// The account pages live in the groups they belong to rather than in a card of
+// their own, so the menu is one list of destinations.
 export const NAV_SECTIONS = [
   {
     id: "overview",
@@ -10,9 +12,13 @@ export const NAV_SECTIONS = [
     fixed: true,
     items: [
       { to: "/home", label: "Home", icon: Home },
+      { to: "/notifications", label: "Notifications", icon: Bell },
       { to: "/storage", label: "Storage", icon: FolderOpen },
       { to: "/automations", label: "Automations", icon: Workflow },
       { to: "/integrations", label: "Integrations", icon: Plug },
+      { to: "/billing", label: "Billing", icon: CreditCard },
+      { to: "/profile", label: "Profile", icon: UserRound },
+      { to: "/settings", label: "Settings", icon: Settings },
     ],
   },
   {
@@ -35,19 +41,12 @@ export const NAV_SECTIONS = [
       { to: "/email", label: "Email", icon: Mail },
       { to: "/calendar", label: "Calendar", icon: CalendarDays },
       { to: "/meet", label: "Meet", icon: Video },
+      { to: "/teams", label: "Teams", icon: Users },
     ],
   },
 ];
 
-export const ACCOUNT_ITEMS = [
-  { to: "/notifications", label: "Notifications", icon: Bell },
-  { to: "/teams", label: "Teams", icon: Users },
-  { to: "/billing", label: "Billing", icon: CreditCard },
-  { to: "/profile", label: "Profile", icon: UserRound },
-  { to: "/settings", label: "Settings", icon: Settings },
-];
-
-export const NAV_ITEMS = [...NAV_SECTIONS.flatMap((section) => section.items), ...ACCOUNT_ITEMS];
+export const NAV_ITEMS = NAV_SECTIONS.flatMap((section) => section.items);
 
 // The phone bar only has room for five; the rest is in the drawer.
 const MOBILE_PATHS = ["/home", "/composer", "/sheets", "/slides", "/forms"];

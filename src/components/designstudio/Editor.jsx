@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import ElementMenu from "@/components/designstudio/ElementMenu";
+import MobileBar from "@/components/designstudio/MobileBar";
 import { AssetActions, hasMedia, reorderLane, stretchStill } from "@/components/designstudio/media-helpers";
 import { backend } from "@/api/backend";
 import ImageLeftPanel from "@/components/designstudio/ImagePanels";
@@ -16,6 +17,8 @@ import useDesignSave from "@/components/designstudio/useDesignSave";
 import Timeline from "@/components/designstudio/Timeline";
 import TopBar from "@/components/designstudio/TopBar";
 import useHistory from "@/components/designstudio/useHistory";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useBrand } from "@/lib/studio/brand";
 import { downloadBlob, exportFrame, exportVideo, fileSlug } from "@/lib/studio/export";
 import { FONTS, TEXT_PRESETS, effectById } from "@/lib/studio/library";
@@ -116,6 +119,9 @@ export default function Editor({ row, initialProject }) {
   const [tool, setTool] = useState("select");
   const [snap, setSnap] = useState(true);
   const [panels, setPanels] = useState(() => (typeof window === "undefined" ? true : window.innerWidth >= 960));
+  // A phone has no room for two side columns: the studio's bar opens one at a time.
+  const isMobile = useIsMobile();
+  const [mobilePanel, setMobilePanel] = useState(null);
   const [tick, setTick] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1081,22 +1087,75 @@ export default function Editor({ row, initialProject }) {
     setCanvasSize: customSize,
   };
 
+  // The studio's panels, written once: the desktop puts them in side columns, a
+  // phone opens the same panel in a sheet above its own bar.
+  const leftContent = section ? (
+    <StudioPages section={section} onClose={() => setSection(null)} project={project} selected={selected} uploading={uploading} brand={brand} onBrand={updateBrand} actions={actions} onOpenDesign={openDesign} />
+  ) : still ? (
+    <ImageLeftPanel project={project} selected={selected} uploading={uploading} actions={actions} tab={leftTab} onTab={setLeftTab} />
+  ) : (
+    <LeftPanel project={project} selected={selected} uploading={uploading} actions={actions} tab={leftTab} onTab={setLeftTab} />
+  );
+
+  const rightContent = (
+    <RightPanel aiOpen={aiOpen} onCloseAi={() => setAiOpen(false)} magic={magic} selectedId={selectedId} tab={rightTab} onTab={setRightTab} project={project} brand={brand} selected={selected} actions={actions} textRef={textRef} />
+  );
+
+  const timeline = (
+    <Timeline
+      project={project}
+      onClose={closeVideo}
+      time={time}
+      selectedId={selectedId}
+      tool={tool}
+      onTool={setTool}
+      snap={snap}
+      onSnap={setSnap}
+      recording={recording}
+      onSeek={seek}
+      onSelect={select}
+      onMark={mark}
+      onLive={live}
+      onCommit={commit}
+      onUndo={history.undo}
+      onRedo={history.redo}
+      canUndo={history.canUndo}
+      canRedo={history.canRedo}
+      onSplit={split}
+      onDelete={remove}
+      onBookmark={bookmark}
+      onRecord={toggleRecord}
+      onTrack={(trackId, changes) => commit((p) => updateTrack(p, trackId, changes))}
+      onDropItem={(item, at, track) => {
+        if (isImageProject(projectRef.current)) {
+          addMedia(item);
+          return;
+        }
+        if (item.type === "audio") {
+          const clip = makeClip("audio", { src: item.src, label: item.label, dur: 30, volume: 0.7 });
+          place((p) => addClip(p, clip, { kind: "audio", at }));
+        } else if (item.type === "video" || item.type === "image") {
+          const clip = makeClip(item.type, { src: item.src, thumb: item.thumb, label: item.label, dur: item.type === "video" ? item.dur || 6 : 4, volume: 1 });
+          place((p) => addClip(p, clip, { kind: track.kind === "overlay" ? "overlay" : "main", at }));
+        }
+      }}
+    />
+  );
+
   return (
     <AssetActions.Provider value={assetActions}>
       <input ref={replaceRef} type="file" className="hidden" onChange={replaceFile} />
       <ElementMenu menu={menu} onClose={() => setMenu(null)} api={menuApi} />
-      <div className="flex h-screen items-center justify-center bg-[#f1f1f3] p-8 text-center text-[14px] text-[#6f6f78] md:hidden">
-        The design studio needs a wider screen. Open it on a laptop or tablet in landscape.
-      </div>
-      <div className="hidden h-screen w-full overflow-hidden bg-[#f1f1f3] text-[#141418] md:flex">
+      <div className="flex h-[100svh] w-full flex-col overflow-hidden bg-[#f1f1f3] text-[#141418] md:h-screen md:flex-row">
         <StudioRail
+          className="hidden md:flex"
           active={panels ? section : null}
           onSelect={(id) => {
             setSection((current) => (current === id && panels ? null : id));
             setPanels(true);
           }}
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-2 py-2 pr-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 px-2 pb-[calc(64px+env(safe-area-inset-bottom))] pt-2 md:py-2 md:pl-0 md:pr-2 md:pb-2">
           <TopBar
             name={project.name}
             onName={(name) => live((p) => ({ ...p, name }))}
@@ -1117,16 +1176,8 @@ export default function Editor({ row, initialProject }) {
           />
 
           <div className="flex min-h-0 flex-1 gap-2">
-            {panels && (
-              <div className="w-[236px] shrink-0 lg:w-[300px] xl:w-[330px]">
-                {section ? (
-                  <StudioPages section={section} onClose={() => setSection(null)} project={project} selected={selected} uploading={uploading} brand={brand} onBrand={updateBrand} actions={actions} onOpenDesign={openDesign} />
-                ) : still ? (
-                  <ImageLeftPanel project={project} selected={selected} uploading={uploading} actions={actions} tab={leftTab} onTab={setLeftTab} />
-                ) : (
-                  <LeftPanel project={project} selected={selected} uploading={uploading} actions={actions} tab={leftTab} onTab={setLeftTab} />
-                )}
-              </div>
+            {panels && !isMobile && (
+              <div className="w-[236px] shrink-0 lg:w-[300px] xl:w-[330px]">{leftContent}</div>
             )}
             <div className="min-w-0 flex-1">
               <Stage
@@ -1174,57 +1225,51 @@ export default function Editor({ row, initialProject }) {
                 }
               />
             </div>
-            {panels && (
-              <div className="w-[232px] shrink-0 lg:w-[270px] xl:w-[290px]">
-                <RightPanel aiOpen={aiOpen} onCloseAi={() => setAiOpen(false)} magic={magic} selectedId={selectedId} tab={rightTab} onTab={setRightTab} project={project} brand={brand} selected={selected} actions={actions} textRef={textRef} />
-              </div>
+            {panels && !isMobile && (
+              <div className="w-[232px] shrink-0 lg:w-[270px] xl:w-[290px]">{rightContent}</div>
             )}
           </div>
 
-          {showTimeline && (
-          <div className="shrink-0" style={{ height: "clamp(260px, 42vh, 370px)" }}>
-            <Timeline
-              project={project}
-              onClose={closeVideo}
-              time={time}
-              selectedId={selectedId}
-              tool={tool}
-              onTool={setTool}
-              snap={snap}
-              onSnap={setSnap}
-              recording={recording}
-              onSeek={seek}
-              onSelect={select}
-              onMark={mark}
-              onLive={live}
-              onCommit={commit}
-              onUndo={history.undo}
-              onRedo={history.redo}
-              canUndo={history.canUndo}
-              canRedo={history.canRedo}
-              onSplit={split}
-              onDelete={remove}
-              onBookmark={bookmark}
-              onRecord={toggleRecord}
-              onTrack={(trackId, changes) => commit((p) => updateTrack(p, trackId, changes))}
-              onDropItem={(item, at, track) => {
-                if (isImageProject(projectRef.current)) {
-                  addMedia(item);
-                  return;
-                }
-                if (item.type === "audio") {
-                  const clip = makeClip("audio", { src: item.src, label: item.label, dur: 30, volume: 0.7 });
-                  place((p) => addClip(p, clip, { kind: "audio", at }));
-                } else if (item.type === "video" || item.type === "image") {
-                  const clip = makeClip(item.type, { src: item.src, thumb: item.thumb, label: item.label, dur: item.type === "video" ? item.dur || 6 : 4, volume: 1 });
-                  place((p) => addClip(p, clip, { kind: track.kind === "overlay" ? "overlay" : "main", at }));
-                }
-              }}
-            />
-          </div>
+          {showTimeline && !isMobile && (
+            <div className="shrink-0" style={{ height: "clamp(260px, 42vh, 370px)" }}>{timeline}</div>
           )}
         </div>
       </div>
+
+      {isMobile && (
+        <>
+          <MobileBar
+            open={mobilePanel}
+            onOpen={(id) => setMobilePanel((current) => (current === id ? null : id))}
+            onAi={() => {
+              setRightTab("assistant");
+              setAiOpen(true);
+              setMobilePanel("inspector");
+            }}
+            video={showTimeline}
+          />
+          <Sheet open={mobilePanel === "tools"} onOpenChange={(open) => !open && setMobilePanel(null)}>
+            <SheetContent side="bottom" className="h-[82svh] rounded-t-3xl border-[#e8e8eb] bg-[#f1f1f3] p-3 pb-[calc(64px+env(safe-area-inset-bottom))]">
+              <SheetTitle className="sr-only">Design tools</SheetTitle>
+              <div className="h-full">{leftContent}</div>
+            </SheetContent>
+          </Sheet>
+          <Sheet open={mobilePanel === "inspector"} onOpenChange={(open) => !open && setMobilePanel(null)}>
+            <SheetContent side="bottom" className="h-[82svh] rounded-t-3xl border-[#e8e8eb] bg-[#f1f1f3] p-3 pb-[calc(64px+env(safe-area-inset-bottom))]">
+              <SheetTitle className="sr-only">Design panel</SheetTitle>
+              <div className="h-full">{rightContent}</div>
+            </SheetContent>
+          </Sheet>
+          {showTimeline && (
+            <Sheet open={mobilePanel === "timeline"} onOpenChange={(open) => !open && setMobilePanel(null)}>
+              <SheetContent side="bottom" className="h-[70svh] rounded-t-3xl border-[#e8e8eb] bg-[#f1f1f3] p-3 pb-[calc(64px+env(safe-area-inset-bottom))]">
+                <SheetTitle className="sr-only">Timeline</SheetTitle>
+                <div className="h-full">{timeline}</div>
+              </SheetContent>
+            </Sheet>
+          )}
+        </>
+      )}
     </AssetActions.Provider>
   );
 }
