@@ -11,7 +11,7 @@ const ICON = { className: "h-[16px] w-[16px]", strokeWidth: 1.6, "aria-hidden": 
 export default function MenuRail({ pathname, onExpand }) {
   return (
     <aside aria-label="Menu" className="hidden w-[78px] shrink-0 flex-col items-center py-5 print:hidden md:flex">
-      <Link to="/home" aria-label="ReflectIQ home" title="ReflectIQ home" className="shrink-0 px-1"><BrandLogo size={26} stacked /></Link>
+      <Link to="/home" aria-label="ReflectIQ home" title="ReflectIQ home" className="shrink-0 px-1"><BrandLogo stacked showMark={false} /></Link>
 
       <div className="mt-3 flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto pb-2 [scrollbar-width:none]">
         {NAV_SECTIONS.map(({ id, label, items }) => (
