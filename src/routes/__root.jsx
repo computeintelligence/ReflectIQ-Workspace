@@ -6,6 +6,7 @@ import { AuthProvider } from "@/lib/AuthContext";
 import { ReflectIQProvider } from "@/components/reflectiq/ReflectIQProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import ServiceWorker from "@/components/ServiceWorker";
+import SplashScreen from "@/components/shell/SplashScreen";
 import appCss from "@/index.css?url";
 
 export const Route = createRootRoute({
@@ -41,6 +42,7 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <ThemeProvider>
+      <SplashScreen />
       <AuthProvider>
         <ReflectIQProvider>
           <Outlet />

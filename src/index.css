@@ -1061,3 +1061,213 @@
 .sheet-app[data-look="dark"] [data-chrome],
 .sheet-app[data-look="dark"] aside,
 .sheet-app[data-look="dark"][data-dark-cells] [data-cells] { filter: invert(0.88) hue-rotate(180deg); }
+
+/* The splash every document load opens with: the ReflectIQ Workspace lockup
+   over the brand's light, then it lifts away. Decorative only — pointer events
+   stay off so the app underneath answers at once — and it ends on its own even
+   if script never runs, so it can never trap the page. */
+.riq-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(125% 95% at 50% -12%, #241c4e 0%, #100c26 52%, #07050f 100%);
+  animation: riq-splash-exit 0.5s cubic-bezier(0.4, 0, 0.2, 1) 1.2s forwards;
+}
+
+@keyframes riq-splash-exit {
+  0% { opacity: 1; visibility: visible; }
+  99% { opacity: 0; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@keyframes riq-splash-fade-in { to { opacity: 1; } }
+
+.riq-splash-aurora {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(70px);
+  opacity: 0;
+  animation: riq-splash-glow 1.6s ease-out both;
+}
+.riq-splash-aurora--violet {
+  width: 48vmax; height: 48vmax; left: -10vmax; top: -14vmax;
+  background: radial-gradient(circle, rgba(124, 92, 255, 0.55), transparent 70%);
+}
+.riq-splash-aurora--blue {
+  width: 42vmax; height: 42vmax; right: -12vmax; top: 4vmax;
+  background: radial-gradient(circle, rgba(56, 132, 255, 0.45), transparent 70%);
+  animation-delay: 0.08s;
+}
+.riq-splash-aurora--pink {
+  width: 40vmax; height: 40vmax; left: 18vmax; bottom: -18vmax;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.32), transparent 70%);
+  animation-delay: 0.16s;
+}
+
+@keyframes riq-splash-glow {
+  from { opacity: 0; transform: scale(0.86); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.riq-splash-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(circle at 50% 46%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle at 50% 46%, #000 0%, transparent 72%);
+  animation: riq-splash-fade-in 0.9s ease-out 0.1s both;
+}
+
+.riq-splash-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 0 24px;
+  text-align: center;
+}
+
+.riq-splash-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 30px;
+  opacity: 0;
+  transform: scale(0.82);
+  background: linear-gradient(158deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04));
+  box-shadow:
+    0 26px 60px -26px rgba(124, 92, 255, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  animation: riq-splash-pop 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes riq-splash-pop {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.riq-splash-ring {
+  position: absolute;
+  inset: -13px;
+  border-radius: 42px;
+  padding: 1px;
+  opacity: 0;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(167, 139, 250, 0.95) 70deg, rgba(56, 189, 248, 0.95) 150deg, transparent 230deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation:
+    riq-splash-spin 3.2s linear infinite,
+    riq-splash-fade-in 0.7s ease-out 0.25s forwards;
+}
+
+@keyframes riq-splash-spin { to { transform: rotate(360deg); } }
+
+.riq-splash-bot {
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.35));
+  animation: riq-splash-float 2.6s ease-in-out 0.45s infinite;
+}
+
+@keyframes riq-splash-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.riq-splash-word {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  padding: 2px 4px;
+}
+
+.riq-splash-name {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 6.4vw, 54px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  animation: riq-splash-rise 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+.riq-splash-iq {
+  background: linear-gradient(100deg, #a78bfa 0%, #7dd3fc 52%, #f0abfc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes riq-splash-rise {
+  from { opacity: 0; transform: translateY(26px); filter: blur(9px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+.riq-splash-sub {
+  font-size: clamp(10px, 1.6vw, 12px);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  color: rgba(255, 255, 255, 0.74);
+  animation: riq-splash-track-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.34s both;
+}
+
+@keyframes riq-splash-track-in {
+  from { opacity: 0; letter-spacing: 0.9em; text-indent: 0.9em; }
+  to { opacity: 1; letter-spacing: 0.42em; text-indent: 0.42em; }
+}
+
+.riq-splash-track {
+  position: relative;
+  width: min(220px, 46vw);
+  height: 2px;
+  margin-top: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+  opacity: 0;
+  animation: riq-splash-fade-in 0.5s ease-out 0.4s both;
+}
+
+.riq-splash-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, #7c5cff, #38bdf8 62%, #f0abfc);
+  animation: riq-splash-load 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.35s both;
+}
+
+@keyframes riq-splash-load { to { transform: scaleX(1); } }
+
+@media (max-width: 480px) {
+  .riq-splash-mark { width: 86px; height: 86px; border-radius: 26px; }
+  .riq-splash-stage { gap: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Motion off: show the finished lockup briefly, then leave. */
+  .riq-splash { animation-delay: 0.35s; }
+  .riq-splash-bot { animation: none; }
+  .riq-splash-ring { animation: riq-splash-fade-in 0.3s ease-out forwards; }
+}
+
+@media print {
+  .riq-splash { display: none; }
+}
