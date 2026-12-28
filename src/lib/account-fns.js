@@ -115,7 +115,7 @@ export const saveAiSettings = createServerFn({ method: "POST" })
   });
 
 // Moving plan. Payments are not connected yet, so this records the plan the person
-// chose and starts a fresh credit period without charging a card.
+// chose and starts a fresh 30-day period without charging a card.
 export const changePlan = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ plan: z.enum(PLAN_IDS) }))

@@ -14,7 +14,7 @@ export const PLANS = {
     teams: false,
     features: [
       "5 GB of storage",
-      "25 AI credits a month",
+      "25 AI credits every 30 days",
       "5 AI requests a day",
       "Every app: documents, sheets, slides, forms, design and PDFs",
       "Your own account details",
@@ -31,7 +31,7 @@ export const PLANS = {
     teams: true,
     features: [
       "25 GB of storage",
-      "100 AI credits a month",
+      "100 AI credits every 30 days",
       "36 AI requests a day",
       "Every app and feature",
       "Teams: invite people and choose their role",
@@ -49,7 +49,7 @@ export const PLANS = {
     teams: true,
     features: [
       "50 GB of storage",
-      "250 AI credits a month",
+      "250 AI credits every 30 days",
       "65 AI requests a day",
       "Every app and feature",
       "Teams: invite people and choose their role",
@@ -59,6 +59,12 @@ export const PLANS = {
 };
 
 export const PLAN_ORDER = ["free", "premium", "ultra"];
+
+// Every plan runs in 30-day periods. Upgrading or downgrading starts a fresh
+// one; otherwise the allowance rolls over when the period ends.
+export const PLAN_PERIOD_DAYS = 30;
+export const periodEnd = (start) =>
+  new Date(new Date(start || Date.now()).getTime() + PLAN_PERIOD_DAYS * 24 * 60 * 60 * 1000);
 
 export const CREDIT_PACKS = [
   { id: "credits-100", credits: 100, price: 6 },

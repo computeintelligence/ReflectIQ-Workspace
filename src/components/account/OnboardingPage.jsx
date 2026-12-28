@@ -81,11 +81,11 @@ function PlanChoice({ id, chosen, onChoose }) {
       </div>
       <p className="mt-1.5 font-display text-[24px] font-medium tracking-[-0.02em] text-ink">
         {planPrice(plan)}
-        {plan.price > 0 && <span className="text-[12px] font-normal text-ink-muted"> / month</span>}
+        {plan.price > 0 && <span className="text-[12px] font-normal text-ink-muted"> / 30 days</span>}
       </p>
       <p className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">{PLAN_POINTS[plan.id]}</p>
       <ul className="mt-3 space-y-1.5">
-        {[`${plan.storageGb} GB of storage`, `${plan.credits} AI credits a month`, `${plan.dailyRequests} AI requests a day`, plan.teams ? "Teams with roles" : "Your own account details"].map((line) => (
+        {[`${plan.storageGb} GB of storage`, `${plan.credits} AI credits every 30 days`, `${plan.dailyRequests} AI requests a day`, plan.teams ? "Teams with roles" : "Your own account details"].map((line) => (
           <li key={line} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink-muted">
             <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted" strokeWidth={2} aria-hidden="true" />
             {line}
@@ -164,8 +164,8 @@ export default function OnboardingPage() {
                 </h1>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-ink-muted">
                   Your {saved.type === "organization" ? "organization" : "account"} is on the {chosenPlan.name} plan:{" "}
-                  {chosenPlan.storageGb} GB of storage, {chosenPlan.credits} AI credits a month and {chosenPlan.dailyRequests} AI
-                  requests a day.
+                  {chosenPlan.storageGb} GB of storage, {chosenPlan.credits} AI credits every 30 days and{" "}
+                  {chosenPlan.dailyRequests} AI requests a day.
                 </p>
                 <div className="mt-5 rounded-2xl bg-surface px-4 py-3 text-left text-[12.5px] text-ink-muted ring-1 ring-line/60">
                   <p className="flex items-center gap-2 font-medium text-ink">

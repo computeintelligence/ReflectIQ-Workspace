@@ -7,11 +7,19 @@ import { ReflectIQContext } from "@/components/reflectiq/reflectiq-context";
 import { useAccountRefresh } from "@/hooks/useAccount";
 import { CHATS_QUERY_KEY, getChat, saveChat } from "@/lib/assistant-chats";
 import { askReflectIQ, composeArtifact } from "@/lib/reflectiq-fns";
+import { readBrand } from "@/lib/studio/brand";
 import { getActiveWorkspaceId, onWorkspaceChange } from "@/lib/workspace-scope";
 
 // `messages` and `artifact` hold what was last saved for the chat; `pending` is
 // set while an answer or a file is on its way.
 const blankChat = () => ({ id: crypto.randomUUID(), messages: [], artifact: null, pending: false });
+
+// The brand kit is kept on this device, so every request carries it to the
+// assistant. Account and workspace details are read on the server instead.
+const brandKit = () => {
+  const kit = readBrand();
+  return { colors: (kit.colors || []).slice(0, 6), heading: kit.heading || "", body: kit.body || "" };
+};
 
 // One assistant for the whole workspace. A studio registers itself while it is
 // open, so ReflectIQ knows which file it is looking at and how to add content
@@ -153,6 +161,7 @@ export function ReflectIQProvider({ children }) {
           data: {
             kind: file.kind,
             workspaceId: getActiveWorkspaceId() || undefined,
+            brand: brandKit(),
             flavor: file.flavor || "image",
             prompt: String(file.brief || "").slice(0, 1200),
             context: String(session?.getContext?.() || "").slice(0, 4000),
@@ -190,6 +199,7 @@ export function ReflectIQProvider({ children }) {
           data: {
             studio: studioId,
             workspaceId: getActiveWorkspaceId() || undefined,
+            brand: brandKit(),
             message: text,
             context: String(session?.getContext?.() || "").slice(0, 8000),
             canFormat: Boolean(session?.canFormat),
@@ -276,6 +286,7 @@ export function ReflectIQProvider({ children }) {
           data: {
             kind,
             workspaceId: getActiveWorkspaceId() || undefined,
+            brand: brandKit(),
             flavor,
             prompt: prompt.slice(0, 1200),
             context: String(session?.getContext?.() || "").slice(0, 4000),

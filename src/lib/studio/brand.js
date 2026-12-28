@@ -3,7 +3,9 @@ import { BRAND_DEFAULT } from "@/lib/studio/library";
 
 const KEY = "reflectiq.studio.brand";
 
-function read() {
+// Read outside React too, so an AI request can carry the kit with it.
+export function readBrand() {
+  if (typeof window === "undefined") return BRAND_DEFAULT;
   try {
     const value = JSON.parse(window.localStorage.getItem(KEY) || "null");
     if (value && Array.isArray(value.colors)) return { ...BRAND_DEFAULT, ...value };
@@ -15,7 +17,7 @@ function read() {
 
 // The brand kit lives on this device: colours and fonts offered across the studio.
 export function useBrand() {
-  const [brand, setBrand] = useState(read);
+  const [brand, setBrand] = useState(readBrand);
   const update = useCallback((patch) => {
     setBrand((current) => {
       const next = { ...current, ...patch };

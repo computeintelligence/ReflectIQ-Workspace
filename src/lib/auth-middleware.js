@@ -14,7 +14,7 @@ export const buildBackend = createServerOnlyFn(async (token) => {
   const visitor = createBackend(createRequestClient(token));
   const admin = createBackend(await getServiceClient());
   // Every signed-in AI call is checked against the plan first — its daily request
-  // limit and its monthly credits — and charged afterwards. A job with no visitor
+  // limit and its 30-day credits — and charged afterwards. A job with no visitor
   // behind it (an automation running on its own) belongs to nobody's allowance.
   const charged = (run, credits) => async (args) => {
     const user = await userFromToken(token);

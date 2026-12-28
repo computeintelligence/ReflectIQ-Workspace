@@ -1,24 +1,21 @@
 import { getServiceClient } from "@/lib/supabase-admin.server";
-import { creditAllowance, planById } from "@/lib/billing";
+import { PLAN_PERIOD_DAYS, creditAllowance, planById } from "@/lib/billing";
 
 // The AI allowance, enforced where every signed-in AI call passes: the backend's
 // service-role Core (see src/lib/auth-middleware.js). A request counts against the
-// plan's daily limit; the credits it spends count against the monthly allowance
+// plan's daily limit; the credits it spends count against the 30-day allowance
 // plus anything bought on top. Background jobs with no visitor behind them skip
 // both, because they belong to no person's allowance.
 
 export const AI_COST = { text: 1, image: 5, video: 20 };
 
 const utcDay = () => new Date().toISOString().slice(0, 10);
-const monthStart = () => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-};
+const PERIOD_MS = PLAN_PERIOD_DAYS * 24 * 60 * 60 * 1000;
 
 const allowanceError = (message, status) => Object.assign(new Error(message), { status });
 
-// The account's subscription row, created on first use, with the monthly credit
-// balance and the daily request counter rolled over when their period has passed.
+// The account's subscription row, created on first use, with the credit balance
+// and the daily request counter rolled over when their 30-day period has passed.
 export async function ensureSubscription(userId) {
   const admin = await getServiceClient();
   const { data: found } = await admin.from("subscriptions").select("*").eq("user_id", userId).maybeSingle();
@@ -30,8 +27,13 @@ export async function ensureSubscription(userId) {
   }
 
   const patch = {};
-  if (new Date(subscription.period_start).getTime() < new Date(monthStart()).getTime()) {
-    patch.period_start = new Date().toISOString();
+  // A plan lasts 30 days. When the period has run out the allowance starts again
+  // and the period moves forward by whole periods, so the renewal day is kept.
+  const started = new Date(subscription.period_start).getTime();
+  const elapsed = Date.now() - started;
+  if (elapsed >= PERIOD_MS) {
+    const periods = Math.max(1, Math.floor(elapsed / PERIOD_MS));
+    patch.period_start = new Date(started + periods * PERIOD_MS).toISOString();
     patch.credits_used = 0;
   }
   if (subscription.usage_day !== utcDay()) {

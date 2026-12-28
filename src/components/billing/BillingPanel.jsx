@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { buyCredits, changePlan } from "@/lib/account-fns";
-import { CREDIT_PACKS, PLAN_ORDER, PLANS, formatStorage, percentUsed, planPrice } from "@/lib/billing";
+import { CREDIT_PACKS, PLAN_ORDER, PLANS, formatStorage, percentUsed, periodEnd, planPrice } from "@/lib/billing";
 import { useAccount } from "@/hooks/useAccount";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +68,12 @@ export default function BillingPanel() {
   const [busy, setBusy] = useState("");
 
   const renews = subscription?.period_start
-    ? new Date(subscription.period_start).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })
+    ? periodEnd(subscription.period_start).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      })
     : null;
 
   const choose = async (id) => {
@@ -105,12 +110,12 @@ export default function BillingPanel() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">Current plan</p>
             <p className="mt-1 flex items-baseline gap-2 font-display text-[26px] font-medium tracking-[-0.02em] text-ink">
               {plan.name}
-              <span className="text-[13px] font-normal text-ink-muted">{plan.price ? `$${plan.price} / month` : "Free forever"}</span>
+              <span className="text-[13px] font-normal text-ink-muted">{plan.price ? `$${plan.price} / 30 days` : "Free forever"}</span>
             </p>
             <p className="mt-1 text-[12.5px] text-ink-muted">{plan.tagline}</p>
           </div>
           <span className="rounded-full bg-canvas px-3 py-1 text-[11.5px] font-medium text-ink ring-1 ring-line/60">
-            {renews ? `Credits renew ${renews}` : "Credits renew monthly"}
+            {renews ? `Credits renew ${renews}` : "Credits renew every 30 days"}
           </span>
         </div>
 
@@ -150,7 +155,7 @@ export default function BillingPanel() {
               </div>
               <p className="mt-2 font-display text-[28px] font-medium tracking-[-0.02em] text-ink">
                 {planPrice(item)}
-                {item.price > 0 && <span className="text-[12.5px] font-normal text-ink-muted"> / month</span>}
+                {item.price > 0 && <span className="text-[12.5px] font-normal text-ink-muted"> / 30 days</span>}
               </p>
               <p className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">{item.tagline}</p>
               <ul className="mt-4 flex-1 space-y-1.5">
@@ -176,7 +181,7 @@ export default function BillingPanel() {
             <div>
               <h2 className="text-[15px] font-medium text-ink">Add more AI credits</h2>
               <p className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">
-                Your plan's credits refresh each month. Credits you buy stay on the account until they're used.
+                Your plan's credits refresh every 30 days. Credits you buy stay on the account until they're used.
               </p>
             </div>
           </div>

@@ -7,8 +7,12 @@ import { Field, IconButton, PillButton, inputClass } from "@/components/designst
 import { generateIllustration } from "@/lib/studio-fns";
 import { planStoryboard, studioAssist } from "@/lib/studio-ai-fns";
 import { aiAspect, appendStoryboard } from "@/lib/studio/generate";
+import { useBrand } from "@/lib/studio/brand";
 import { RATIOS, projectDuration } from "@/lib/studio/project";
 import { cn } from "@/lib/utils";
+
+// The kit the studio paints with, sent so the assistant can match it.
+const kitOf = (brand) => ({ colors: (brand.colors || []).slice(0, 6), heading: brand.heading || "", body: brand.body || "" });
 
 const MODELS = [
   { id: "stock", label: "Stock footage storyboard", hint: "Matches real footage to each scene" },
@@ -36,6 +40,7 @@ function Select({ value, onChange, children, icon: Icon }) {
 export function TextToVideo({ project, onRatio, onResult }) {
   const plan = useServerFn(planStoryboard);
   const paint = useServerFn(generateIllustration);
+  const [brand] = useBrand();
   const [prompt, setPrompt] = useState(
     "Create a high-energy sports video with a vibrant and dynamic atmosphere. Show athletes running, jumping and training, captured in cinematic slow motion and fast cuts."
   );
@@ -57,7 +62,12 @@ export function TextToVideo({ project, onRatio, onResult }) {
         music,
         makePicture: async (words) => {
           const picture = await paint({
-            data: { prompt: `${words}. Cinematic frame for a video`, style: "cinematic", aspect: aiAspect(project.ratio) },
+            data: {
+              prompt: `${words}. Cinematic frame for a video`,
+              style: "cinematic",
+              aspect: aiAspect(project.ratio),
+              brand: kitOf(brand),
+            },
           });
           return picture?.url || "";
         },
@@ -166,6 +176,7 @@ const IMAGE_RATIOS = [
 
 export function TextToImage({ onAdd }) {
   const paint = useServerFn(generateIllustration);
+  const [brand] = useBrand();
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState("cinematic");
   const [aspect, setAspect] = useState("16:9");
@@ -175,7 +186,7 @@ export function TextToImage({ onAdd }) {
   const generate = async () => {
     setBusy(true);
     try {
-      const result = await paint({ data: { prompt, style, aspect } });
+      const result = await paint({ data: { prompt, style, aspect, brand: kitOf(brand) } });
       if (!result?.url) throw new Error("The picture didn't come back. Try again.");
       setImage(result.url);
       onAdd(result.url, prompt, false);
@@ -249,6 +260,7 @@ function summary(project) {
 
 export function Assistant({ project, onAddText }) {
   const ask = useServerFn(studioAssist);
+  const [brand] = useBrand();
   const [messages, setMessages] = useState([
     { role: "ai", text: "Hi! I can write hooks, captions and scripts for this design — and drop them straight onto the canvas.", lines: [] },
   ]);
@@ -262,7 +274,7 @@ export function Assistant({ project, onAddText }) {
     setMessages((list) => [...list, { role: "me", text: prompt, lines: [] }]);
     setBusy(true);
     try {
-      const result = await ask({ data: { prompt, context: summary(project) } });
+      const result = await ask({ data: { prompt, context: summary(project), brand: kitOf(brand) } });
       setMessages((list) => [...list, { role: "ai", text: result.reply || "Here you go.", lines: result.lines || [] }]);
     } catch (error) {
       setMessages((list) => [
