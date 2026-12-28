@@ -32,7 +32,7 @@ export default function MenuRail({ pathname, onExpand }) {
                         active && "bg-white text-ink dark:bg-white/15"
                       )}
                     >
-                      <Icon {...ICON} fill="currentColor" fillOpacity={active ? 0.32 : 0} />
+                      <Icon {...ICON} />
                     </Link>
                   </li>
                 );

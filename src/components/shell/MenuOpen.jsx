@@ -16,10 +16,13 @@ export default function MenuOpen({ pathname, onCollapse, onNavigate, className }
   return (
     <aside aria-label="Menu" className={cn("w-[228px] shrink-0 flex-col print:hidden", className)}>
       <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-line/80 pl-4 pr-3">
-        <Link to="/home" onClick={onNavigate} aria-label="ReflectIQ home"><BrandLogo size={28} /></Link>
+        <Link to="/home" onClick={onNavigate} aria-label="ReflectIQ Workspace home" className="flex flex-col gap-0.5">
+          <BrandLogo size={28} showMark={false} />
+          <span className="pl-px text-[9.5px] font-medium uppercase leading-none tracking-[0.22em] text-ink-muted">Workspace</span>
+        </Link>
         {onCollapse && (
           <button type="button" onClick={onCollapse} aria-label="Fold the menu" title="Fold the menu" aria-expanded="true" className={FOOT}>
-            <PanelLeftClose className="h-[18px] w-[18px]" fill="currentColor" fillOpacity={0.25} aria-hidden="true" />
+            <PanelLeftClose className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -41,7 +44,7 @@ export default function MenuOpen({ pathname, onCollapse, onNavigate, className }
               {ACCOUNT_ITEMS.map(({ to, label, icon: Icon }) => (
                 <li key={to}>
                   <Link to={to} onClick={onNavigate} aria-current={isActivePath(pathname, to) ? "page" : undefined} className={cn("flex h-8 items-center gap-2.5 rounded-xl px-2.5 text-[13px] text-ink transition-colors hover:bg-muted", isActivePath(pathname, to) && "bg-muted font-medium")}>
-                    <Icon className="h-[15px] w-[15px]" fill="currentColor" fillOpacity={0.35} aria-hidden="true" />
+                    <Icon className="h-[15px] w-[15px]" strokeWidth={1.6} aria-hidden="true" />
                     {label}
                   </Link>
                 </li>
@@ -49,13 +52,13 @@ export default function MenuOpen({ pathname, onCollapse, onNavigate, className }
             </ul>
           )}
           <div className="flex items-center justify-between">
-            <Link to="/notifications" onClick={onNavigate} aria-label="Notifications" title="Notifications" className={FOOT}><Bell className="h-[15px] w-[15px]" aria-hidden="true" /></Link>
-            <Link to="/integrations" onClick={onNavigate} aria-label="Integrations" title="Integrations" className={FOOT}><Plug className="h-[15px] w-[15px]" aria-hidden="true" /></Link>
+            <Link to="/notifications" onClick={onNavigate} aria-label="Notifications" title="Notifications" className={FOOT}><Bell className="h-[15px] w-[15px]" strokeWidth={1.6} aria-hidden="true" /></Link>
+            <Link to="/integrations" onClick={onNavigate} aria-label="Integrations" title="Integrations" className={FOOT}><Plug className="h-[15px] w-[15px]" strokeWidth={1.6} aria-hidden="true" /></Link>
             <button type="button" onClick={() => setResources((now) => !now)} aria-expanded={resources} className="flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-[12.5px] text-ink">
-              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <BookOpen className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
               Account
             </button>
-            <Link to="/settings" onClick={onNavigate} aria-label="Settings" title="Settings" className={FOOT}><Settings className="h-[15px] w-[15px]" aria-hidden="true" /></Link>
+            <Link to="/settings" onClick={onNavigate} aria-label="Settings" title="Settings" className={FOOT}><Settings className="h-[15px] w-[15px]" strokeWidth={1.6} aria-hidden="true" /></Link>
           </div>
         </div>
       </div>
